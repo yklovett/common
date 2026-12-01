@@ -1,0 +1,121 @@
+/* 사내 서비스 공통 nav v1 — 오른쪽 '로그아웃' 링크를 사용자 칩(이름 + 드롭다운 로그아웃)으로 바꾼다
+ *
+ * <script src="https://yklovett.github.io/common/js/nav/v1.js" defer></script>   (Bootstrap bundle 뒤)
+ * ★ 이름은 admin /api/me (SSO 쿠키) 에서 받는다. 실패하거나 Bootstrap 드롭다운이 없으면 로그아웃 링크를 그대로 둔다
+ * ★ 같은 탭에서 화면을 옮길 때 깜박이지 않도록 sessionStorage 에 둔 값을 먼저 그린다 (쿠키의 userid 가 같을 때만)
+ */
+(function () {
+    'use strict';
+
+    var API = 'https://admin.telcoware.com/api/me';
+    var CACHE_KEY = 'tw-nav-me';
+
+    function findLogout() {
+        var links = document.querySelectorAll('nav.navbar a[href]');
+        for (var i = 0; i < links.length; i++) {
+            if (/\/logout(\?|#|$)/.test(links[i].getAttribute('href'))) {
+                return links[i];
+            }
+        }
+        return null;
+    }
+
+    function tokenUserid() {
+        var m = document.cookie.match(/(?:^|;\s*)access_token=([^;]+)/);
+        if (!m) {
+            return null;
+        }
+        try {
+            var p = m[1].split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+            return JSON.parse(atob(p)).userid || null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function el(tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) {
+            e.className = cls;
+        }
+        if (text) {
+            e.textContent = text;
+        }
+        return e;
+    }
+
+    function render(link, me) {
+        var name = me.username || me.userid;
+        var box = document.querySelector('nav.navbar .tw-user');
+        if (box) {   // 캐시로 먼저 그렸으면 이름만 갱신
+            box.querySelector('.tw-user-avatar').textContent = name.charAt(0);
+            box.querySelector('.tw-user-name').textContent = name;
+            box.querySelector('.tw-user-title').textContent = me.title ? ' ' + me.title : '';
+            box.querySelector('.tw-user-id').textContent = me.userid;
+            return;
+        }
+        box = el('div', 'dropdown tw-user');
+        var chip = el('a', 'tw-user-chip dropdown-toggle');
+        chip.href = '#';
+        chip.setAttribute('role', 'button');
+        chip.setAttribute('data-bs-toggle', 'dropdown');
+        chip.setAttribute('aria-expanded', 'false');
+        chip.appendChild(el('span', 'tw-user-avatar', name.charAt(0)));
+        chip.appendChild(el('span', 'tw-user-name', name));
+
+        var menu = el('ul', 'dropdown-menu dropdown-menu-end tw-user-menu');
+        var head = el('div', 'dropdown-header');
+        head.appendChild(el('b', 'tw-user-name', name));
+        head.appendChild(el('span', 'tw-user-title', me.title ? ' ' + me.title : ''));
+        head.appendChild(document.createElement('br'));
+        head.appendChild(el('span', 'tw-user-id', me.userid));
+        var li = el('li');
+        li.appendChild(head);
+        menu.appendChild(li);
+        li = el('li');
+        li.appendChild(el('hr', 'dropdown-divider'));
+        menu.appendChild(li);
+        var out = el('a', 'dropdown-item', '로그아웃');
+        out.href = link.getAttribute('href');
+        li = el('li');
+        li.appendChild(out);
+        menu.appendChild(li);
+
+        box.appendChild(chip);
+        box.appendChild(menu);
+        link.replaceWith(box);
+    }
+
+    function init() {
+        var link = findLogout();
+        if (!link || !(window.bootstrap && window.bootstrap.Dropdown)) {
+            return;
+        }
+        var uid = tokenUserid();
+        try {
+            var cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null');
+            if (cached && uid && cached.userid === uid) {
+                render(link, cached);
+            }
+        } catch (e) { /* 저장소 차단 — 서버 응답만 쓴다 */ }
+
+        fetch(API, { credentials: 'include' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (me) {
+                if (!me || !me.userid) {
+                    return;
+                }
+                try {
+                    sessionStorage.setItem(CACHE_KEY, JSON.stringify(me));
+                } catch (e) { /* 무시 */ }
+                render(link, me);
+            })
+            .catch(function () { /* 로그아웃 링크 그대로 */ });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();

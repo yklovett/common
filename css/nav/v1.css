@@ -1,0 +1,85 @@
+/* 사내 서비스 공통 nav v1 — 네이비 그라데이션 배경 + 활성 메뉴 밑줄 + 사용자 칩
+ *
+ * <link rel="stylesheet" href="https://yklovett.github.io/common/css/nav/v1.css">
+ * <script src="https://yklovett.github.io/common/js/nav/v1.js" defer></script>   (사용자 칩, Bootstrap bundle 뒤)
+ * ★ 대상은 기존 nav 그대로 — <nav class="navbar ... navbar-dark bg-primary">. 템플릿 클래스는 바꾸지 않는다
+ * ★ nav 높이·여백은 Bootstrap 기본 그대로 둔다 (sticky 헤더 등 nav 높이에 맞춘 화면이 있음)
+ */
+
+/* 배경: 왼쪽 짙은 남색 → 오른쪽 밝은 파랑 */
+.navbar.bg-primary {
+    background: linear-gradient(90deg, #132f63 0%, #194185 55%, #1f56b3 100%) !important;
+    box-shadow: 0 2px 10px rgba(16, 24, 40, .18);
+}
+
+/* 메뉴: 활성 메뉴는 하늘색 밑줄, hover 는 옅은 밑줄. 넓은 화면에서만 (접힌 메뉴에서는 밑줄이 어색함) */
+@media (min-width: 992px) {
+    .navbar.bg-primary .nav-link:not(.navbar-brand) {
+        box-shadow: inset 0 -2px 0 transparent;
+        transition: color .15s, box-shadow .2s;
+    }
+    .navbar.bg-primary .nav-link:not(.navbar-brand):hover {
+        box-shadow: inset 0 -2px 0 rgba(124, 212, 253, .45);
+    }
+    .navbar.bg-primary .nav-link.active:not(.navbar-brand) {
+        box-shadow: inset 0 -2px 0 #7cd4fd;
+    }
+}
+.navbar.bg-primary .nav-link.active:not(.navbar-brand) {
+    font-weight: 600;
+}
+
+/* 사용자 칩 (js/nav/v1.js 가 로그아웃 링크 자리에 만든다) */
+.tw-user {
+    display: flex;
+    align-items: center;
+    margin-left: .5rem;
+}
+.tw-user-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .25rem .75rem .25rem .25rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .12);
+    color: #fff;
+    font-size: 13px;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.tw-user-chip:hover,
+.tw-user-chip:focus,
+.tw-user-chip.show {
+    background: rgba(255, 255, 255, .22);
+    color: #fff;
+}
+.tw-user-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #1570ef;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 12px;
+}
+.tw-user-menu {
+    min-width: 12rem;
+    font-size: 14px;
+}
+.tw-user-menu .dropdown-header {
+    color: #344054;
+    white-space: normal;
+}
+.tw-user-menu .tw-user-id {
+    color: #667085;
+    font-size: 12px;
+}
+@media (max-width: 991.98px) {
+    .tw-user {
+        margin: .5rem 0;
+    }
+}
