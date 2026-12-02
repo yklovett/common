@@ -14,6 +14,10 @@
 
 /* 메뉴: 활성 메뉴는 하늘색 밑줄, hover 는 옅은 밑줄. 넓은 화면에서만 (접힌 메뉴에서는 밑줄이 어색함) */
 @media (min-width: 992px) {
+    /* nav 높이 통일 — 브랜드 글자 높이 차이로 57px 이 되는 서비스(edr·jhelper·release)를 58px 로 */
+    .navbar.bg-primary {
+        min-height: 3.65rem;
+    }
     /* 여백·줄 높이를 서비스와 무관하게 통일 — 서비스 CSS 가 링크 여백을 0 으로 둔 곳(bd·edr·md·pkg·pmo 등)은
        밑줄이 글자에 붙는다. ccommit(Bootstrap 기본) 기준 글자-밑줄 11px, 밑줄-nav 아래 9px */
     .navbar.bg-primary .nav-link:not(.navbar-brand) {
@@ -88,22 +92,48 @@
     }
 }
 
-/* 서비스 이동 드롭다운(좌측 상단 #serviceDropdownMenu) 마우스 오버 — 연한 파랑 + 네이비 글자 + 왼쪽 강조선.
-   공통 dropdown.css 의 오른쪽으로 밀리는 동작(translateX)은 그대로 둔다 */
-#serviceDropdownMenu .dropdown-item {
+/* nav 안의 드롭다운(서비스 이동·메뉴·사용자 칩)을 서비스 이동 드롭다운 모양으로 통일 —
+   공통 dropdown.css 의 둥근 상자·위쪽 화살표·오른쪽으로 밀리는 동작 + 연한 파랑·네이비 글자·왼쪽 강조선.
+   ★ :not(#tw-nav) 로 ID 가중치를 얹는다 — 서비스 CSS 의 .dropdown-menu:not(#serviceDropdownMenu) 규칙(server 등,
+     !important 포함)이 본문 드롭다운용으로 남아 있어 nav 메뉴까지 덮기 때문 */
+nav.navbar .dropdown-menu:not(#tw-nav) {
+    margin-top: .3rem !important;
+    padding: .25rem 0 !important;
+    min-width: 200px;
+    max-height: none !important;
+    overflow: visible !important;   /* 위쪽 화살표(::before)가 잘리지 않게 — server·pkg 는 메뉴에 스크롤을 둔다 */
+    border: none !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, .98) !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, .12) !important;
+}
+nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item {
+    padding: .2rem 1rem !important;
+    font-size: 1rem !important;
+    font-weight: 500 !important;
+    color: #495057 !important;
+    background: transparent !important;
     border-left: 3px solid transparent;
+    transition: all .15s ease !important;
 }
-#serviceDropdownMenu .dropdown-item:hover,
-#serviceDropdownMenu .dropdown-item:focus {
-    background: #eff8ff;
-    color: #194185;
+nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item:hover,
+nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item:focus {
+    background: #eff8ff !important;
+    color: #194185 !important;
     border-left-color: #1570ef;
-    font-weight: 600;
+    font-weight: 600 !important;
+    transform: translateX(5px) !important;
 }
-#serviceDropdownMenu .dropdown-item:active {
-    background: #d1e9ff;
-    color: #194185;
+nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item:active,
+nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item.active {
+    background: #d1e9ff !important;
+    color: #194185 !important;
 }
-#serviceDropdownMenu .dropdown-item::before {
+nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item::before {
     display: none;   /* 흰 빛이 지나가는 효과 — 연한 배경에서는 보이지 않아 끈다 */
+}
+/* 오른쪽 끝에 붙는 메뉴(사용자 칩 등)는 위쪽 화살표도 오른쪽에 */
+nav.navbar .dropdown-menu-end::before {
+    left: auto;
+    right: 20px;
 }
