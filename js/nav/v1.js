@@ -1,6 +1,6 @@
 /* 사내 서비스 공통 nav v1 — 오른쪽 '로그아웃' 링크를 사용자 칩(이름 + 드롭다운 로그아웃)으로 바꾼다
  *
- * <script src="https://yklovett.github.io/common/js/nav/v1.js" defer></script>   (Bootstrap bundle 뒤)
+ * <script src="https://yklovett.github.io/common/js/nav/v1.js"></script>   (head 에, defer 없이 — 첫 그리기 전에 등장 애니메이션 클래스를 붙인다. 칩은 DOMContentLoaded 에 만든다)
  * ★ 이름은 admin /api/me (SSO 쿠키) 에서 받는다. 실패하거나 Bootstrap 드롭다운이 없으면 로그아웃 링크를 그대로 둔다
  * ★ 같은 탭에서 화면을 옮길 때 깜박이지 않도록 sessionStorage 에 둔 값을 먼저 그린다 (쿠키의 userid 가 같을 때만)
  */

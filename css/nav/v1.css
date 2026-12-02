@@ -1,7 +1,7 @@
 /* 사내 서비스 공통 nav v1 — 네이비 그라데이션 배경 + 활성 메뉴 밑줄 + 사용자 칩
  *
  * <link rel="stylesheet" href="https://yklovett.github.io/common/css/nav/v1.css">
- * <script src="https://yklovett.github.io/common/js/nav/v1.js" defer></script>   (사용자 칩, Bootstrap bundle 뒤)
+ * <script src="https://yklovett.github.io/common/js/nav/v1.js"></script>   (head 에, defer 없이 — 등장 애니메이션 깜박임 방지)
  * ★ 대상은 기존 nav 그대로 — <nav class="navbar ... navbar-dark bg-primary">. 템플릿 클래스는 바꾸지 않는다
  * ★ nav 높이·여백은 Bootstrap 기본 그대로 둔다 (sticky 헤더 등 nav 높이에 맞춘 화면이 있음)
  */
