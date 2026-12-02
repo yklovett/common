@@ -78,6 +78,14 @@
     min-width: 12rem;
     font-size: 14px;
 }
+/* 칩·칩 메뉴 글꼴 — 서비스마다 본문 글꼴(system-ui·Noto Sans KR·Pretendard)과 글자 렌더링(md 는 antialiased 라 가늘고
+   흐리게 보임)이 달라 ccommit 기준(Arial, 기본 렌더링)으로 고정 */
+nav.navbar .tw-user-chip,
+nav.navbar .tw-user-menu {
+    font-family: Arial, sans-serif;
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
+}
 /* 이름 뒤 화살표 — 서비스 CSS(.navbar .dropdown-toggle::after 여백 .5rem 등)와 무관하게 고정 */
 nav.navbar .tw-user-chip.dropdown-toggle::after {
     margin-left: .4rem !important;
