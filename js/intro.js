@@ -1,7 +1,8 @@
 /**
- * 인트로 애니메이션 스크립트
- * React/Framer Motion 기반 애니메이션을 순수 JavaScript로 변환
- * 로고 애니메이션, 데이터 흐름 라인 등을 포함
+ * 인트로 애니메이션 스크립트 — 스캔 리빌
+ * 붉은 빛줄기가 좌→우로 지나가며 로고가 드러남(약 1.1초). 본문을 가리는 배경 없음
+ * 세션당 1회(sessionStorage 'intro_animation_shown' — qpkg intro_guard.js 가 같은 키를 씀)
+ * 로고는 SVG 경로를 내장(서비스 /static/telcoware.svg 불필요, 첫 접속에 이미지 로드 지연 없음)
  */
 
 (function () {
@@ -10,8 +11,18 @@
     // 세션 스토리지 키
     const INTRO_SHOWN_KEY = 'intro_animation_shown';
 
-    // 상태 관리
-    let showIntro = true;
+    // telcoware.svg 경로(viewBox 0 0 177.7 25)
+    const LOGO_PATHS = [
+        'M0.8,0.8L0,5.9h5.1L2.2,24.2h6.1l2.9-18.3h5.1l0.8-5.2H0.8z',
+        'M19.6,0.8l-3.7,23.4h13.4l0.8-5.2h-7.3l0.6-4h6.9l0.8-5.2h-6.9l0.6-3.9h7.3L33,0.8L19.6,0.8z',
+        'M36.5,0.8l-3.7,23.4h13.5l0.8-5.2h-7.4l2.9-18.3H36.5z',
+        'M66.7,8.6C65.7,7,63.8,6,61.8,6.1c-3.7,0.1-6.8,2.8-7.3,6.5c-0.6,3.7,1.5,6.4,5.3,6.4c2.1-0.1,4.2-1,5.6-2.5l-1.2,7.3c-1.8,0.6-3.7,1-5.6,1.1c-6.2,0-11.8-4.6-10.6-12.3c1.1-6.6,6.2-12.4,14.3-12.4c1.9,0,3.7,0.4,5.4,1.2L66.7,8.6z',
+        'M107,0.5l-7.7,17.8L97.5,0.8h-4.8c2.8,3.6,4.3,8,4.3,12.5c0,3.7-0.7,7.4-2.1,10.9h5.3c0.2-0.5,7-16.4,7-16.4s2.5,15.8,2.6,16.5h3.2c0.2-0.5,12.3-23.5,12.3-23.5h-4.2l-8.6,17.4l-2.6-17.7H107z',
+        'M131.7,0.7L118,24.2h4.3l3.2-5.4h9.6l1.2,5.4h4.5l-5.7-23.5H131.7z M134.5,16h-7.6l0.3-0.7l5.2-9.6L134.5,16z',
+        'M146.6,0.8l-4.1,23.4h4.1l1.8-9.9h0.7l4.8,9.9h5.1L153.4,14l0.6-0.1c3.1-0.6,5.5-3,6-6.1c0.1-0.5,0.1-1,0.1-1.5c0-1.2-0.3-2.5-1-3.5c-1.1-1.3-3.2-2-6.1-2L146.6,0.8z M149,11.5l1.3-7.9h1.1c1.4,0,3.1,0.1,4,1.2c0.6,1,0.8,2.1,0.5,3.2c-0.6,3.6-3.6,4-5.8,4h-1.2L149,11.5z',
+        'M165.2,0.8l-4.1,23.4h12.4l0.5-3.1h-8.3l1.3-7.7h8l0.5-3.1h-8l1.1-6.5h8.3l0.5-3.1L165.2,0.8z',
+        'M91.6,3.4c1,2.9,0.9,6-0.3,8.8c-1.9,4.4-6.3,7.3-11.1,7.1c-4-0.1-6.3-3.1-5.7-7.1c0.8-3.6,4-6.1,7.6-6.2c3-0.1,5.5,2.2,5.7,5.2c0,0.3,0,0.7,0,1c-0.1,0.5-0.2,1-0.4,1.5c2.1-1.4,3.4-3.6,3.5-6.1C91.3,3.3,88.5,0,83,0c-8.1,0-13.8,5.4-14.9,12.1C66.9,19.6,72,25.6,79.8,25c6.3-0.3,11.8-4.6,13.6-10.7C94.6,9.8,93.7,5.8,91.6,3.4'
+    ];
 
     /**
      * 인트로 애니메이션 표시
@@ -25,76 +36,48 @@
         // 애니메이션 표시 플래그 설정
         sessionStorage.setItem(INTRO_SHOWN_KEY, 'true');
 
-        // 인트로 오버레이 컨테이너 생성
-        const introOverlay = document.createElement('div');
-        introOverlay.id = 'intro-overlay';
-        introOverlay.className = 'intro-overlay';
-
-        // 로고 컨테이너
-        const logoContainer = document.createElement('div');
-        logoContainer.className = 'intro-logo-container';
-
-        // Glow effect
-        const glowEffect = document.createElement('div');
-        glowEffect.className = 'intro-glow';
-
-        // 로고 이미지
-        const logoImage = document.createElement('img');
-        logoImage.src = '/static/telcoware.svg';
-        logoImage.alt = 'TELCOWARE';
-        logoImage.className = 'intro-logo-img';
-
-        // Shine effect
-        const shineEffect = document.createElement('div');
-        shineEffect.className = 'intro-shine';
-
-        logoContainer.appendChild(glowEffect);
-        logoContainer.appendChild(logoImage);
-        logoContainer.appendChild(shineEffect);
-
-        // 데이터 흐름 라인 컨테이너
-        const flowLinesContainer = document.createElement('div');
-        flowLinesContainer.className = 'intro-flow-lines';
-
-        // 데이터 흐름 라인 생성
-        for (let i = 0; i < 6; i++) {
-            const flowLine = document.createElement('div');
-            flowLine.className = `intro-flow-line intro-flow-line-${i}`;
-            flowLine.style.top = `${20 + i * 15}%`;
-            flowLinesContainer.appendChild(flowLine);
+        // OS '동작 줄이기' 설정 시 생략
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
         }
 
-        // 코너 그라데이션
-        const cornerGradient1 = document.createElement('div');
-        cornerGradient1.className = 'intro-corner-gradient intro-corner-top-left';
+        const NS = 'http://www.w3.org/2000/svg';
 
-        const cornerGradient2 = document.createElement('div');
-        cornerGradient2.className = 'intro-corner-gradient intro-corner-bottom-right';
+        // 인트로 오버레이 컨테이너
+        const introOverlay = document.createElement('div');
+        introOverlay.id = 'intro-overlay';
 
-        // 요소들을 오버레이에 추가
-        introOverlay.appendChild(logoContainer);
-        introOverlay.appendChild(flowLinesContainer);
-        introOverlay.appendChild(cornerGradient1);
-        introOverlay.appendChild(cornerGradient2);
+        const stage = document.createElement('div');
+        stage.className = 'intro-stage';
 
-        // body에 추가
-        document.body.appendChild(introOverlay);
-
-        // 애니메이션 시작
-        requestAnimationFrame(() => {
-            introOverlay.classList.add('active');
+        // 로고(SVG 내장)
+        const logo = document.createElementNS(NS, 'svg');
+        logo.setAttribute('viewBox', '0 0 177.7 25');
+        logo.setAttribute('class', 'intro-logo');
+        logo.setAttribute('role', 'img');
+        logo.setAttribute('aria-label', 'TELCOWARE');
+        LOGO_PATHS.forEach(function (d) {
+            const path = document.createElementNS(NS, 'path');
+            path.setAttribute('d', d);
+            logo.appendChild(path);
         });
 
-        // 1.2초 후 인트로 애니메이션 종료
-        setTimeout(() => {
-            introOverlay.classList.add('exit');
+        // 빛줄기
+        const beam = document.createElement('div');
+        beam.className = 'intro-beam';
 
-            // 애니메이션 완료 후 제거 (0.2초 페이드아웃)
-            setTimeout(() => {
+        stage.appendChild(logo);
+        stage.appendChild(beam);
+        introOverlay.appendChild(stage);
+        document.body.appendChild(introOverlay);
+
+        // 0.85초 후 퇴장(0.24초) → 제거
+        setTimeout(function () {
+            introOverlay.classList.add('exit');
+            setTimeout(function () {
                 introOverlay.remove();
-                showIntro = false;
-            }, 200);
-        }, 900);
+            }, 260);
+        }, 850);
     }
 
     /**
