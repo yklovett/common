@@ -86,16 +86,37 @@
         link.replaceWith(box);
     }
 
+    // 자체 로그인이 없는 서비스(areport·cfversion 등) — 로그아웃 링크가 없으면 nav 오른쪽 끝에 자리를 만든다.
+    // 로그아웃은 SSO 쿠키를 지우는 admin 로그아웃으로 보낸다
+    var ADMIN_LOGOUT = 'https://admin.telcoware.com/logout';
+
+    function makeSlot() {
+        var holder = document.querySelector('nav.navbar .navbar-collapse') ||
+            document.querySelector('nav.navbar .container-fluid');
+        if (!holder) {
+            return null;
+        }
+        var wrap = el('div', 'navbar-nav ms-auto');
+        var a = el('a', 'nav-link');
+        a.href = ADMIN_LOGOUT;
+        wrap.appendChild(a);
+        holder.appendChild(wrap);
+        return a;
+    }
+
     function init() {
-        var link = findLogout();
-        if (!link || !(window.bootstrap && window.bootstrap.Dropdown)) {
+        if (!(window.bootstrap && window.bootstrap.Dropdown)) {
             return;
         }
+        var link = findLogout();
         var uid = tokenUserid();
         try {
             var cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null');
             if (cached && uid && cached.userid === uid) {
-                render(link, cached);
+                link = link || makeSlot();
+                if (link) {
+                    render(link, cached);
+                }
             }
         } catch (e) { /* 저장소 차단 — 서버 응답만 쓴다 */ }
 
@@ -108,7 +129,10 @@
                 try {
                     sessionStorage.setItem(CACHE_KEY, JSON.stringify(me));
                 } catch (e) { /* 무시 */ }
-                render(link, me);
+                link = link || makeSlot();
+                if (link) {
+                    render(link, me);
+                }
             })
             .catch(function () { /* 로그아웃 링크 그대로 */ });
     }

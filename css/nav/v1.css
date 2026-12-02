@@ -46,7 +46,6 @@
 .tw-user-chip {
     display: inline-flex;
     align-items: center;
-    gap: .5rem;
     padding: .25rem .75rem .25rem .25rem;
     border-radius: 999px;
     background: rgba(255, 255, 255, .12);
@@ -63,6 +62,7 @@
     color: #fff;
 }
 .tw-user-avatar {
+    margin-right: .45rem;
     width: 26px;
     height: 26px;
     border-radius: 50%;
@@ -77,6 +77,14 @@
 .tw-user-menu {
     min-width: 12rem;
     font-size: 14px;
+}
+/* 이름 뒤 화살표 — 서비스 CSS(.navbar .dropdown-toggle::after 여백 .5rem 등)와 무관하게 고정 */
+nav.navbar .tw-user-chip.dropdown-toggle::after {
+    margin-left: .4rem !important;
+}
+/* 칩 메뉴의 로그아웃 — 드롭다운 공통 글자(1rem)보다 작게, 머리글과 맞춤 */
+nav.navbar .dropdown-menu.tw-user-menu:not(#tw-nav) .dropdown-item {
+    font-size: 14px !important;
 }
 .tw-user-menu .dropdown-header {
     color: #344054;
@@ -113,12 +121,12 @@ nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item {
     font-weight: 500 !important;
     color: #495057 !important;
     background: transparent !important;
-    border-left: 3px solid transparent;
+    border-left: 4px solid transparent;
     transition: all .15s ease !important;
 }
 nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item:hover,
 nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item:focus {
-    background: #eff8ff !important;
+    background: #d1e9ff !important;
     color: #194185 !important;
     border-left-color: #1570ef;
     font-weight: 600 !important;
@@ -126,7 +134,7 @@ nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item:focus {
 }
 nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item:active,
 nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item.active {
-    background: #d1e9ff !important;
+    background: #b2ddff !important;
     color: #194185 !important;
 }
 nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item::before {
