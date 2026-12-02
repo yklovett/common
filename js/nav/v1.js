@@ -9,11 +9,36 @@
 
     // 등장 애니메이션(css/nav/v1.css 의 html.tw-nav-intro) — 탭에서 이 서비스의 첫 화면에만.
     // 메뉴 이동(같은 서비스 안)에서는 다시 재생하지 않는다. sessionStorage 는 서비스(도메인)별·탭별
+    // ★ 화면이 실제로 처음 그려진 뒤에 시작한다 — 캐시가 없는 첫 접속(시크릿 창 등)은 CDN 파일을 받느라
+    //   첫 그리기가 늦어 애니메이션이 화면에 보이기 전에 끝나 버린다(실측: 시작 527ms·첫 그리기 1216ms).
+    //   그때까지는 시작 위치(위로 숨김)로 둔다. 3초 안에 신호가 없으면 그냥 시작(숨은 채 남지 않게)
     try {
         if (!sessionStorage.getItem('tw-nav-intro') &&
             !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-            document.documentElement.classList.add('tw-nav-intro');
             sessionStorage.setItem('tw-nav-intro', '1');
+            var root = document.documentElement;
+            var started = false;
+            var go = function () {
+                if (started) {
+                    return;
+                }
+                started = true;
+                root.classList.remove('tw-nav-wait');
+                root.classList.add('tw-nav-intro');
+            };
+            root.classList.add('tw-nav-wait');
+            try {
+                var po = new PerformanceObserver(function (list) {
+                    if (list.getEntries().length) {
+                        po.disconnect();
+                        requestAnimationFrame(go);
+                    }
+                });
+                po.observe({ type: 'paint', buffered: true });
+            } catch (e) {
+                requestAnimationFrame(go);
+            }
+            setTimeout(go, 3000);
         }
     } catch (e) { /* 저장소 차단 — 애니메이션 없이 */ }
 
