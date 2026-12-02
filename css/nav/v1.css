@@ -14,7 +14,11 @@
 
 /* 메뉴: 활성 메뉴는 하늘색 밑줄, hover 는 옅은 밑줄. 넓은 화면에서만 (접힌 메뉴에서는 밑줄이 어색함) */
 @media (min-width: 992px) {
+    /* 여백·줄 높이를 서비스와 무관하게 통일 — 서비스 CSS 가 링크 여백을 0 으로 둔 곳(bd·edr·md·pkg·pmo 등)은
+       밑줄이 글자에 붙는다. ccommit(Bootstrap 기본) 기준 글자-밑줄 11px, 밑줄-nav 아래 9px */
     .navbar.bg-primary .nav-link:not(.navbar-brand) {
+        padding: .5rem !important;
+        line-height: 1.5 !important;
         box-shadow: inset 0 -2px 0 transparent;
         transition: color .15s, box-shadow .2s;
     }
