@@ -7,6 +7,16 @@
 (function () {
     'use strict';
 
+    // 등장 애니메이션(css/nav/v1.css 의 html.tw-nav-intro) — 탭에서 이 서비스의 첫 화면에만.
+    // 메뉴 이동(같은 서비스 안)에서는 다시 재생하지 않는다. sessionStorage 는 서비스(도메인)별·탭별
+    try {
+        if (!sessionStorage.getItem('tw-nav-intro') &&
+            !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+            document.documentElement.classList.add('tw-nav-intro');
+            sessionStorage.setItem('tw-nav-intro', '1');
+        }
+    } catch (e) { /* 저장소 차단 — 애니메이션 없이 */ }
+
     var API = 'https://admin.telcoware.com/api/me';
     var CACHE_KEY = 'tw-nav-me';
 
