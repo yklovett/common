@@ -87,3 +87,23 @@
         margin: .5rem 0;
     }
 }
+
+/* 서비스 이동 드롭다운(좌측 상단 #serviceDropdownMenu) 마우스 오버 — 연한 파랑 + 네이비 글자 + 왼쪽 강조선.
+   공통 dropdown.css 의 오른쪽으로 밀리는 동작(translateX)은 그대로 둔다 */
+#serviceDropdownMenu .dropdown-item {
+    border-left: 3px solid transparent;
+}
+#serviceDropdownMenu .dropdown-item:hover,
+#serviceDropdownMenu .dropdown-item:focus {
+    background: #eff8ff;
+    color: #194185;
+    border-left-color: #1570ef;
+    font-weight: 600;
+}
+#serviceDropdownMenu .dropdown-item:active {
+    background: #d1e9ff;
+    color: #194185;
+}
+#serviceDropdownMenu .dropdown-item::before {
+    display: none;   /* 흰 빛이 지나가는 효과 — 연한 배경에서는 보이지 않아 끈다 */
+}
