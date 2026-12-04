@@ -1,0 +1,88 @@
+/* 사내 서비스 공통 페이징 바 v1 (B안 테두리형) — js/pager/v1.js 와 함께 쓴다
+ *
+ * <link rel="stylesheet" href="https://yklovett.github.io/common/css/pager/v1.css">
+ * 표 카드(.table-container) 맨 아래, 표 바로 뒤에 <div class="tw-pager"></div> 를 둔다
+ */
+.tw-pager {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    min-height: 52px;
+    border-top: 1px solid var(--tw-border, #e4e7ec);
+    background: var(--tw-surface, #fff);
+    font-size: 13px;
+    color: var(--tw-text, #212529);
+}
+.tw-pager:empty { display: none; }
+.tw-pager .tw-pager-info { color: var(--tw-muted, #667085); white-space: nowrap; }
+.tw-pager .tw-pager-info b { color: var(--tw-text, #212529); font-weight: 700; }
+.tw-pager .tw-pager-spacer { flex: 1; }
+.tw-pager .tw-pager-pages { display: flex; align-items: center; gap: 4px; }
+.tw-pager .tw-pager-pages button {
+    font: inherit;
+    font-size: 13px;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: var(--tw-radius-sm, 7px);
+    border: 1px solid var(--tw-border, #e4e7ec);
+    background: #fff;
+    color: var(--tw-text, #212529);
+    cursor: pointer;
+    line-height: 1;
+}
+.tw-pager .tw-pager-pages button:hover:not(:disabled):not(.on) {
+    background: var(--tw-surface-2, #f9fafb);
+    border-color: var(--tw-border-strong, #d0d5dd);
+}
+.tw-pager .tw-pager-pages button.on {
+    border-color: var(--tw-primary, #2f6fed);
+    background: var(--tw-primary-soft, #eef4ff);
+    color: var(--tw-primary, #2f6fed);
+    font-weight: 700;
+    cursor: default;
+}
+.tw-pager .tw-pager-pages button:disabled { color: #c0c5ce; cursor: default; }
+.tw-pager .tw-pager-gap { min-width: 20px; text-align: center; color: var(--tw-muted, #667085); }
+.tw-pager label.tw-pager-size {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--tw-muted, #667085);
+    font-weight: 400;
+    white-space: nowrap;
+}
+.tw-pager select,
+.tw-pager input {
+    font: inherit;
+    font-size: 13px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--tw-border-strong, #d0d5dd);
+    border-radius: var(--tw-radius-sm, 7px);
+    background: #fff;
+    color: var(--tw-text, #212529);
+}
+.tw-pager .tw-pager-jump { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.tw-pager .tw-pager-jump input { width: 56px; text-align: center; }
+.tw-pager .tw-pager-go {
+    font: inherit;
+    font-size: 13px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--tw-border-strong, #d0d5dd);
+    border-radius: var(--tw-radius-sm, 7px);
+    background: #fff;
+    color: var(--tw-text, #212529);
+    cursor: pointer;
+}
+.tw-pager .tw-pager-go:hover { background: var(--tw-surface-2, #f9fafb); }
+
+@media (max-width: 720px) {
+    .tw-pager { flex-wrap: wrap; gap: 8px; }
+    .tw-pager .tw-pager-spacer,
+    .tw-pager label.tw-pager-size,
+    .tw-pager .tw-pager-jump { display: none; }
+}

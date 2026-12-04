@@ -1,0 +1,212 @@
+/* 사내 서비스 공통 페이징 v1 (B안 테두리형) — css/pager/v1.css 와 함께 쓴다
+ *
+ * <script src="https://yklovett.github.io/common/js/pager/v1.js"></script>
+ *
+ * 한 페이지 행 수 기본값 = 자동: 창 높이에 맞춰 표와 페이지 바가 스크롤 없이 한 화면에 들어가게 계산.
+ * 창 크기가 바뀌면 다시 계산하고, 보던 첫 행이 들어 있는 페이지를 유지한다.
+ *
+ * const pager = TwPager.create({
+ *     el: document.getElementById('pager'),     // 바를 그릴 곳(<div class="tw-pager">)
+ *     table: document.getElementById('tbl'),    // 자동 행 수 계산 기준 표 (생략 시 el 앞의 표)
+ *     size: 'auto',                             // 'auto' | 숫자. 기본 'auto'
+ *     sizes: [20, 50, 100],                     // 행 수 선택지 (자동은 항상 맨 앞)
+ *     bottom: 16,                               // 바 아래에 남길 여백(px)
+ *     onChange: (page, size) => { ... }         // 사용자가 페이지·행 수를 바꾸거나 자동 행 수가 바뀔 때
+ * });
+ *
+ * 브라우저에서 자른다:  function draw() { pager.setTotal(rows.length); tbody.innerHTML = pager.slice(rows).map(...).join(''); }
+ *                      onChange: draw  /  필터를 바꾸면 pager.reset(); draw();
+ * 서버에서 자른다:      onChange: (p, s) => load(p, s)   →  응답 후 pager.setTotal(data.total)
+ *                      처음 조회는 load(pager.page, pager.size)
+ *
+ * pager.page / pager.size    현재 페이지(1부터) / 한 페이지 행 수
+ * pager.setTotal(n)         전체 건수 지정 + 바 다시 그림 (onChange 는 부르지 않음)
+ * pager.slice(arr)          현재 페이지 몫의 배열
+ * pager.goto(p)             페이지 이동 (onChange 호출)
+ * pager.reset()             1페이지로 (onChange 는 부르지 않음)
+ */
+(function (global) {
+    'use strict';
+
+    if (global.TwPager) return;
+
+    var DEFAULT_ROW_H = 37;
+
+    function pageList(cur, total) {
+        var set = {}, arr = [], out = [], p;
+        set[1] = 1; set[total] = 1;
+        for (p = cur - 2; p <= cur + 2; p++) if (p >= 1 && p <= total) set[p] = 1;
+        for (p in set) arr.push(Number(p));
+        arr.sort(function (a, b) { return a - b; });
+        arr.forEach(function (n, i) {
+            if (i && n - arr[i - 1] > 1) out.push('…');
+            out.push(n);
+        });
+        return out;
+    }
+
+    function fmt(n) { return Number(n).toLocaleString('ko-KR'); }
+
+    function findTable(el) {
+        var box = el.closest('.table-container, .table-responsive, .card');
+        var t = box && box.querySelector('table');
+        if (t) return t;
+        var prev = el.previousElementSibling;
+        while (prev) {
+            if (prev.tagName === 'TABLE') return prev;
+            var inner = prev.querySelector && prev.querySelector('table');
+            if (inner) return inner;
+            prev = prev.previousElementSibling;
+        }
+        return null;
+    }
+
+    function create(opts) {
+        var el = opts.el;
+        if (!el) throw new Error('TwPager: el 이 없습니다');
+        el.classList.add('tw-pager');
+
+        var table = opts.table || findTable(el);
+        var sizes = opts.sizes || [20, 50, 100];
+        var bottom = opts.bottom == null ? 16 : opts.bottom;
+        var onChange = opts.onChange || function () {};
+        var mode = opts.size == null ? 'auto' : String(opts.size);
+        var rowH = DEFAULT_ROW_H, calibrated = false;
+        var total = 0, size = 0, firstRow = 0;
+
+        // 실제 데이터 행 높이(상태 행 제외, 앞 5개 평균)
+        function measureRow() {
+            if (!table || !table.tBodies[0]) return 0;
+            var rows = table.tBodies[0].rows, sum = 0, n = 0;
+            for (var i = 0; i < rows.length && n < 5; i++) {
+                if (rows[i].classList.contains('tw-state-row') || rows[i].offsetHeight === 0) continue;
+                sum += rows[i].offsetHeight; n++;
+            }
+            return n ? sum / n : 0;
+        }
+
+        function autoSize() {
+            if (!table) return 20;
+            var top = table.getBoundingClientRect().top + window.scrollY;
+            var head = table.tHead ? table.tHead.offsetHeight : 0;
+            var bar = el.offsetHeight || 53;
+            return Math.max(5, Math.floor((window.innerHeight - top - head - bar - bottom) / rowH));
+        }
+
+        function calcSize() { return mode === 'auto' ? autoSize() : Number(mode); }
+        function pages() { return Math.max(1, Math.ceil(total / size)); }
+        function curPage() { return Math.min(Math.floor(firstRow / size) + 1, pages()); }
+
+        function draw() {
+            var page = curPage(), last = pages();
+            var from = total ? (page - 1) * size + 1 : 0, to = Math.min(page * size, total);
+            var info = '<span class="tw-pager-info">총 <b>' + fmt(total) + '</b>건' +
+                (total ? ' · ' + fmt(from) + '-' + fmt(to) : '') + '</span>';
+            var first = page <= 1 ? ' disabled' : '', end = page >= last ? ' disabled' : '';
+            var nums = pageList(page, last).map(function (p) {
+                return p === '…' ? '<span class="tw-pager-gap">…</span>'
+                    : '<button type="button" data-p="' + p + '"' + (p === page ? ' class="on" aria-current="page"' : '') + '>' + p + '</button>';
+            }).join('');
+            var optList = ['auto'].concat(sizes).map(function (v) {
+                var label = v === 'auto' ? '자동(' + autoSize() + ')' : v;
+                return '<option value="' + v + '"' + (String(v) === mode ? ' selected' : '') + '>' + label + '</option>';
+            }).join('');
+            el.innerHTML = info + '<span class="tw-pager-spacer"></span>' +
+                '<div class="tw-pager-pages">' +
+                '<button type="button" data-p="1" title="처음"' + first + '>«</button>' +
+                '<button type="button" data-p="' + (page - 1) + '" title="이전"' + first + '>‹</button>' +
+                nums +
+                '<button type="button" data-p="' + (page + 1) + '" title="다음"' + end + '>›</button>' +
+                '<button type="button" data-p="' + last + '" title="끝"' + end + '>»</button>' +
+                '</div><span class="tw-pager-spacer"></span>' +
+                '<label class="tw-pager-size">행 수 <select data-role="size">' + optList + '</select></label>' +
+                '<span class="tw-pager-jump"><input type="number" min="1" max="' + last + '" placeholder="' + page + '" data-role="jump">' +
+                '<button type="button" class="tw-pager-go" data-role="go">이동</button></span>';
+        }
+
+        function emit() {
+            draw();
+            onChange(curPage(), size);
+            scheduleCalibrate();
+        }
+
+        // 처음 그린 실제 행 높이로 한 번 보정 (기본값 37px 과 다르면 행 수 재계산)
+        function scheduleCalibrate() {
+            if (calibrated || mode !== 'auto') return;
+            setTimeout(function () {
+                if (calibrated) return;
+                var h = measureRow();
+                if (!h) return;
+                calibrated = true;
+                if (Math.abs(h - rowH) < 1) return;
+                rowH = h;
+                var next = calcSize();
+                if (next !== size) { size = next; emit(); }
+                else draw();
+            }, 0);
+        }
+
+        el.addEventListener('click', function (e) {
+            var b = e.target.closest('button');
+            if (!b || b.disabled) return;
+            if (b.dataset.role === 'go') {
+                var v = Number(el.querySelector('[data-role="jump"]').value);
+                if (v >= 1 && v <= pages()) api.goto(v);
+                return;
+            }
+            if (b.dataset.p && !b.classList.contains('on')) api.goto(Number(b.dataset.p));
+        });
+        el.addEventListener('keydown', function (e) {
+            if (e.target.dataset.role === 'jump' && e.key === 'Enter') {
+                e.preventDefault();
+                el.querySelector('[data-role="go"]').click();
+            }
+        });
+        el.addEventListener('change', function (e) {
+            if (e.target.dataset.role !== 'size') return;
+            mode = e.target.value;
+            size = calcSize();
+            emit();
+        });
+
+        var timer;
+        window.addEventListener('resize', function () {
+            if (mode !== 'auto') return;
+            clearTimeout(timer);
+            timer = setTimeout(function () {
+                var next = autoSize();
+                if (next === size) { draw(); return; }
+                size = next;
+                emit();
+            }, 150);
+        });
+
+        var api = {
+            get page() { return curPage(); },
+            get size() { return size; },
+            get total() { return total; },
+            setTotal: function (n) {
+                total = Math.max(0, Number(n) || 0);
+                if (firstRow >= total) firstRow = Math.max(0, (pages() - 1) * size);
+                draw();
+                scheduleCalibrate();
+            },
+            slice: function (arr) {
+                var start = (curPage() - 1) * size;
+                return arr.slice(start, start + size);
+            },
+            goto: function (p) {
+                p = Math.max(1, Math.min(Number(p) || 1, pages()));
+                firstRow = (p - 1) * size;
+                emit();
+            },
+            reset: function () { firstRow = 0; }
+        };
+
+        size = calcSize();
+        draw();
+        return api;
+    }
+
+    global.TwPager = { create: create };
+})(window);
