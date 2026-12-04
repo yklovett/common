@@ -3,15 +3,16 @@
  * 스캔 리빌: 붉은 빛줄기가 좌→우로 지나가며 로고가 드러남. 본문을 가리는 배경 없음
  */
 
-/* z-index 구조: 인트로(999) < navbar(1000) < dropdown(1001) < modal-backdrop(1040) < modal(1050) */
+/* z-index 구조: 인트로(999) < 표 머리글 고정 sticky-top(1020) < navbar(1030) < modal-backdrop(10040) < modal(10050)
+   ★ navbar 가 1020 보다 낮으면 nav 드롭다운이 sticky 표 머리글 뒤로 가려짐(2026-12-04 telcocipher) */
 
-/* navbar: 인트로 애니메이션 위에 표시되지만 모달보다는 낮게 */
+/* navbar: 인트로·sticky 요소 위에 표시되지만 모달보다는 낮게 */
 .navbar {
-    z-index: 1000 !important;
+    z-index: 1030 !important;
     position: relative;
 }
 
-/* dropdown: navbar보다 약간 높게 */
+/* dropdown: navbar 안에서는 navbar 쌓임 순서를 따름 */
 .dropdown-menu {
     z-index: 1001 !important;
 }

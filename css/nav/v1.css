@@ -22,6 +22,14 @@ nav.navbar.bg-primary .nav-link.active:not(.navbar-brand):not(.tw-user-chip) {
     font-weight: 600 !important;
 }
 
+/* 쌓임 순서 — sticky 표 머리글(1020) 위, 모달 아래. intro.css 를 안 읽는 서비스도 같게 */
+nav.navbar.bg-primary {
+    z-index: 1030 !important;
+}
+nav.navbar.bg-primary:not(.sticky-top):not(.fixed-top):not(.fixed-bottom) {
+    position: relative;
+}
+
 /* 배경: 왼쪽 밝은 파랑 → 오른쪽 짙은 남색 */
 .navbar.bg-primary {
     background: linear-gradient(90deg, #1f56b3 0%, #194185 45%, #132f63 100%) !important;
