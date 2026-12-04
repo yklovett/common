@@ -134,7 +134,7 @@
                     : '<button type="button" data-p="' + p + '"' + (p === page ? ' class="on" aria-current="page"' : '') + '>' + p + '</button>';
             }).join('');
             var optList = ['auto'].concat(sizes).map(function (v) {
-                var label = v === 'auto' ? '자동(' + autoSize() + ')' : v;
+                var label = v === 'auto' ? '자동(' + (mode === 'auto' ? size : autoSize()) + ')' : v;
                 return '<option value="' + v + '"' + (String(v) === mode ? ' selected' : '') + '>' + label + '</option>';
             }).join('');
             el.innerHTML = info + '<span class="tw-pager-spacer"></span>' +
