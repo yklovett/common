@@ -12,6 +12,7 @@
  *     size: 'auto',                             // 'auto' | 숫자. 기본 'auto'
  *     sizes: [20, 50, 100],                     // 행 수 선택지 (자동은 항상 맨 앞)
  *     bottom: 0,                                // 바 아래 공간 외에 더 남길 여백(px)
+ *     fill: true,                               // 표 묶음이 화면 맨 아래면 아래 여백을 걷어 창 끝까지 사용(false 로 끔)
  *     onChange: (page, size) => { ... }         // 사용자가 페이지·행 수를 바꾸거나 자동 행 수가 바뀔 때
  * });
  *
@@ -124,6 +125,31 @@
             var n = Math.max(5, Math.floor(avail / rowH));
             spare = Math.max(0, Math.floor(avail - n * rowH) - 2);
             return n;
+        }
+
+        // 표 묶음이 화면 맨 아래 내용이면 그 아래 여백(카드·본문의 아래 padding·margin)을 걷어
+        // 표와 바가 창 아래 끝까지 쓰게 함. 본문 맨 바깥만 12px 남김. 아래에 다른 내용이 있으면 손대지 않음
+        function contentAfter(n) {
+            for (var s = n.nextElementSibling; s; s = s.nextElementSibling) {
+                if (/^(SCRIPT|STYLE|TEMPLATE|LINK)$/.test(s.tagName)) continue;
+                var p = getComputedStyle(s).position;
+                if (p === 'fixed' || p === 'absolute') continue;
+                if (s.offsetHeight > 0) return true;
+            }
+            return false;
+        }
+        function fillDown() {
+            var chain = [], n = el;
+            while (n && n !== document.body && n !== document.documentElement) {
+                if (contentAfter(n)) return;
+                chain.push(n);
+                n = n.parentElement;
+            }
+            if (n !== document.body) return;
+            chain.forEach(function (x, i) {
+                x.style.marginBottom = '0';
+                if (i > 0) x.style.paddingBottom = i === chain.length - 1 ? '12px' : '0';
+            });
         }
 
         function calcSize() { return mode === 'auto' ? autoSize() : Number(mode); }
@@ -271,6 +297,7 @@
             }
         };
 
+        if (opts.fill !== false) fillDown();
         size = calcSize();
         draw();
         return api;
