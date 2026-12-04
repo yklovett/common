@@ -5,6 +5,22 @@
  * ★ 대상은 기존 nav 그대로 — <nav class="navbar ... navbar-dark bg-primary">. 템플릿 클래스는 바꾸지 않는다
  * ★ nav 높이·여백은 Bootstrap 기본 그대로 둔다 (sticky 헤더 등 nav 높이에 맞춘 화면이 있음)
  */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css");
+
+/* 글꼴·굵기 — 서비스마다 본문 글꼴(system-ui·Arial·Noto Sans KR)과 메뉴 굵기 유틸(fw-normal 등)이 달라
+   nav 안은 Pretendard, 메뉴 400 / 선택 메뉴 600 으로 고정. 아이콘(i·bi·fa)은 제외 */
+nav.navbar.bg-primary,
+nav.navbar.bg-primary :where(a, span, button, li, div, strong, b, small, p, label, h1, h2, h3, h4, h5, h6) {
+    font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif !important;
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
+}
+nav.navbar.bg-primary .nav-link:not(.navbar-brand):not(.tw-user-chip) {
+    font-weight: 400 !important;
+}
+nav.navbar.bg-primary .nav-link.active:not(.navbar-brand):not(.tw-user-chip) {
+    font-weight: 600 !important;
+}
 
 /* 배경: 왼쪽 밝은 파랑 → 오른쪽 짙은 남색 */
 .navbar.bg-primary {
@@ -53,9 +69,6 @@ html.tw-nav-intro nav.navbar.bg-primary {
         box-shadow: inset 0 -2px 0 #7cd4fd;
     }
 }
-.navbar.bg-primary .nav-link.active:not(.navbar-brand) {
-    font-weight: 600;
-}
 
 /* 사용자 칩 (js/nav/v1.js 가 로그아웃 링크 자리에 만든다) */
 .tw-user {
@@ -98,11 +111,10 @@ html.tw-nav-intro nav.navbar.bg-primary {
     min-width: 12rem;
     font-size: 14px;
 }
-/* 칩·칩 메뉴 글꼴 — 서비스마다 본문 글꼴(system-ui·Noto Sans KR·Pretendard)과 글자 렌더링(md 는 antialiased 라 가늘고
-   흐리게 보임)이 달라 ccommit 기준(Arial, 기본 렌더링)으로 고정 */
+/* 칩·칩 메뉴 글꼴 — nav 와 같은 Pretendard, 기본 렌더링(md 는 antialiased 라 가늘고 흐리게 보임) */
 nav.navbar .tw-user-chip,
 nav.navbar .tw-user-menu {
-    font-family: Arial, sans-serif;
+    font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif !important;
     -webkit-font-smoothing: auto;
     -moz-osx-font-smoothing: auto;
 }
