@@ -75,7 +75,7 @@
         var onChange = opts.onChange || function () {};
         var mode = opts.size == null ? 'auto' : String(opts.size);
         var rowH = DEFAULT_ROW_H, calibrated = false;
-        var total = 0, size = 0, firstRow = 0, spare = 0;
+        var total = 0, size = 0, firstRow = 0, spare = 0, extra = 0;
 
         // 실제 데이터 행 높이(상태 행 제외, 앞 5개 평균)
         function units() {
@@ -120,7 +120,7 @@
             var top = anchor.getBoundingClientRect().top + window.scrollY;
             var head = table && table.tHead ? table.tHead.offsetHeight : 0;
             var bar = el.offsetHeight || 53;
-            var avail = window.innerHeight - top - head - bar - trailing() - bottom;
+            var avail = window.innerHeight - top - head - bar - trailing() - bottom - extra;
             var n = Math.max(5, Math.floor(avail / rowH));
             spare = Math.max(0, Math.floor(avail - n * rowH) - 2);
             return n;
@@ -163,6 +163,21 @@
             draw();
             onChange(curPage(), size);
             scheduleCalibrate();
+            scheduleFit();
+        }
+
+        // 그린 뒤 페이지가 창보다 길어졌으면(바깥으로 빠지는 margin 등 계산에 안 잡힌 높이) 그만큼 기억해 다시 계산
+        function scheduleFit() {
+            if (mode !== 'auto') return;
+            setTimeout(function () {
+                if (mode !== 'auto' || el.offsetParent === null) return;
+                var over = document.documentElement.scrollHeight - window.innerHeight;
+                if (over <= 0 || over > 200) return;               // 넘치지 않음 / 표 아래 다른 내용이 긴 화면
+                if (total - (curPage() - 1) * size < size) return;  // 꽉 차지 않은 쪽은 판단 안 함
+                extra += over;
+                var next = autoSize();
+                if (next !== size) { size = next; emit(); } else draw();
+            }, 0);
         }
 
         // 처음 그린 실제 행 높이로 한 번 보정 (기본값 37px 과 다르면 행 수 재계산)
@@ -219,7 +234,7 @@
             timer = setTimeout(function () {
                 if (editingInTable() || el.offsetParent === null) return;
                 var next = autoSize();
-                if (next === size) { draw(); return; }
+                if (next === size) { draw(); scheduleFit(); return; }
                 size = next;
                 emit();
             }, 150);
@@ -234,6 +249,7 @@
                 if (firstRow >= total) firstRow = Math.max(0, (pages() - 1) * size);
                 draw();
                 scheduleCalibrate();
+                scheduleFit();
             },
             slice: function (arr) {
                 var start = (curPage() - 1) * size;
