@@ -10,7 +10,7 @@
  *     table: document.getElementById('tbl'),    // 자동 행 수 계산 기준 표 (생략 시 el 앞의 표)
  *     size: 'auto',                             // 'auto' | 숫자. 기본 'auto'
  *     sizes: [20, 50, 100],                     // 행 수 선택지 (자동은 항상 맨 앞)
- *     bottom: 16,                               // 바 아래에 남길 여백(px)
+ *     bottom: 4,                                // 바를 감싼 요소들의 아래 여백 외에 더 남길 여백(px)
  *     onChange: (page, size) => { ... }         // 사용자가 페이지·행 수를 바꾸거나 자동 행 수가 바뀔 때
  * });
  *
@@ -68,7 +68,7 @@
 
         var table = opts.table || findTable(el);
         var sizes = opts.sizes || [20, 50, 100];
-        var bottom = opts.bottom == null ? 16 : opts.bottom;
+        var bottom = opts.bottom == null ? 4 : opts.bottom;
         var onChange = opts.onChange || function () {};
         var mode = opts.size == null ? 'auto' : String(opts.size);
         var rowH = DEFAULT_ROW_H, calibrated = false;
@@ -85,12 +85,24 @@
             return n ? sum / n : 0;
         }
 
+        // 바 아래로 붙는 여백: 바와 바를 감싼 요소들의 아래 margin·padding·border 합 (행 수와 무관한 값)
+        function trailing() {
+            var sum = 0, n = el;
+            while (n && n !== document.documentElement) {
+                var cs = getComputedStyle(n);
+                sum += parseFloat(cs.marginBottom) || 0;
+                if (n !== el) sum += (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+                n = n.parentElement;
+            }
+            return sum;
+        }
+
         function autoSize() {
             if (!table) return 20;
             var top = table.getBoundingClientRect().top + window.scrollY;
             var head = table.tHead ? table.tHead.offsetHeight : 0;
             var bar = el.offsetHeight || 53;
-            return Math.max(5, Math.floor((window.innerHeight - top - head - bar - bottom) / rowH));
+            return Math.max(5, Math.floor((window.innerHeight - top - head - bar - trailing() - bottom) / rowH));
         }
 
         function calcSize() { return mode === 'auto' ? autoSize() : Number(mode); }
