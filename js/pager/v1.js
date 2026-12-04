@@ -8,6 +8,7 @@
  * const pager = TwPager.create({
  *     el: document.getElementById('pager'),     // 바를 그릴 곳(<div class="tw-pager">)
  *     table: document.getElementById('tbl'),    // 자동 행 수 계산 기준 표 (생략 시 el 앞의 표)
+ *     items: () => [...],                       // 표가 아닌 목록(카드·묶음)일 때: 단위 요소 배열. table 대신 씀
  *     size: 'auto',                             // 'auto' | 숫자. 기본 'auto'
  *     sizes: [20, 50, 100],                     // 행 수 선택지 (자동은 항상 맨 앞)
  *     bottom: 4,                                // 바를 감싼 요소들의 아래 여백 외에 더 남길 여백(px)
@@ -24,6 +25,7 @@
  * pager.slice(arr)          현재 페이지 몫의 배열
  * pager.goto(p)             페이지 이동 (onChange 호출)
  * pager.reset()             1페이지로 (onChange 는 부르지 않음)
+ * pager.refresh()           숨은 탭이 보이게 된 뒤 등 배치가 바뀌었을 때 자동 행 수 재계산
  */
 (function (global) {
     'use strict';
@@ -66,7 +68,8 @@
         if (!el) throw new Error('TwPager: el 이 없습니다');
         el.classList.add('tw-pager');
 
-        var table = opts.table || findTable(el);
+        var items = opts.items || null;   // 표가 아닌 목록: 단위 요소 배열을 돌려주는 함수
+        var table = items ? null : (opts.table || findTable(el));
         var sizes = opts.sizes || [20, 50, 100];
         var bottom = opts.bottom == null ? 4 : opts.bottom;
         var onChange = opts.onChange || function () {};
@@ -75,9 +78,18 @@
         var total = 0, size = 0, firstRow = 0;
 
         // 실제 데이터 행 높이(상태 행 제외, 앞 5개 평균)
+        function units() {
+            if (items) return items() || [];
+            return table && table.tBodies[0] ? table.tBodies[0].rows : [];
+        }
+        function firstVisible() {
+            var u = units();
+            for (var i = 0; i < u.length; i++) if (u[i].offsetHeight) return u[i];
+            return null;
+        }
+
         function measureRow() {
-            if (!table || !table.tBodies[0]) return 0;
-            var rows = table.tBodies[0].rows, sum = 0, n = 0;
+            var rows = units(), sum = 0, n = 0;
             for (var i = 0; i < rows.length && n < 5; i++) {
                 if (rows[i].classList.contains('tw-state-row') || rows[i].offsetHeight === 0) continue;
                 sum += rows[i].offsetHeight; n++;
@@ -98,9 +110,11 @@
         }
 
         function autoSize() {
-            if (!table) return 20;
-            var top = table.getBoundingClientRect().top + window.scrollY;
-            var head = table.tHead ? table.tHead.offsetHeight : 0;
+            if (!table && !items) return 20;
+            if (el.offsetParent === null) return size || 20;   // 숨은 탭 등: 잴 수 없으면 그대로
+            var anchor = table || firstVisible() || el.parentElement;
+            var top = anchor.getBoundingClientRect().top + window.scrollY;
+            var head = table && table.tHead ? table.tHead.offsetHeight : 0;
             var bar = el.offsetHeight || 53;
             return Math.max(5, Math.floor((window.innerHeight - top - head - bar - trailing() - bottom) / rowH));
         }
@@ -184,7 +198,8 @@
         // 표 안에서 입력 중이면(셀 편집 등) 다시 그리지 않음 — 입력값이 사라지지 않게
         function editingInTable() {
             var a = document.activeElement;
-            return !!(table && a && table.contains(a) &&
+            var box = table || el.parentElement;
+            return !!(box && a && box.contains(a) &&
                 (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)));
         }
 
@@ -193,7 +208,7 @@
             if (mode !== 'auto') return;
             clearTimeout(timer);
             timer = setTimeout(function () {
-                if (editingInTable()) return;
+                if (editingInTable() || el.offsetParent === null) return;
                 var next = autoSize();
                 if (next === size) { draw(); return; }
                 size = next;
@@ -220,7 +235,15 @@
                 firstRow = (p - 1) * size;
                 emit();
             },
-            reset: function () { firstRow = 0; }
+            reset: function () { firstRow = 0; },
+            // 숨어 있던 탭이 보이게 되는 등 배치가 바뀐 뒤 자동 행 수를 다시 계산
+            refresh: function () {
+                if (mode !== 'auto') { draw(); return; }
+                var h = measureRow();
+                if (h) { rowH = h; calibrated = true; }
+                var next = autoSize();
+                if (next !== size) { size = next; emit(); } else draw();
+            }
         };
 
         size = calcSize();
