@@ -11,7 +11,7 @@
  *     items: () => [...],                       // 표가 아닌 목록(카드·묶음)일 때: 단위 요소 배열. table 대신 씀
  *     size: 'auto',                             // 'auto' | 숫자. 기본 'auto'
  *     sizes: [20, 50, 100],                     // 행 수 선택지 (자동은 항상 맨 앞)
- *     bottom: 4,                                // 바를 감싼 요소들의 아래 여백 외에 더 남길 여백(px)
+ *     bottom: 0,                                // 바 아래 공간 외에 더 남길 여백(px)
  *     onChange: (page, size) => { ... }         // 사용자가 페이지·행 수를 바꾸거나 자동 행 수가 바뀔 때
  * });
  *
@@ -71,11 +71,11 @@
         var items = opts.items || null;   // 표가 아닌 목록: 단위 요소 배열을 돌려주는 함수
         var table = items ? null : (opts.table || findTable(el));
         var sizes = opts.sizes || [20, 50, 100];
-        var bottom = opts.bottom == null ? 4 : opts.bottom;
+        var bottom = opts.bottom == null ? 0 : opts.bottom;
         var onChange = opts.onChange || function () {};
         var mode = opts.size == null ? 'auto' : String(opts.size);
         var rowH = DEFAULT_ROW_H, calibrated = false;
-        var total = 0, size = 0, firstRow = 0;
+        var total = 0, size = 0, firstRow = 0, spare = 0;
 
         // 실제 데이터 행 높이(상태 행 제외, 앞 5개 평균)
         function units() {
@@ -97,7 +97,10 @@
             return n ? sum / n : 0;
         }
 
-        // 바 아래로 붙는 여백: 바와 바를 감싼 요소들의 아래 margin·padding·border 합 (행 수와 무관한 값)
+        // 바 아래로 붙는 공간(행 수와 무관한 값)
+        //  ① 바를 감싼 요소들의 아래 margin·padding·border 합 — 바깥으로 겹쳐 빠지는(collapse) margin 까지 세서 크게 잡힘
+        //  ② 실제 배치: body 끝 − 바 끝 — body 에 min-height 가 있으면 크게 잡힘
+        //  둘 다 실제보다 작게 나오지는 않으므로 작은 쪽을 씀
         function trailing() {
             var sum = 0, n = el;
             while (n && n !== document.documentElement) {
@@ -106,7 +109,8 @@
                 if (n !== el) sum += (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
                 n = n.parentElement;
             }
-            return sum;
+            var real = document.body.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom;
+            return real >= 0 ? Math.min(sum, real) : sum;
         }
 
         function autoSize() {
@@ -116,7 +120,10 @@
             var top = anchor.getBoundingClientRect().top + window.scrollY;
             var head = table && table.tHead ? table.tHead.offsetHeight : 0;
             var bar = el.offsetHeight || 53;
-            return Math.max(5, Math.floor((window.innerHeight - top - head - bar - trailing() - bottom) / rowH));
+            var avail = window.innerHeight - top - head - bar - trailing() - bottom;
+            var n = Math.max(5, Math.floor(avail / rowH));
+            spare = Math.max(0, Math.floor(avail - n * rowH) - 2);
+            return n;
         }
 
         function calcSize() { return mode === 'auto' ? autoSize() : Number(mode); }
@@ -125,6 +132,8 @@
 
         function draw() {
             var page = curPage(), last = pages();
+            // 한 행이 안 되는 남는 높이는 바 위에 비워 두어 바가 창 아래에 붙게 함 (꽉 찬 쪽만)
+            el.style.marginTop = (mode === 'auto' && total - (page - 1) * size >= size && spare) ? spare + 'px' : '';
             var from = total ? (page - 1) * size + 1 : 0, to = Math.min(page * size, total);
             var info = '<span class="tw-pager-info">총 <b>' + fmt(total) + '</b>건' +
                 (total ? ' · ' + fmt(from) + '-' + fmt(to) : '') + '</span>';
