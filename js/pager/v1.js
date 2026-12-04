@@ -146,9 +146,10 @@
                 n = n.parentElement;
             }
             if (n !== document.body) return;
+            // Bootstrap 여백 유틸(my-4·pb-3 등)은 !important 라 같은 우선순위로 덮음
             chain.forEach(function (x, i) {
-                x.style.marginBottom = '0';
-                if (i > 0) x.style.paddingBottom = i === chain.length - 1 ? '12px' : '0';
+                x.style.setProperty('margin-bottom', '0', 'important');
+                if (i > 0) x.style.setProperty('padding-bottom', i === chain.length - 1 ? '12px' : '0', 'important');
             });
         }
 
