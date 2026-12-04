@@ -169,11 +169,19 @@
             emit();
         });
 
+        // 표 안에서 입력 중이면(셀 편집 등) 다시 그리지 않음 — 입력값이 사라지지 않게
+        function editingInTable() {
+            var a = document.activeElement;
+            return !!(table && a && table.contains(a) &&
+                (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)));
+        }
+
         var timer;
         window.addEventListener('resize', function () {
             if (mode !== 'auto') return;
             clearTimeout(timer);
             timer = setTimeout(function () {
+                if (editingInTable()) return;
                 var next = autoSize();
                 if (next === size) { draw(); return; }
                 size = next;
