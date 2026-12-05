@@ -378,14 +378,14 @@ html[data-tw-theme="dark"] :is(.app-main, .container, .modal) :is(.bg-light, .bg
     background-color: var(--tw-surface) !important;
 }
 
-/* 로그인·비밀번호 재설정 화면 (공통 form-styles.css) */
-html[data-tw-theme="dark"] :is(#loginForm, #resetPasswordForm) {
+/* 로그인·비밀번호 찾기·재설정 화면 (공통 form-styles.css — #loginForm·#forgotPasswordForm·#resetPasswordForm) */
+html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm) {
     background: var(--tw-surface) !important;
     border-color: var(--tw-border) !important;
     box-shadow: 0 8px 32px rgba(0, 0, 0, .45) !important;
 }
 
-html[data-tw-theme="dark"] :is(.form-title, #resetPasswordForm .form-label, #loginForm .form-label) {
+html[data-tw-theme="dark"] :is(.form-title, #loginForm .form-label, #forgotPasswordForm .form-label, #resetPasswordForm .form-label) {
     color: var(--tw-text);
 }
 
@@ -393,14 +393,14 @@ html[data-tw-theme="dark"] .form-description {
     color: var(--tw-muted);
 }
 
-html[data-tw-theme="dark"] :is(#loginForm, #resetPasswordForm) .form-control {
+html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm) .form-control {
     background: var(--tw-bg) !important;
     border-color: var(--tw-border-strong) !important;
     color: var(--tw-text);
     box-shadow: none;
 }
 
-html[data-tw-theme="dark"] :is(#loginForm, #resetPasswordForm) .btn-outline-secondary {
+html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm) .btn-outline-secondary {
     border-color: var(--tw-border-strong);
     color: var(--tw-text);
 }
