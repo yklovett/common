@@ -373,6 +373,13 @@ html[data-tw-theme="dark"] .form-select {
     color: var(--tw-text);
 }
 
+/* Bootstrap 경고 배지(text-bg-warning) — 다크에서 원색 노랑이 튀므로 Gothic 의 차분한 노랑으로 */
+html[data-tw-theme="dark"] .badge.text-bg-warning {
+    background-color: rgba(211, 196, 144, .16) !important;
+    color: #d3c490 !important;
+    box-shadow: inset 0 0 0 1px rgba(211, 196, 144, .35);
+}
+
 /* Bootstrap 유틸 bg-light·bg-white 는 다크에서도 밝게 남는다 — 본문·로그인 상자만 면 색으로 */
 html[data-tw-theme="dark"] :is(.app-main, .container, .modal) :is(.bg-light, .bg-white) {
     background-color: var(--tw-surface) !important;
