@@ -599,3 +599,37 @@ html[data-tw-theme="dark"] .tw-pager :is(button, select, input, .tw-pager-go) {
 html[data-tw-theme="dark"] .tw-pager .tw-pager-pages button:disabled {
     color: #4a535b;
 }
+
+/* 표 아이콘 버튼 즉시 말풍선(js/pref/v1.js 가 body 에 하나만 만들어 위치를 잡음) */
+.tw-tip {
+    position: fixed;
+    z-index: 1090;
+    left: 0;
+    top: 0;
+    max-width: 240px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: #212529;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: none;
+    visibility: hidden;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .18);
+}
+.tw-tip.tw-tip-on { visibility: visible; }
+.tw-tip::after {
+    content: "";
+    position: absolute;
+    left: var(--tw-tip-x, 50%);
+    top: 100%;
+    margin-left: -5px;
+    border: 5px solid transparent;
+    border-top-color: #212529;
+}
+.tw-tip.tw-tip-below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: #212529; }
+html[data-tw-theme="dark"] .tw-tip { background: #e8f1f6; color: #101314; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
+html[data-tw-theme="dark"] .tw-tip::after { border-top-color: #e8f1f6; }
+html[data-tw-theme="dark"] .tw-tip.tw-tip-below::after { border-top-color: transparent; border-bottom-color: #e8f1f6; }

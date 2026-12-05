@@ -403,6 +403,92 @@
         });
     }
 
+    // ── 표 아이콘 버튼 즉시 말풍선 ──────────────────────
+    // 표 안의 글자 없는 작은 버튼(.btn-sm, title 있음)에 마우스를 올리면 title 을 바로 띄운다.
+    // 브라우저 기본 title 은 0.5~1초 늦게 떠서, 올라가 있는 동안만 title 을 떼어 두고 직접 그린다.
+    // body 에 position:fixed 로 붙여 표 스크롤·모달 안에서도 잘리지 않는다. 터치는 대상 아님(마우스만)
+    var tipEl = null;
+    var tipOwner = null;
+    var TIP_SEL = 'table .btn-sm[title], table .btn-sm[data-tw-tip]';
+
+    function tipTarget(node) {
+        var el = node && node.closest ? node.closest(TIP_SEL) : null;
+        if (!el || el.textContent.trim() !== '') {
+            return null;
+        }
+        return el;
+    }
+
+    function hideTip() {
+        if (tipOwner) {
+            if (!tipOwner.hasAttribute('title') && tipOwner.hasAttribute('data-tw-tip')) {
+                tipOwner.setAttribute('title', tipOwner.getAttribute('data-tw-tip'));
+            }
+            tipOwner.removeAttribute('data-tw-tip');
+            tipOwner = null;
+        }
+        if (tipEl) {
+            tipEl.classList.remove('tw-tip-on');
+        }
+    }
+
+    function showTip(el) {
+        var text = el.getAttribute('title') || el.getAttribute('data-tw-tip');
+        if (!text) {
+            return;
+        }
+        hideTip();
+        el.setAttribute('data-tw-tip', text);
+        el.removeAttribute('title');
+        tipOwner = el;
+        if (!tipEl) {
+            tipEl = document.createElement('div');
+            tipEl.className = 'tw-tip';
+            tipEl.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(tipEl);
+        }
+        tipEl.textContent = text;
+        tipEl.classList.remove('tw-tip-below');
+        tipEl.classList.add('tw-tip-on');
+        var r = el.getBoundingClientRect();
+        var w = tipEl.offsetWidth;
+        var h = tipEl.offsetHeight;
+        var gap = 6;
+        var top = r.top - h - gap;
+        if (top < 4) {
+            top = r.bottom + gap;
+            tipEl.classList.add('tw-tip-below');
+        }
+        var left = r.left + r.width / 2 - w / 2;
+        left = Math.max(4, Math.min(left, document.documentElement.clientWidth - w - 4));
+        tipEl.style.left = left + 'px';
+        tipEl.style.top = top + 'px';
+        tipEl.style.setProperty('--tw-tip-x', (r.left + r.width / 2 - left) + 'px');
+    }
+
+    document.addEventListener('pointerover', function (e) {
+        if (e.pointerType && e.pointerType !== 'mouse') {
+            return;
+        }
+        var el = tipTarget(e.target);
+        if (el === tipOwner) {
+            return;
+        }
+        if (el) {
+            showTip(el);
+        } else if (tipOwner) {
+            hideTip();
+        }
+    });
+    document.addEventListener('pointerout', function (e) {
+        if (tipOwner && (!e.relatedTarget || !tipOwner.contains(e.relatedTarget))) {
+            hideTip();
+        }
+    });
+    document.addEventListener('pointerdown', hideTip, true);
+    document.addEventListener('scroll', hideTip, true);
+    global.addEventListener('blur', hideTip);
+
     // ── 시작 ───────────────────────────────────────────
     apply(read());
 
