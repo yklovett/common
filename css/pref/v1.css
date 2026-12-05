@@ -379,17 +379,83 @@ html[data-tw-theme="dark"] .form-select {
     color: var(--tw-text);
 }
 
-/* Bootstrap 경고 배지(text-bg-warning) — 다크에서 원색 노랑이 튀므로 Gothic 의 차분한 노랑으로 */
-html[data-tw-theme="dark"] .badge.text-bg-warning {
-    background-color: rgba(211, 196, 144, .16) !important;
-    color: #d3c490 !important;
-    box-shadow: inset 0 0 0 1px rgba(211, 196, 144, .35);
-}
-
 /* Bootstrap 유틸 bg-light·bg-white 는 다크에서도 밝게 남는다 — 본문·로그인 상자만 면 색으로 */
 html[data-tw-theme="dark"] :is(.app-main, .container, .modal) :is(.bg-light, .bg-white) {
     background-color: var(--tw-surface) !important;
 }
+
+/* ── Bootstrap 색 유틸 다크 보정 (2026-12-05 서비스 dark.css 공통분 통합) ─────────────────
+ * 서비스마다 같은 덮어쓰기를 반복하던 배지·글자색·체크박스·채운/테두리 버튼·알림·table-light·code·모달 회색 버튼·카드/모달 머리.
+ * 선택자 앞부분을 :where() 로 감싸 명시도를 낮춘다 — Bootstrap 기본값은 이기고(뒤에 읽힘), 서비스 dark.css 의 화면 전용 규칙은 그대로 이긴다.
+ * 색: 초록 #b3c79a · 파랑 #8aa1d8 · 노랑 #d3c490 · 빨강 #e0a39b · 하늘 #9cc3d5 · 회색 #b7c1ca (Gothic) */
+:where(html[data-tw-theme="dark"]) {
+    --tw-c-green: #b3c79a;  --tw-c-green-soft: rgba(179, 199, 154, .14);  --tw-c-green-line: rgba(179, 199, 154, .35);
+    --tw-c-blue: #8aa1d8;   --tw-c-blue-soft: rgba(138, 161, 216, .14);   --tw-c-blue-line: rgba(138, 161, 216, .35);
+    --tw-c-amber: #d3c490;  --tw-c-amber-soft: rgba(211, 196, 144, .16);  --tw-c-amber-line: rgba(211, 196, 144, .35);
+    --tw-c-red: #e0a39b;    --tw-c-red-soft: rgba(224, 163, 155, .14);    --tw-c-red-line: rgba(224, 163, 155, .35);
+    --tw-c-sky: #9cc3d5;    --tw-c-sky-soft: rgba(156, 195, 213, .14);    --tw-c-sky-line: rgba(156, 195, 213, .35);
+    --tw-c-gray: #b7c1ca;   --tw-c-gray-soft: rgba(232, 241, 246, .08);   --tw-c-gray-line: rgba(232, 241, 246, .22);
+}
+
+/* 배지 — 원색 면 대신 옅은 면 + 같은 색 글자 + 얇은 테두리 */
+:where(html[data-tw-theme="dark"]) .badge:is(.bg-success, .text-bg-success) { background-color: var(--tw-c-green-soft) !important; color: var(--tw-c-green) !important; box-shadow: inset 0 0 0 1px var(--tw-c-green-line); }
+:where(html[data-tw-theme="dark"]) .badge:is(.bg-primary, .text-bg-primary) { background-color: var(--tw-c-blue-soft) !important; color: var(--tw-c-blue) !important; box-shadow: inset 0 0 0 1px var(--tw-c-blue-line); }
+:where(html[data-tw-theme="dark"]) .badge:is(.bg-warning, .text-bg-warning) { background-color: var(--tw-c-amber-soft) !important; color: var(--tw-c-amber) !important; box-shadow: inset 0 0 0 1px var(--tw-c-amber-line); }
+:where(html[data-tw-theme="dark"]) .badge:is(.bg-danger, .text-bg-danger) { background-color: var(--tw-c-red-soft) !important; color: var(--tw-c-red) !important; box-shadow: inset 0 0 0 1px var(--tw-c-red-line); }
+:where(html[data-tw-theme="dark"]) .badge:is(.bg-info, .text-bg-info) { background-color: var(--tw-c-sky-soft) !important; color: var(--tw-c-sky) !important; box-shadow: inset 0 0 0 1px var(--tw-c-sky-line); }
+:where(html[data-tw-theme="dark"]) .badge:is(.bg-secondary, .text-bg-secondary, .bg-dark, .text-bg-dark, .bg-light, .text-bg-light) { background-color: var(--tw-c-gray-soft) !important; color: var(--tw-c-gray) !important; box-shadow: inset 0 0 0 1px var(--tw-c-gray-line); }
+
+/* 글자색 유틸 */
+:where(html[data-tw-theme="dark"]) .text-success { color: var(--tw-c-green) !important; }
+:where(html[data-tw-theme="dark"]) .text-primary { color: var(--tw-c-blue) !important; }
+:where(html[data-tw-theme="dark"]) .text-warning { color: var(--tw-c-amber) !important; }
+:where(html[data-tw-theme="dark"]) .text-danger { color: var(--tw-c-red) !important; }
+:where(html[data-tw-theme="dark"]) .text-info { color: var(--tw-c-sky) !important; }
+:where(html[data-tw-theme="dark"]) :is(.text-dark, .text-black, .text-body) { color: var(--tw-text) !important; }
+
+/* 체크박스·라디오·스위치 — 미선택 테두리가 바탕에 묻히고, 선택은 원색 파랑 */
+:where(html[data-tw-theme="dark"]) .form-check-input { border-color: #56606a; }
+:where(html[data-tw-theme="dark"]) .form-check-input:is(:checked, :indeterminate) { background-color: var(--tw-c-blue); border-color: var(--tw-c-blue); }
+:where(html[data-tw-theme="dark"]) .form-check-input:focus { border-color: var(--tw-c-blue); box-shadow: 0 0 0 3px rgba(138, 161, 216, .25); }
+
+/* 채운 색 버튼(본문·모달) — Gothic 색 면 + 어두운 글자. 로그인 폼 버튼은 위 폼 규칙이 따로 다룬다 */
+:where(html[data-tw-theme="dark"]) :is(.app-main, .modal) .btn-success { background: var(--tw-c-green); border-color: var(--tw-c-green); color: #101314; }
+:where(html[data-tw-theme="dark"]) :is(.app-main, .modal) .btn-success:hover { background: #c9dab4; border-color: #c9dab4; color: #101314; }
+:where(html[data-tw-theme="dark"]) :is(.app-main, .modal) .btn-info { background: var(--tw-c-sky); border-color: var(--tw-c-sky); color: #101314; }
+:where(html[data-tw-theme="dark"]) :is(.app-main, .modal) .btn-info:hover { background: #b8d5e2; border-color: #b8d5e2; color: #101314; }
+:where(html[data-tw-theme="dark"]) :is(.app-main, .modal) .btn-warning { background: var(--tw-c-amber); border-color: var(--tw-c-amber); color: #101314; }
+:where(html[data-tw-theme="dark"]) :is(.app-main, .modal) .btn-warning:hover { background: #e3d7ae; border-color: #e3d7ae; color: #101314; }
+:where(html[data-tw-theme="dark"]) :is(.app-main, .modal) .btn-danger { background: var(--tw-c-red); border-color: var(--tw-c-red); color: #101314; }
+:where(html[data-tw-theme="dark"]) :is(.app-main, .modal) .btn-danger:hover { background: #ecc0b9; border-color: #ecc0b9; color: #101314; }
+:where(html[data-tw-theme="dark"]) .modal .btn-secondary { background: var(--tw-surface-2); border-color: var(--tw-border-strong); color: var(--tw-text); }
+:where(html[data-tw-theme="dark"]) .modal .btn-secondary:hover { background: #262c30; border-color: #56606a; color: var(--tw-text); }
+
+/* 테두리형 색 버튼 — 원색 테두리·글자를 Gothic 색으로 (primary·danger 는 위 .app-main 규칙) */
+:where(html[data-tw-theme="dark"]) :is(.app-main, .modal) .btn-outline-success { --bs-btn-color: var(--tw-c-green); --bs-btn-border-color: var(--tw-c-green-line); --bs-btn-hover-bg: var(--tw-c-green-soft); --bs-btn-hover-color: #c9dab4; --bs-btn-hover-border-color: var(--tw-c-green); --bs-btn-active-bg: var(--tw-c-green-soft); --bs-btn-active-color: #c9dab4; --bs-btn-active-border-color: var(--tw-c-green); }
+:where(html[data-tw-theme="dark"]) :is(.app-main, .modal) .btn-outline-info { --bs-btn-color: var(--tw-c-sky); --bs-btn-border-color: var(--tw-c-sky-line); --bs-btn-hover-bg: var(--tw-c-sky-soft); --bs-btn-hover-color: #b8d5e2; --bs-btn-hover-border-color: var(--tw-c-sky); --bs-btn-active-bg: var(--tw-c-sky-soft); --bs-btn-active-color: #b8d5e2; --bs-btn-active-border-color: var(--tw-c-sky); }
+:where(html[data-tw-theme="dark"]) :is(.app-main, .modal) .btn-outline-warning { --bs-btn-color: var(--tw-c-amber); --bs-btn-border-color: var(--tw-c-amber-line); --bs-btn-hover-bg: var(--tw-c-amber-soft); --bs-btn-hover-color: #e3d7ae; --bs-btn-hover-border-color: var(--tw-c-amber); --bs-btn-active-bg: var(--tw-c-amber-soft); --bs-btn-active-color: #e3d7ae; --bs-btn-active-border-color: var(--tw-c-amber); }
+:where(html[data-tw-theme="dark"]) :is(.app-main, .modal) .btn-outline-dark { --bs-btn-color: var(--tw-text); --bs-btn-border-color: var(--tw-border-strong); --bs-btn-hover-bg: rgba(232, 241, 246, .08); --bs-btn-hover-color: var(--tw-text); --bs-btn-hover-border-color: #56606a; --bs-btn-active-bg: rgba(232, 241, 246, .12); --bs-btn-active-color: var(--tw-text); --bs-btn-active-border-color: #56606a; }
+
+/* 알림 상자 — 주황·청록이 튀어 옅은 면으로 (success·danger 는 아래 규칙) */
+:where(html[data-tw-theme="dark"]) .alert-warning { --bs-alert-bg: rgba(211, 196, 144, .10); --bs-alert-color: #e3d7ae; --bs-alert-border-color: rgba(211, 196, 144, .30); --bs-alert-link-color: #e3d7ae; }
+:where(html[data-tw-theme="dark"]) .alert-info { --bs-alert-bg: rgba(138, 161, 216, .10); --bs-alert-color: #b3c4ea; --bs-alert-border-color: rgba(138, 161, 216, .30); --bs-alert-link-color: #b3c4ea; }
+:where(html[data-tw-theme="dark"]) .alert-primary { --bs-alert-bg: rgba(138, 161, 216, .10); --bs-alert-color: #b3c4ea; --bs-alert-border-color: rgba(138, 161, 216, .30); --bs-alert-link-color: #b3c4ea; }
+:where(html[data-tw-theme="dark"]) .alert-secondary { --bs-alert-bg: rgba(232, 241, 246, .06); --bs-alert-color: var(--tw-text); --bs-alert-border-color: var(--tw-border-strong); }
+
+/* 표 머리 table-light — 다크에서도 #f8f9fa 로 남는다 */
+:where(html[data-tw-theme="dark"]) .table-light { --bs-table-bg: var(--tw-surface-2); --bs-table-color: var(--tw-text); --bs-table-border-color: var(--tw-border); --bs-table-striped-bg: var(--tw-surface-2); --bs-table-hover-bg: #262c30; color: var(--tw-text); }
+
+/* 코드 글자 — Bootstrap 다크의 분홍(#e685b5)이 튀어 차분한 분홍으로 */
+:where(html[data-tw-theme="dark"]) code { color: #dcb8c6; }
+:where(html[data-tw-theme="dark"]) pre code { color: inherit; }
+
+/* 카드·모달 머리의 원색 면 — 한 단계 밝은 면 + 밝은 글자 */
+:where(html[data-tw-theme="dark"]) :is(.card-header, .modal-header):is(.bg-primary, .bg-secondary, .bg-dark, .bg-info, .bg-success, .bg-danger, .text-bg-primary, .text-bg-secondary, .text-bg-dark) { background: var(--tw-surface-2) !important; color: var(--tw-text) !important; border-bottom-color: var(--tw-border); }
+:where(html[data-tw-theme="dark"]) :is(.card-header, .modal-header):is(.bg-primary, .bg-secondary, .bg-dark, .bg-info, .bg-success, .bg-danger, .text-bg-primary, .text-bg-secondary, .text-bg-dark) :is(.btn-close-white, .btn-close) { filter: invert(1) grayscale(100%) brightness(200%); }
+:where(html[data-tw-theme="dark"]) .card:is(.border-primary, .border-info) { border-color: var(--tw-c-blue-line) !important; }
+:where(html[data-tw-theme="dark"]) .card.border-success { border-color: var(--tw-c-green-line) !important; }
+:where(html[data-tw-theme="dark"]) .card.border-warning { border-color: var(--tw-c-amber-line) !important; }
+:where(html[data-tw-theme="dark"]) .card.border-danger { border-color: var(--tw-c-red-line) !important; }
 
 /* 로그인·비밀번호 찾기·재설정 화면 (공통 form-styles.css — #loginForm·#forgotPasswordForm·#resetPasswordForm) */
 html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm) {
