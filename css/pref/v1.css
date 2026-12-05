@@ -19,6 +19,12 @@
     list-style: none;
 }
 
+/* 로그아웃 링크가 없는 nav(cfversion·로그인 화면 등): 버튼 자리(.tw-pref-holder)가 먼저 생기고 nav JS 가 사용자 칩 자리(.navbar-nav.ms-auto)를
+   뒤에 붙인다 — 둘 다 ms-auto 면 빈 공간을 나눠 버튼이 가운데로 뜨므로 칩 쪽 자동 여백을 없애 칩 바로 왼쪽에 붙인다 */
+nav.navbar .tw-pref-holder ~ .navbar-nav.ms-auto {
+    margin-left: 0 !important;
+}
+
 nav.navbar .tw-pref-btn {
     display: inline-flex;
     align-items: center;
