@@ -171,6 +171,9 @@
     function apply(p) {
         var theme = resolve(p.mode);
         var changed = !current || current.font !== p.font || current.mode !== p.mode || current.theme !== theme;
+        var first = !current;
+        current = { font: p.font, mode: p.mode, theme: theme };
+        schedule();
         function paint() {
             if (p.font === 'default') {
                 root.removeAttribute('data-tw-font');
@@ -180,24 +183,32 @@
             root.setAttribute('data-tw-theme-mode', p.mode);
             root.setAttribute('data-tw-theme', theme);
             root.setAttribute('data-bs-theme', theme);
+            refreshUi();
+            if (changed) {
+                try {
+                    document.dispatchEvent(new CustomEvent('tw:pref', { detail: { font: p.font, mode: p.mode, theme: theme } }));
+                } catch (e) { /* 오래된 브라우저 — 이벤트 없이 */ }
+            }
         }
-        if (current && changed) {
-            // 바꿀 때(사용자·Auto·다른 탭)는 애니메이션 없이 즉시. 요소별 transition 이 돌면 큰 표(server 셀 7천여 개)에서 1초 가까이 버벅인다
+        if (first || !changed) {
+            paint();
+            return;
+        }
+        // 바꿀 때(사용자·Auto·다른 탭): 요소별 transition 은 끄고(큰 표에서 수만 개가 돌아 버벅임)
+        // View Transition 으로 새 화면을 이전 화면 위에 0.5초 동안 드러낸다(css ::view-transition-new(root))
+        function release() {
+            (window.requestIdleCallback || setTimeout)(function () { root.classList.remove('tw-pref-switching'); });
+        }
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (document.startViewTransition && !reduce && !document.hidden) {
+            document.startViewTransition(function () {
+                root.classList.add('tw-pref-switching');
+                paint();
+            }).finished.then(release, release);
+        } else {
             root.classList.add('tw-pref-switching');
             paint();
-            requestAnimationFrame(function () {
-                requestAnimationFrame(function () { root.classList.remove('tw-pref-switching'); });
-            });
-        } else {
-            paint();
-        }
-        current = { font: p.font, mode: p.mode, theme: theme };
-        schedule();
-        refreshUi();
-        if (changed) {
-            try {
-                document.dispatchEvent(new CustomEvent('tw:pref', { detail: { font: current.font, mode: current.mode, theme: current.theme } }));
-            } catch (e) { /* 오래된 브라우저 — 이벤트 없이 */ }
+            requestAnimationFrame(function () { requestAnimationFrame(release); });
         }
     }
 

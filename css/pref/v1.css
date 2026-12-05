@@ -196,11 +196,25 @@ html[data-tw-theme="dark"] body {
     color: var(--tw-text);
 }
 
-/* 테마·글꼴을 바꾸는 순간에는 요소별 transition 을 끈다(큰 표에서 수만 개가 동시에 돌아 버벅임) — js 가 두 프레임 동안 붙임 */
+/* 테마·글꼴을 바꾸는 순간에는 요소별 transition 을 끈다(큰 표에서 수만 개가 동시에 돌아 버벅임) — js 가 바꾸는 동안 붙임 */
 html.tw-pref-switching *,
 html.tw-pref-switching *::before,
 html.tw-pref-switching *::after {
     transition: none !important;
+}
+
+/* 바꿀 때 전환: 새 화면이 이전 화면 위로 0.5초 동안 드러난다(js 가 View Transition 시작).
+   새 화면이 위에 쌓이므로 이전 화면은 그대로 두고 새 화면만 투명→불투명 */
+::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+    animation: tw-pref-reveal .5s cubic-bezier(.4, 0, .2, 1) both;
+    mix-blend-mode: normal;
+}
+@keyframes tw-pref-reveal {
+    from { opacity: 0; }
 }
 
 /* nav: Gothic 짙은 청회색 그라데이션, 활성 밑줄은 옅은 파랑 */
