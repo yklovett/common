@@ -412,6 +412,7 @@ html[data-tw-theme="dark"] :is(.app-main, .container, .modal) :is(.bg-light, .bg
 :where(html[data-tw-theme="dark"]) .text-danger { color: var(--tw-c-red) !important; }
 :where(html[data-tw-theme="dark"]) .text-info { color: var(--tw-c-sky) !important; }
 :where(html[data-tw-theme="dark"]) :is(.text-dark, .text-black, .text-body) { color: var(--tw-text) !important; }
+:where(html[data-tw-theme="dark"]) .text-secondary { color: var(--tw-muted) !important; }
 
 /* 체크박스·라디오·스위치 — 미선택 테두리가 바탕에 묻히고, 선택은 원색 파랑 */
 :where(html[data-tw-theme="dark"]) .form-check-input { border-color: #56606a; }
