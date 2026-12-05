@@ -248,6 +248,32 @@ html[data-tw-theme="dark"] nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item
     color: #ffffff !important;
 }
 
+/* 본문 드롭다운 — 공통 dropdown.css 가 .dropdown-menu 바탕을 흰색으로, 항목 hover 를 파랑 그라데이션으로 박아 둠 */
+html[data-tw-theme="dark"] .dropdown-menu {
+    background: #1f2427;
+    box-shadow: 0 0 0 1px #2b3136, 0 12px 32px rgba(0, 0, 0, .5);
+}
+
+html[data-tw-theme="dark"] .dropdown-menu::before {
+    border-bottom-color: #1f2427;
+}
+
+html[data-tw-theme="dark"] :is(.dropdown-item, .dropdown-item-text) {
+    color: #c9d3da;
+}
+
+html[data-tw-theme="dark"] .dropdown-item:hover,
+html[data-tw-theme="dark"] .dropdown-item:focus {
+    background: rgba(138, 161, 216, .16);
+    color: #ffffff;
+}
+
+html[data-tw-theme="dark"] .dropdown-item:active,
+html[data-tw-theme="dark"] .dropdown-item.active {
+    background: rgba(138, 161, 216, .24);
+    color: #ffffff;
+}
+
 html[data-tw-theme="dark"] .tw-user-menu .dropdown-header,
 html[data-tw-theme="dark"] .tw-pref-menu .dropdown-header {
     color: #c9d3da;
