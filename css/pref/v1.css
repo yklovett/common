@@ -418,6 +418,19 @@ html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordFo
     box-shadow: none;
 }
 
+/* 주 버튼(로그인·메일 발송·재설정) — 원색 파랑 그라데이션·빛 대신 차분한 청회색 면, 마우스오버는 면 색만 조금 밝게 */
+html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm) :is(#submitBtn, #resetPasswordBtn, .btn-primary) {
+    background: #34425e !important;
+    border: 1px solid #4a5b80 !important;
+    color: var(--tw-text) !important;
+    box-shadow: none !important;
+}
+
+html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm) :is(#submitBtn, #resetPasswordBtn, .btn-primary):is(:hover, :focus-visible) {
+    background: #3e4f70 !important;
+    border-color: #8aa1d8 !important;
+}
+
 html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm) .btn-outline-secondary {
     border-color: var(--tw-border-strong);
     color: var(--tw-text);
