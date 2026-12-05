@@ -15,29 +15,10 @@
     padding: 30px;
 }
 
-#loginForm::before,
-#forgotPasswordForm::before,
-#resetPasswordForm::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -100%;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-    transition: left 0.8s;
-}
-
-#loginForm:hover::before,
-#forgotPasswordForm:hover::before,
-#resetPasswordForm:hover::before {
-    left: 100%;
-}
-
+/* 마우스오버 — 테두리 색만 바뀐다(빛이 흐르는 애니메이션·그림자 커짐은 2026-12-05 제거) */
 #loginForm:hover,
 #forgotPasswordForm:hover,
 #resetPasswordForm:hover {
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.15);
     border-color: #007bff;
 }
 
