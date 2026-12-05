@@ -168,22 +168,29 @@
         return mode === 'auto' ? sunState().theme : mode;
     }
 
-    function apply(p, fromUser) {
+    function apply(p) {
         var theme = resolve(p.mode);
         var changed = !current || current.font !== p.font || current.mode !== p.mode || current.theme !== theme;
-        if (fromUser) {
-            // 사용자가 바꿀 때만 색 전환 애니메이션(첫 그리기·자동 전환에는 없음)
-            root.classList.add('tw-pref-anim');
-            setTimeout(function () { root.classList.remove('tw-pref-anim'); }, 400);
+        function paint() {
+            if (p.font === 'default') {
+                root.removeAttribute('data-tw-font');
+            } else {
+                root.setAttribute('data-tw-font', p.font);
+            }
+            root.setAttribute('data-tw-theme-mode', p.mode);
+            root.setAttribute('data-tw-theme', theme);
+            root.setAttribute('data-bs-theme', theme);
         }
-        if (p.font === 'default') {
-            root.removeAttribute('data-tw-font');
+        if (current && changed) {
+            // 바꿀 때(사용자·Auto·다른 탭)는 애니메이션 없이 즉시. 요소별 transition 이 돌면 큰 표(server 셀 7천여 개)에서 1초 가까이 버벅인다
+            root.classList.add('tw-pref-switching');
+            paint();
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () { root.classList.remove('tw-pref-switching'); });
+            });
         } else {
-            root.setAttribute('data-tw-font', p.font);
+            paint();
         }
-        root.setAttribute('data-tw-theme-mode', p.mode);
-        root.setAttribute('data-tw-theme', theme);
-        root.setAttribute('data-bs-theme', theme);
         current = { font: p.font, mode: p.mode, theme: theme };
         schedule();
         refreshUi();
@@ -213,7 +220,7 @@
             mode: p && p.mode !== undefined ? p.mode : current.mode
         });
         write(p);
-        apply(p, true);
+        apply(p);
     }
 
     // 다른 탭·다른 서비스에서 바꾼 값 맞추기

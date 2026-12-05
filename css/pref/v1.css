@@ -196,20 +196,11 @@ html[data-tw-theme="dark"] body {
     color: var(--tw-text);
 }
 
-/* 사용자가 바꿀 때만 색이 부드럽게 넘어간다 (js 가 0.4초 동안 붙임) */
-html.tw-pref-anim body,
-html.tw-pref-anim nav.navbar,
-html.tw-pref-anim .app-main .card,
-html.tw-pref-anim .app-main > .filter-row,
-html.tw-pref-anim .app-main > .table-container,
-html.tw-pref-anim .app-main table.table > :not(caption) > * > * {
-    transition: background-color .25s ease, border-color .25s ease, color .25s ease !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    html.tw-pref-anim * {
-        transition: none !important;
-    }
+/* 테마·글꼴을 바꾸는 순간에는 요소별 transition 을 끈다(큰 표에서 수만 개가 동시에 돌아 버벅임) — js 가 두 프레임 동안 붙임 */
+html.tw-pref-switching *,
+html.tw-pref-switching *::before,
+html.tw-pref-switching *::after {
+    transition: none !important;
 }
 
 /* nav: Gothic 짙은 청회색 그라데이션, 활성 밑줄은 옅은 파랑 */
