@@ -1,0 +1,475 @@
+/* 사내 서비스 공통 사용자 설정 v1 — 글꼴(기본·Fustat)·테마(Auto·Light·Dark), js/pref/v1.js 와 함께 쓴다
+ *
+ * <link rel="stylesheet" href="https://yklovett.github.io/common/css/pref/v1.css">
+ *   ★ 서비스 CSS·공통 CSS(theme·toast·confirm·ui·pager·nav) 를 모두 읽은 뒤 맨 마지막에 둔다
+ *
+ * 글꼴: html[data-tw-font="fustat"] — 영문·숫자만 Fustat(Astryx Gothic 테마 본문 글꼴), 한글은 Pretendard 그대로
+ * 테마: html[data-tw-theme="dark"] — 다크 색은 Astryx Gothic(@astryxdesign/theme-gothic 0.7.19) 값 기준
+ *   - 공통 변수(--tw-*·--twt-*·--twc-*)와 Bootstrap 변수(--bs-*)를 바꾸고, 공통 CSS 에 숫자로 박힌 색만 따로 덮는다
+ *   - 서비스 CSS 가 직접 칠한 색(줄무늬·배지 등)은 서비스 쪽 다크 보정 CSS 에서 html[data-tw-theme="dark"] 로 덮는다
+ *   - 선택자는 html[...] 로 시작해 :root 변수 정의(서비스 theme.css 포함)보다 우선한다
+ */
+@import url("https://fonts.googleapis.com/css2?family=Fustat:wght@400;500;600;700&display=swap");
+
+/* ── nav 버튼 (로그아웃 왼쪽 글꼴·테마) — 사용자 칩과 같은 알약 모양 ───────────── */
+.tw-pref {
+    display: flex;
+    align-items: center;
+    margin-right: .5rem;
+    list-style: none;
+}
+
+nav.navbar .tw-pref-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .12);
+    color: #fff !important;
+    font-size: 14px;
+    font-weight: 500 !important;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color .15s;
+}
+
+nav.navbar .tw-pref-btn:hover,
+nav.navbar .tw-pref-btn.show {
+    background: rgba(255, 255, 255, .22);
+    color: #fff !important;
+}
+
+nav.navbar .tw-pref-btn:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, .7);
+    outline-offset: 2px;
+}
+
+nav.navbar .tw-pref-btn.dropdown-toggle::after {
+    margin-left: .2rem !important;
+}
+
+.tw-pref-aa {
+    font-family: Fustat, "Pretendard Variable", Pretendard, sans-serif;
+    font-weight: 700;
+    letter-spacing: -.02em;
+}
+
+.tw-pref svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+    display: block;
+}
+
+/* 메뉴: 위쪽 제목 + 항목(아이콘·이름·설명·체크) */
+nav.navbar .dropdown-menu.tw-pref-menu:not(#tw-nav) {
+    min-width: 236px;
+}
+
+.tw-pref-menu .dropdown-header {
+    font-size: 12px;
+    color: #667085;
+}
+
+nav.navbar .dropdown-menu.tw-pref-menu:not(#tw-nav) .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: .35rem 1rem !important;
+    font-size: 14px !important;
+}
+
+.tw-pref-item .tw-pref-ico {
+    flex: none;
+    width: 16px;
+}
+
+.tw-pref-item .tw-pref-txt {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    line-height: 1.35;
+}
+
+.tw-pref-item .tw-pref-sub {
+    font-size: 12px;
+    font-weight: 400;
+    opacity: .7;
+    white-space: nowrap;
+}
+
+.tw-pref-item .tw-pref-check {
+    flex: none;
+    width: 14px;
+    visibility: hidden;
+}
+
+.tw-pref-item.active .tw-pref-check {
+    visibility: visible;
+}
+
+@media (max-width: 991.98px) {
+    .tw-pref {
+        margin: .25rem 0;
+    }
+}
+
+/* ── 글꼴: Fustat ─────────────────────────────────────── */
+html[data-tw-font="fustat"] {
+    --tw-font: Fustat, "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --bs-body-font-family: var(--tw-font);
+}
+
+html[data-tw-font="fustat"] body,
+html[data-tw-font="fustat"] .app-main,
+html[data-tw-font="fustat"] .modal,
+html[data-tw-font="fustat"] .twt-toast,
+html[data-tw-font="fustat"] .twc-box {
+    font-family: var(--tw-font);
+}
+
+/* nav 는 공통 nav v1 이 Pretendard 를 !important 로 고정 — 사용자가 고른 글꼴일 때만 같은 범위를 덮는다 */
+html[data-tw-font="fustat"] nav.navbar.bg-primary,
+html[data-tw-font="fustat"] nav.navbar.bg-primary :where(a, span, button, li, div, strong, b, small, p, label, h1, h2, h3, h4, h5, h6),
+html[data-tw-font="fustat"] nav.navbar .tw-user-chip,
+html[data-tw-font="fustat"] nav.navbar .tw-user-menu {
+    font-family: var(--tw-font) !important;
+}
+
+/* ── 다크 테마 ───────────────────────────────────────── */
+html[data-tw-theme="dark"] {
+    color-scheme: dark;
+
+    --tw-bg: #101314;
+    --tw-surface: #191d20;
+    --tw-surface-2: #1f2427;
+    --tw-border: #2b3136;
+    --tw-border-strong: #3d454c;
+    --tw-line: #262c30;
+    --tw-text: #e8f1f6;
+    --tw-text-2: #e8f1f6;
+    --tw-muted: #96a0ab;
+    --tw-primary: #e8f1f6;
+    --tw-primary-hover: #ffffff;
+    --tw-primary-soft: rgba(232, 241, 246, .10);
+    --tw-row-hover: rgba(232, 241, 246, .06);
+    --tw-shadow: 0 1px 2px rgba(0, 0, 0, .40);
+
+    /* 상태 색 (Gothic) */
+    --tw-success: #b3c79a;
+    --tw-error: #e0a39b;
+    --tw-warning: #d3c490;
+    --tw-info: #8aa1d8;
+
+    --twt-success: #b3c79a; --twt-success-soft: #1e2620; --twt-success-text: #c9dab4;
+    --twt-info: #8aa1d8;    --twt-info-soft: #1b2230;    --twt-info-text: #b3c4ea;
+    --twt-warning: #d3c490; --twt-warning-soft: #27251a; --twt-warning-text: #e3d7ae;
+    --twt-error: #e0a39b;   --twt-error-soft: #2a1d1c;   --twt-error-text: #ecc0b9;
+
+    --twc-info: #8aa1d8;    --twc-info-soft: rgba(138, 161, 216, .14);
+    --twc-warning: #d3c490; --twc-warning-soft: rgba(211, 196, 144, .14);
+    --twc-danger: #e0a39b;  --twc-danger-soft: rgba(224, 163, 155, .14);
+
+    /* Bootstrap — data-bs-theme="dark" 기본값 위에 Gothic 색 */
+    --bs-body-bg: #101314;
+    --bs-body-color: #e8f1f6;
+    --bs-emphasis-color: #ffffff;
+    --bs-secondary-color: #96a0ab;
+    --bs-tertiary-bg: #1f2427;
+    --bs-border-color: #2b3136;
+    --bs-link-color: #b3c4ea;
+    --bs-link-hover-color: #d6e0f5;
+}
+
+html[data-tw-theme="dark"] body {
+    background-color: var(--tw-bg) !important;
+    color: var(--tw-text);
+}
+
+/* 사용자가 바꿀 때만 색이 부드럽게 넘어간다 (js 가 0.4초 동안 붙임) */
+html.tw-pref-anim body,
+html.tw-pref-anim nav.navbar,
+html.tw-pref-anim .app-main .card,
+html.tw-pref-anim .app-main > .filter-row,
+html.tw-pref-anim .app-main > .table-container,
+html.tw-pref-anim .app-main table.table > :not(caption) > * > * {
+    transition: background-color .25s ease, border-color .25s ease, color .25s ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.tw-pref-anim * {
+        transition: none !important;
+    }
+}
+
+/* nav: Gothic 짙은 청회색 그라데이션, 활성 밑줄은 옅은 파랑 */
+html[data-tw-theme="dark"] .navbar.bg-primary {
+    background: linear-gradient(90deg, #1d2226 0%, #0b0d0e 100%) !important;
+    box-shadow: 0 1px 0 #2b3136, 0 2px 10px rgba(0, 0, 0, .35);
+}
+
+@media (min-width: 992px) {
+    html[data-tw-theme="dark"] .navbar.bg-primary .nav-link:not(.navbar-brand):hover {
+        box-shadow: inset 0 -2px 0 rgba(138, 161, 216, .45);
+    }
+    html[data-tw-theme="dark"] .navbar.bg-primary .nav-link.active:not(.navbar-brand) {
+        box-shadow: inset 0 -2px 0 #8aa1d8;
+    }
+}
+
+/* nav 드롭다운(서비스 이동·메뉴·사용자 칩·글꼴·테마) */
+html[data-tw-theme="dark"] nav.navbar .dropdown-menu:not(#tw-nav) {
+    background: #1f2427 !important;
+    box-shadow: 0 0 0 1px #2b3136, 0 12px 32px rgba(0, 0, 0, .5) !important;
+}
+
+html[data-tw-theme="dark"] nav.navbar .dropdown-menu::before {
+    border-bottom-color: #1f2427 !important;
+}
+
+html[data-tw-theme="dark"] nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item {
+    color: #c9d3da !important;
+}
+
+html[data-tw-theme="dark"] nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item:hover,
+html[data-tw-theme="dark"] nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item:focus {
+    background: rgba(138, 161, 216, .16) !important;
+    color: #ffffff !important;
+    border-left-color: #8aa1d8;
+}
+
+html[data-tw-theme="dark"] nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item:active,
+html[data-tw-theme="dark"] nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item.active {
+    background: rgba(138, 161, 216, .24) !important;
+    color: #ffffff !important;
+}
+
+html[data-tw-theme="dark"] .tw-user-menu .dropdown-header,
+html[data-tw-theme="dark"] .tw-pref-menu .dropdown-header {
+    color: #c9d3da;
+}
+
+html[data-tw-theme="dark"] .tw-user-menu .tw-user-id {
+    color: #96a0ab;
+}
+
+html[data-tw-theme="dark"] nav.navbar .dropdown-divider {
+    border-color: #2b3136;
+}
+
+/* 본문 테마 v1 에 숫자로 박힌 색 */
+html[data-tw-theme="dark"] .app-main .form-control::placeholder {
+    color: #6b757f;
+}
+
+html[data-tw-theme="dark"] :is(.app-main, .modal) :is(.form-control, .form-select):focus {
+    border-color: #8aa1d8;
+    box-shadow: 0 0 0 3px rgba(138, 161, 216, .25);
+}
+
+html[data-tw-theme="dark"] .app-main .btn-primary,
+html[data-tw-theme="dark"] .modal .btn-primary {
+    background: var(--tw-primary);
+    border-color: var(--tw-primary);
+    color: #101314;
+}
+
+html[data-tw-theme="dark"] .app-main .btn-primary:hover,
+html[data-tw-theme="dark"] .modal .btn-primary:hover {
+    background: var(--tw-primary-hover);
+    border-color: var(--tw-primary-hover);
+    color: #101314;
+}
+
+html[data-tw-theme="dark"] .app-main :is(.btn-secondary, .btn-light, .btn-outline-secondary):hover,
+html[data-tw-theme="dark"] .app-main .filter-row .btn-success:hover {
+    border-color: #56606a;
+}
+
+html[data-tw-theme="dark"] .app-main .btn-outline-primary {
+    border-color: rgba(232, 241, 246, .30);
+}
+
+html[data-tw-theme="dark"] .app-main .btn-outline-danger {
+    border-color: rgba(224, 163, 155, .40);
+    color: #e0a39b;
+}
+
+html[data-tw-theme="dark"] .app-main .btn-outline-danger:hover {
+    background: rgba(224, 163, 155, .12);
+    border-color: #e0a39b;
+    color: #ecc0b9;
+}
+
+html[data-tw-theme="dark"] .app-main .btn-check:checked + .btn {
+    border-color: rgba(232, 241, 246, .30);
+}
+
+html[data-tw-theme="dark"] .app-main table.table {
+    --bs-table-bg: var(--tw-surface);
+    --bs-table-color: var(--tw-text);
+    --bs-table-striped-bg: rgba(232, 241, 246, .03);
+}
+
+html[data-tw-theme="dark"] .app-main table.table thead th:hover {
+    background: #262c30 !important;
+}
+
+/* Bootstrap 부품 — 카드·모달·드롭다운은 바탕보다 한 단계 밝은 면 */
+html[data-tw-theme="dark"] .modal {
+    --bs-modal-bg: var(--tw-surface);
+    --bs-modal-border-color: var(--tw-border);
+    --bs-modal-header-border-color: var(--tw-border);
+    --bs-modal-footer-border-color: var(--tw-border);
+}
+
+html[data-tw-theme="dark"] .dropdown-menu {
+    --bs-dropdown-bg: #1f2427;
+    --bs-dropdown-border-color: #2b3136;
+    --bs-dropdown-link-color: #c9d3da;
+    --bs-dropdown-link-hover-bg: rgba(138, 161, 216, .16);
+    --bs-dropdown-link-hover-color: #ffffff;
+}
+
+html[data-tw-theme="dark"] .card {
+    --bs-card-bg: var(--tw-surface);
+    --bs-card-border-color: var(--tw-border);
+}
+
+html[data-tw-theme="dark"] .form-control,
+html[data-tw-theme="dark"] .form-select {
+    background-color: var(--tw-surface);
+    border-color: var(--tw-border-strong);
+    color: var(--tw-text);
+}
+
+/* Bootstrap 유틸 bg-light·bg-white 는 다크에서도 밝게 남는다 — 본문·로그인 상자만 면 색으로 */
+html[data-tw-theme="dark"] :is(.app-main, .container, .modal) :is(.bg-light, .bg-white) {
+    background-color: var(--tw-surface) !important;
+}
+
+/* 로그인·비밀번호 재설정 화면 (공통 form-styles.css) */
+html[data-tw-theme="dark"] :is(#loginForm, #resetPasswordForm) {
+    background: var(--tw-surface) !important;
+    border-color: var(--tw-border) !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, .45) !important;
+}
+
+html[data-tw-theme="dark"] :is(.form-title, #resetPasswordForm .form-label, #loginForm .form-label) {
+    color: var(--tw-text);
+}
+
+html[data-tw-theme="dark"] .form-description {
+    color: var(--tw-muted);
+}
+
+html[data-tw-theme="dark"] :is(#loginForm, #resetPasswordForm) .form-control {
+    background: var(--tw-bg) !important;
+    border-color: var(--tw-border-strong) !important;
+    color: var(--tw-text);
+    box-shadow: none;
+}
+
+html[data-tw-theme="dark"] :is(#loginForm, #resetPasswordForm) .btn-outline-secondary {
+    border-color: var(--tw-border-strong);
+    color: var(--tw-text);
+}
+
+html[data-tw-theme="dark"] .alert.alert-success {
+    background: rgba(179, 199, 154, .12) !important;
+    color: #c9dab4 !important;
+}
+
+html[data-tw-theme="dark"] .alert.alert-danger {
+    background: rgba(224, 163, 155, .12) !important;
+    color: #ecc0b9 !important;
+}
+
+/* 확인창 (confirm v1) */
+html[data-tw-theme="dark"] .twc-backdrop {
+    background: rgba(0, 0, 0, .55);
+}
+
+html[data-tw-theme="dark"] .twc-box {
+    background: #191d20;
+    color: #e8f1f6;
+    box-shadow: 0 0 0 1px #2b3136, 0 20px 48px rgba(0, 0, 0, .55);
+}
+
+html[data-tw-theme="dark"] .twc-msg {
+    color: #b7c1ca;
+}
+
+html[data-tw-theme="dark"] .twc-target {
+    background: #1f2427;
+    border-color: #2b3136;
+}
+
+html[data-tw-theme="dark"] :is(.twc-target small, .twc-typed label) {
+    color: #96a0ab;
+}
+
+html[data-tw-theme="dark"] .twc-typed input {
+    background: #101314;
+    border-color: #3d454c;
+    color: #e8f1f6;
+}
+
+html[data-tw-theme="dark"] .twc-foot button {
+    background: #191d20;
+    border-color: #3d454c;
+    color: #e8f1f6;
+}
+
+html[data-tw-theme="dark"] .twc-foot button:hover {
+    background: #24292d;
+}
+
+html[data-tw-theme="dark"] .twc-foot .twc-ok {
+    background: var(--c);
+    border-color: var(--c);
+    color: #101314;
+}
+
+/* 토스트 (toast v1) — 테두리 섞는 색이 흰색이라 어둡게 */
+html[data-tw-theme="dark"] .twt-toast {
+    border-color: color-mix(in srgb, var(--c) 35%, #101314);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+}
+
+/* 표 상태 행·정렬 화살표 (ui v1) */
+html[data-tw-theme="dark"] .tw-state-row > td {
+    color: #96a0ab;
+}
+
+html[data-tw-theme="dark"] .tw-state-error > td {
+    color: #e0a39b;
+}
+
+html[data-tw-theme="dark"] .tw-spinner {
+    border-color: #3d454c;
+    border-top-color: #8aa1d8;
+}
+
+html[data-tw-theme="dark"] th.sortable::after {
+    color: #56606a;
+}
+
+html[data-tw-theme="dark"] th.sort-asc::after,
+html[data-tw-theme="dark"] th.sort-desc::after {
+    color: #e8f1f6;
+}
+
+/* 페이징 (pager v1) — 버튼·입력칸 바탕이 흰색으로 박혀 있음 */
+html[data-tw-theme="dark"] .tw-pager :is(button, select, input, .tw-pager-go) {
+    background: #191d20;
+    color: #e8f1f6;
+}
+
+html[data-tw-theme="dark"] .tw-pager .tw-pager-pages button:disabled {
+    color: #4a535b;
+}

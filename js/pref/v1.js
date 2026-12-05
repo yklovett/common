@@ -1,0 +1,413 @@
+/* 사내 서비스 공통 사용자 설정 v1 — 글꼴(기본·Fustat)·테마(Auto·Light·Dark)
+ *
+ * <link rel="stylesheet" href="https://yklovett.github.io/common/css/pref/v1.css">  (서비스·공통 CSS 맨 뒤)
+ * <script src="https://yklovett.github.io/common/js/pref/v1.js"></script>          (head 에, nav/v1.js 뒤, defer 없이)
+ *
+ * ★ head 에서 바로 실행해 첫 그리기 전에 html 속성을 붙인다(다크 깜박임 방지)
+ *     data-tw-font        = default | fustat
+ *     data-tw-theme-mode  = auto | light | dark      (사용자가 고른 값)
+ *     data-tw-theme       = light | dark             (지금 적용 중인 값 — auto 는 일출·일몰로 결정)
+ *     data-bs-theme       = data-tw-theme 와 같게      (Bootstrap 부품도 같이 바뀜)
+ * ★ 저장: .telcoware.com 쿠키(tw_pref) + localStorage(tw-pref). 쿠키가 기준 — 서브도메인이 달라도
+ *   모든 서비스가 같은 값을 읽는다. 쿠키를 못 쓰는 곳(IP 접속·로컬 개발)은 localStorage 만으로 동작
+ * ★ Auto 는 서울(37.5665N, 126.9780E) 기준 일출·일몰을 브라우저에서 계산한다(외부 API·위치 권한 없음).
+ *   일출 ~ 일몰 = Light, 나머지 = Dark. 경계 시각에 화면을 연 채로 있어도 저절로 바뀐다
+ * ★ 다른 서비스 탭에서 바꾼 값은 이 탭으로 돌아올 때(visibilitychange·focus) 다시 읽어 맞춘다
+ * ★ 버튼은 nav 오른쪽 로그아웃(또는 사용자 칩·로그인) 왼쪽에 DOMContentLoaded 에 만든다. Bootstrap 드롭다운 사용
+ * ★ 바뀔 때 document 에 'tw:pref' 이벤트(detail = {font, mode, theme}) — 차트처럼 색을 JS 로 그리는 화면용
+ */
+(function (global) {
+    'use strict';
+
+    if (global.TwPref) {
+        return;
+    }
+
+    var COOKIE = 'tw_pref';
+    var LS_KEY = 'tw-pref';
+    var FONTS = ['default', 'fustat'];
+    var MODES = ['auto', 'light', 'dark'];
+    var DEFAULT = { font: 'default', mode: 'light' };
+    var LAT = 37.5665, LNG = 126.9780;     // 서울
+    var root = document.documentElement;
+    var timer = null;
+    var current = null;
+
+    // ── 저장소 ─────────────────────────────────────────
+    function sanitize(p) {
+        p = p || {};
+        return {
+            font: FONTS.indexOf(p.font) >= 0 ? p.font : DEFAULT.font,
+            mode: MODES.indexOf(p.mode) >= 0 ? p.mode : DEFAULT.mode
+        };
+    }
+
+    function parse(s) {
+        // "f=fustat&m=auto"
+        if (!s) {
+            return null;
+        }
+        var out = {};
+        s.split('&').forEach(function (kv) {
+            var i = kv.indexOf('=');
+            if (i < 0) {
+                return;
+            }
+            var k = kv.slice(0, i), v = kv.slice(i + 1);
+            if (k === 'f') {
+                out.font = v;
+            } else if (k === 'm') {
+                out.mode = v;
+            }
+        });
+        return (out.font || out.mode) ? out : null;
+    }
+
+    function serialize(p) {
+        return 'f=' + p.font + '&m=' + p.mode;
+    }
+
+    function cookieDomain() {
+        var h = location.hostname;
+        return (h === 'telcoware.com' || /\.telcoware\.com$/.test(h)) ? '; domain=.telcoware.com' : '';
+    }
+
+    function readCookie() {
+        var m = document.cookie.match(new RegExp('(?:^|;\\s*)' + COOKIE + '=([^;]*)'));
+        if (!m) {
+            return null;
+        }
+        try {
+            return parse(decodeURIComponent(m[1]));
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function readLocal() {
+        try {
+            return parse(localStorage.getItem(LS_KEY));
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function write(p) {
+        var v = serialize(p);
+        try {
+            document.cookie = COOKIE + '=' + encodeURIComponent(v) + cookieDomain() +
+                '; path=/; max-age=157680000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+        } catch (e) { /* 쿠키 차단 — localStorage 만 */ }
+        try {
+            localStorage.setItem(LS_KEY, v);
+        } catch (e) { /* 저장소 차단 — 이번 화면에만 적용 */ }
+    }
+
+    // 쿠키가 기준. 쿠키가 없고 localStorage 만 있으면(쿠키 만료·삭제) 쿠키를 되살린다
+    function read() {
+        var c = readCookie();
+        var l = readLocal();
+        if (c) {
+            c = sanitize(c);
+            if (!l || serialize(sanitize(l)) !== serialize(c)) {
+                try { localStorage.setItem(LS_KEY, serialize(c)); } catch (e) { /* 무시 */ }
+            }
+            return c;
+        }
+        if (l) {
+            l = sanitize(l);
+            write(l);
+            return l;
+        }
+        return sanitize(DEFAULT);
+    }
+
+    // ── 일출·일몰 (SunCalc 와 같은 천문 근사식, 오차 1~2분) ─────
+    var RAD = Math.PI / 180, DAY_MS = 86400000, J1970 = 2440588, J2000 = 2451545, J0 = 0.0009;
+    var OBLIQ = RAD * 23.4397;
+
+    function sunTimes(date) {
+        var lw = RAD * -LNG, phi = RAD * LAT;
+        var d = date.valueOf() / DAY_MS - 0.5 + J1970 - J2000;
+        var n = Math.round(d - J0 - lw / (2 * Math.PI));
+        var ds = J0 + lw / (2 * Math.PI) + n;
+        var M = RAD * (357.5291 + 0.98560028 * ds);
+        var C = RAD * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M));
+        var L = M + C + RAD * 102.9372 + Math.PI;
+        var dec = Math.asin(Math.sin(OBLIQ) * Math.sin(L));
+        var jNoon = J2000 + ds + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+        var w = Math.acos((Math.sin(RAD * -0.833) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec)));
+        var a = J0 + (w + lw) / (2 * Math.PI) + n;
+        var jSet = J2000 + a + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+        var jRise = jNoon - (jSet - jNoon);
+        function toDate(j) {
+            return new Date((j + 0.5 - J1970) * DAY_MS);
+        }
+        return { rise: toDate(jRise), set: toDate(jSet) };
+    }
+
+    // 지금 기준 오늘의 일출·일몰과 다음 전환 시각
+    function sunState(now) {
+        now = now || new Date();
+        var noon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+        var t = sunTimes(noon);
+        var day = now >= t.rise && now < t.set;
+        var next;
+        if (now < t.rise) {
+            next = t.rise;
+        } else if (now < t.set) {
+            next = t.set;
+        } else {
+            next = sunTimes(new Date(noon.valueOf() + DAY_MS)).rise;
+        }
+        return { rise: t.rise, set: t.set, theme: day ? 'light' : 'dark', next: next };
+    }
+
+    // ── 적용 ───────────────────────────────────────────
+    function resolve(mode) {
+        return mode === 'auto' ? sunState().theme : mode;
+    }
+
+    function apply(p, fromUser) {
+        var theme = resolve(p.mode);
+        var changed = !current || current.font !== p.font || current.mode !== p.mode || current.theme !== theme;
+        if (fromUser) {
+            // 사용자가 바꿀 때만 색 전환 애니메이션(첫 그리기·자동 전환에는 없음)
+            root.classList.add('tw-pref-anim');
+            setTimeout(function () { root.classList.remove('tw-pref-anim'); }, 400);
+        }
+        if (p.font === 'default') {
+            root.removeAttribute('data-tw-font');
+        } else {
+            root.setAttribute('data-tw-font', p.font);
+        }
+        root.setAttribute('data-tw-theme-mode', p.mode);
+        root.setAttribute('data-tw-theme', theme);
+        root.setAttribute('data-bs-theme', theme);
+        current = { font: p.font, mode: p.mode, theme: theme };
+        schedule();
+        refreshUi();
+        if (changed) {
+            try {
+                document.dispatchEvent(new CustomEvent('tw:pref', { detail: { font: current.font, mode: current.mode, theme: current.theme } }));
+            } catch (e) { /* 오래된 브라우저 — 이벤트 없이 */ }
+        }
+    }
+
+    // Auto 일 때 다음 일출·일몰에 다시 적용(잠자기 등으로 늦어져도 깨어날 때 visibilitychange 가 맞춘다)
+    function schedule() {
+        if (timer) {
+            clearTimeout(timer);
+            timer = null;
+        }
+        if (!current || current.mode !== 'auto') {
+            return;
+        }
+        var wait = sunState().next.valueOf() - Date.now() + 1000;
+        timer = setTimeout(function () { apply(read()); }, Math.min(Math.max(wait, 1000), 2147483000));
+    }
+
+    function set(p) {
+        p = sanitize({
+            font: p && p.font !== undefined ? p.font : current.font,
+            mode: p && p.mode !== undefined ? p.mode : current.mode
+        });
+        write(p);
+        apply(p, true);
+    }
+
+    // 다른 탭·다른 서비스에서 바꾼 값 맞추기
+    function resync() {
+        var p = read();
+        if (!current || current.font !== p.font || current.mode !== p.mode || current.theme !== resolve(p.mode)) {
+            apply(p);
+        }
+    }
+
+    // ── nav 버튼 ───────────────────────────────────────
+    var ICON = {
+        auto: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 15A7 7 0 1 0 8 1v14zm0 1A8 8 0 1 1 8 0a8 8 0 0 1 0 16z"/></svg>',
+        light: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0zm0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13zm8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5zM3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8zm10.66-5.66a.5.5 0 0 1 0 .71l-1.42 1.41a.5.5 0 1 1-.7-.7l1.41-1.42a.5.5 0 0 1 .71 0zM4.46 11.54a.5.5 0 0 1 0 .71l-1.41 1.41a.5.5 0 0 1-.71-.7l1.41-1.42a.5.5 0 0 1 .71 0zm9.2 2.12a.5.5 0 0 1-.7 0l-1.42-1.41a.5.5 0 1 1 .71-.71l1.41 1.41a.5.5 0 0 1 0 .71zM4.46 4.46a.5.5 0 0 1-.71 0L2.34 3.05a.5.5 0 1 1 .7-.71l1.42 1.41a.5.5 0 0 1 0 .71z"/></svg>',
+        dark: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278z"/></svg>',
+        check: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.485 1.431a1.473 1.473 0 0 1 2.104 2.062l-7.84 9.801a1.473 1.473 0 0 1-2.12.04L.431 8.138a1.473 1.473 0 0 1 2.084-2.083l4.111 4.112 6.82-8.69a.486.486 0 0 1 .04-.045z"/></svg>'
+    };
+    var FONT_LABEL = { 'default': '기본', fustat: 'Fustat' };
+    var FONT_SUB = { 'default': 'Pretendard', fustat: '영문·숫자 Fustat, 한글 Pretendard' };
+    var MODE_LABEL = { auto: 'Auto', light: 'Light', dark: 'Dark' };
+
+    function hhmm(d) {
+        return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+    }
+
+    function modeSub(m) {
+        if (m === 'auto') {
+            var s = sunState();
+            return '일출 ' + hhmm(s.rise) + ' · 일몰 ' + hhmm(s.set) + ' (서울)';
+        }
+        return m === 'light' ? '밝은 화면' : '어두운 화면';
+    }
+
+    function el(tag, cls, html) {
+        var e = document.createElement(tag);
+        if (cls) {
+            e.className = cls;
+        }
+        if (html !== undefined) {
+            e.innerHTML = html;
+        }
+        return e;
+    }
+
+    function item(kind, value, label, sub, icon) {
+        var li = el('li');
+        var a = el('a', 'dropdown-item tw-pref-item');
+        a.href = '#';
+        a.setAttribute('role', 'menuitemradio');
+        a.setAttribute('data-tw-pref', kind);
+        a.setAttribute('data-value', value);
+        a.innerHTML = (icon ? '<span class="tw-pref-ico">' + icon + '</span>' : '') +
+            '<span class="tw-pref-txt"><span class="tw-pref-name"></span><small class="tw-pref-sub"></small></span>' +
+            '<span class="tw-pref-check">' + ICON.check + '</span>';
+        a.querySelector('.tw-pref-name').textContent = label;
+        a.querySelector('.tw-pref-sub').textContent = sub;
+        li.appendChild(a);
+        return li;
+    }
+
+    function menu(tag, kind, title, btnHtml, items) {
+        var wrap = el(tag, 'nav-item dropdown tw-pref tw-pref-' + kind);
+        var btn = el('a', 'tw-pref-btn dropdown-toggle', btnHtml);
+        btn.href = '#';
+        btn.setAttribute('role', 'button');
+        btn.setAttribute('data-bs-toggle', 'dropdown');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('title', title);
+        var ul = el('ul', 'dropdown-menu dropdown-menu-end tw-pref-menu');
+        var head = el('li');
+        head.appendChild(el('h6', 'dropdown-header', title));
+        ul.appendChild(head);
+        items.forEach(function (li) { ul.appendChild(li); });
+        wrap.appendChild(btn);
+        wrap.appendChild(ul);
+        return wrap;
+    }
+
+    // 로그아웃 링크·사용자 칩·로그인 링크 중 nav 오른쪽 것을 찾는다 → 그 앞에 끼운다
+    function anchor(nav) {
+        var chip = nav.querySelector('.tw-user');
+        if (chip) {
+            return chip;
+        }
+        var links = nav.querySelectorAll('a[href]');
+        for (var i = links.length - 1; i >= 0; i--) {
+            if (/\/(logout|login)(\?|#|$)/.test(links[i].getAttribute('href'))) {
+                return links[i];
+            }
+        }
+        return null;
+    }
+
+    function buildUi() {
+        var nav = document.querySelector('nav.navbar');
+        if (!nav || nav.querySelector('.tw-pref')) {
+            return;
+        }
+        // 끼울 자리: 로그아웃(칩·로그인) 앞. 없으면 nav 오른쪽 끝
+        var a = anchor(nav);
+        var before = a ? (a.closest('li') || a) : null;
+        var parent;
+        if (before && before.parentNode) {
+            parent = before.parentNode;
+        } else {
+            before = null;
+            parent = nav.querySelector('.navbar-nav.ms-auto');
+            if (!parent) {
+                parent = el('div', 'd-flex align-items-center ms-auto tw-pref-holder');
+                (nav.querySelector('.container-fluid, .container') || nav).appendChild(parent);
+            }
+        }
+        var tag = /^(UL|OL)$/.test(parent.tagName) ? 'li' : 'div';   // ul 밖(div 등)이면 div 로
+
+        var fontMenu = menu(tag, 'font', '글꼴', '<span class="tw-pref-aa">Aa</span><span class="tw-pref-label"></span>', [
+            item('font', 'default', FONT_LABEL['default'], FONT_SUB['default']),
+            item('font', 'fustat', FONT_LABEL.fustat, FONT_SUB.fustat)
+        ]);
+        var themeMenu = menu(tag, 'theme', '테마', '<span class="tw-pref-ico"></span><span class="tw-pref-label"></span>', [
+            item('mode', 'auto', MODE_LABEL.auto, '', ICON.auto),
+            item('mode', 'light', MODE_LABEL.light, '', ICON.light),
+            item('mode', 'dark', MODE_LABEL.dark, '', ICON.dark)
+        ]);
+        parent.insertBefore(fontMenu, before);
+        parent.insertBefore(themeMenu, before);
+
+        nav.addEventListener('click', function (e) {
+            var it = e.target.closest('.tw-pref-item');
+            if (!it) {
+                return;
+            }
+            e.preventDefault();
+            var kind = it.getAttribute('data-tw-pref');
+            var v = it.getAttribute('data-value');
+            set(kind === 'font' ? { font: v } : { mode: v });
+        });
+        // 메뉴를 열 때 Auto 의 일출·일몰 시각을 오늘 기준으로 다시 적는다
+        nav.addEventListener('show.bs.dropdown', function (e) {
+            if (e.target.closest && e.target.closest('.tw-pref')) {
+                refreshUi();
+            }
+        });
+        refreshUi();
+    }
+
+    function refreshUi() {
+        var nav = document.querySelector('nav.navbar');
+        if (!nav || !current) {
+            return;
+        }
+        nav.querySelectorAll('.tw-pref-font .tw-pref-label').forEach(function (s) {
+            s.textContent = FONT_LABEL[current.font];
+        });
+        nav.querySelectorAll('.tw-pref-theme .tw-pref-btn').forEach(function (b) {
+            b.querySelector('.tw-pref-ico').innerHTML = ICON[current.mode];
+            b.querySelector('.tw-pref-label').textContent = MODE_LABEL[current.mode];
+            b.setAttribute('title', '테마: ' + MODE_LABEL[current.mode] +
+                (current.mode === 'auto' ? ' (지금 ' + (current.theme === 'dark' ? 'Dark' : 'Light') + ')' : ''));
+        });
+        nav.querySelectorAll('.tw-pref-item').forEach(function (a) {
+            var kind = a.getAttribute('data-tw-pref');
+            var v = a.getAttribute('data-value');
+            var on = kind === 'font' ? current.font === v : current.mode === v;
+            a.classList.toggle('active', on);
+            a.setAttribute('aria-checked', on ? 'true' : 'false');
+            if (kind === 'mode') {
+                a.querySelector('.tw-pref-sub').textContent = modeSub(v);
+            }
+        });
+    }
+
+    // ── 시작 ───────────────────────────────────────────
+    apply(read());
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', buildUi);
+    } else {
+        buildUi();
+    }
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) {
+            resync();
+        }
+    });
+    global.addEventListener('focus', resync);
+    global.addEventListener('storage', function (e) {
+        if (e.key === LS_KEY) {
+            resync();
+        }
+    });
+
+    global.TwPref = {
+        get: function () { return { font: current.font, mode: current.mode, theme: current.theme }; },
+        set: set,
+        sunTimes: function (date) { return sunTimes(date || new Date()); }
+    };
+})(window);
