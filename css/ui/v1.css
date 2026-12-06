@@ -86,3 +86,41 @@ html[data-tw-theme="dark"] .tw-empty-icon:hover {
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
 }
+
+/* ── 표 불러오는 중: 자리 잡힌 회색 줄(skeleton, 2026-12-06 5-B) ── */
+.tw-state-loading.tw-sk-row > td { padding: 10px 12px !important; }
+.tw-sk {
+    display: block;
+    height: 12px;
+    border-radius: 6px;
+    background: #eef0f3 linear-gradient(90deg, #eef0f3, #f8f9fb, #eef0f3) no-repeat;
+    background-size: 200px 100%;
+    animation: tw-sk 1.2s linear infinite;
+}
+.tw-sk-row > td:nth-child(3n+2) .tw-sk { width: 70%; margin: 0 auto; }
+.tw-sk-row > td:nth-child(3n) .tw-sk { width: 85%; margin: 0 auto; }
+@keyframes tw-sk { 0% { background-position: -200px 0; } 100% { background-position: calc(200px + 100%) 0; } }
+.tw-sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+html[data-tw-theme="dark"] .tw-sk { background-color: #262c30; background-image: linear-gradient(90deg, #262c30, #30373c, #262c30); }
+
+/* ── 처리 중 버튼(TwBusy, 3-B): 아이콘 자리에 작은 스피너 ── */
+.btn .tw-busy-spin {
+    display: inline-block;
+    width: .9em;
+    height: .9em;
+    vertical-align: -.1em;
+    border: .14em solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: tw-spin .7s linear infinite;
+}
+
+/* ── 저장·수정 직후 바뀐 행 강조(TwFlash, 4-A) ── */
+@keyframes tw-flash { from { background-color: #d1e4ff; } to { background-color: transparent; } }
+.tw-flash, .tw-flash > td { animation: tw-flash 1.4s ease-out; }
+html[data-tw-theme="dark"] .tw-flash, html[data-tw-theme="dark"] .tw-flash > td { animation-name: tw-flash-dark; }
+@keyframes tw-flash-dark { from { background-color: #2b3a52; } to { background-color: transparent; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .tw-sk, .tw-flash, .tw-flash > td { animation: none; }
+}

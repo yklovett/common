@@ -395,3 +395,47 @@ body {
 :is(.app-main, .modal) :is(small, .small, .form-text, .badge, code, pre, kbd) {
     font-size: 12px;
 }
+
+/* ── 모달 모양·등장 모션 (2026-12-06 사용자 선택 1-A·2-B) ─────────────
+ * Bootstrap 모달 전체: 머리·바닥 회색 띠 + 둥근 12px + 확인창(TwConfirm)과 같은 그림자
+ * 등장: 제자리 확대 .96→1 + 페이드 .22s (TwConfirm 의 twc-in 과 같은 곡선). 동작 줄이기면 생략
+ * 위치는 템플릿에 .modal-dialog-centered (전 서비스 가운데 통일)
+ * 버튼 순서: 아래 오른쪽 [취소·닫기(btn-outline-secondary)] [주 버튼]
+ * :where() 로 우선순위를 낮춰 서비스가 일부러 칠한 모달(머리 bg-* 등)은 서비스 것이 이긴다
+ */
+:where(.modal) .modal-content {
+    border: 1px solid var(--tw-border);
+    border-radius: 12px;
+    box-shadow: 0 20px 48px rgba(16, 24, 40, .22);
+    overflow: hidden;
+}
+:where(.modal) .modal-header {
+    background: var(--tw-surface-2);
+    border-bottom: 1px solid var(--tw-line);
+    padding: 14px 18px;
+}
+:where(.modal) .modal-footer {
+    background: var(--tw-surface-2);
+    border-top: 1px solid var(--tw-line);
+    padding: 10px 18px;
+}
+.modal.fade .modal-dialog {
+    transform: scale(.96);
+    opacity: 0;
+    transition: transform .22s cubic-bezier(.2, .8, .2, 1), opacity .18s ease-out;
+}
+.modal.show .modal-dialog { transform: none; opacity: 1; }
+.modal.modal-static .modal-dialog { transform: scale(1.02); }
+
+/* ── 버튼 눌림·키보드 포커스 (6-B·7) ── */
+:is(.app-main, .modal) .btn:not(:disabled):active { transform: scale(.97); }
+:is(.app-main, .modal) .btn { transition-property: color, background-color, border-color, box-shadow, transform; }
+:is(.app-main, .modal) .btn:focus-visible {
+    outline: 2px solid var(--tw-primary);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .modal.fade .modal-dialog { transition: none; transform: none; }
+    :is(.app-main, .modal) .btn:not(:disabled):active { transform: none; }
+}

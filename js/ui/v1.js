@@ -10,7 +10,7 @@
  *     'Z'·'+00:00'·'GMT' 가 붙은 값(jsonify 의 datetime 직렬화 등)은 KST 로 바꿔 표시한다.
  *
  * 표 상태 행(조회 중·0건·실패 구분)
- *   TwState.loading(tbody, colspan)
+ *   TwState.loading(tbody, colspan)          → 자리 잡힌 회색 줄 4행(skeleton). 문구를 넘기면 스피너 + 문구 한 줄
  *   TwState.empty(tbody, colspan, '조건에 맞는 빌드 이력이 없습니다')
  *   TwState.error(tbody, colspan, '조회에 실패했습니다. 잠시 후 다시 시도해 주세요')
  *   colspan 생략 시 tbody 가 속한 표의 thead 열 수를 쓴다.
@@ -123,20 +123,136 @@
         tr.className = 'tw-state-row tw-state-' + kind;
         var td = document.createElement('td');
         td.colSpan = cols(tbody, colspan);
-        if (kind === 'loading') {
+        if (kind === 'loading' && text) {
             var sp = document.createElement('span');
             sp.className = 'tw-spinner';
             sp.setAttribute('aria-hidden', 'true');
             td.appendChild(sp);
+        }
+        if (kind === 'loading' && !text) {
+            skeleton(tbody, td.colSpan);
+            return;
         }
         td.appendChild(document.createTextNode(text));
         tr.appendChild(td);
         tbody.appendChild(tr);
     }
 
+    // 불러오는 중 기본 모양 = 자리 잡힌 회색 줄 4행(skeleton). 행마다 tw-state-row tw-state-loading 을 달아
+    // 기존 선택자(.tw-state-loading 등)가 그대로 맞게 한다. 문구를 넘기면 예전처럼 스피너 + 문구 한 줄.
+    function skeleton(tbody, n) {
+        var html = '';
+        for (var r = 0; r < 4; r++) {
+            html += '<tr class="tw-state-row tw-state-loading tw-sk-row" aria-hidden="' + (r ? 'true' : 'false') + '">';
+            for (var c = 0; c < n; c++) {
+                html += '<td>' + (r === 0 && c === 0 ? '<span class="tw-sr-only">불러오는 중…</span>' : '') + '<span class="tw-sk"></span></td>';
+            }
+            html += '</tr>';
+        }
+        tbody.innerHTML = html;
+    }
+
     global.TwState = {
-        loading: function (tbody, colspan, text) { row(tbody, colspan, 'loading', text || '불러오는 중…'); },
+        loading: function (tbody, colspan, text) { row(tbody, colspan, 'loading', text || ''); },
         empty: function (tbody, colspan, text) { row(tbody, colspan, 'empty', text || '조회 결과가 없습니다'); },
         error: function (tbody, colspan, text) { row(tbody, colspan, 'error', text || '조회에 실패했습니다. 잠시 후 다시 시도해 주세요'); }
     };
 })(window);
+
+/* 처리 중 버튼·바뀐 행 강조·입력 모달 닫기 보호 (2026-12-06)
+ *
+ *   await TwBusy(btn, async () => { ... fetch ... })
+ *     처리 중에는 버튼 비활성 + 아이콘 자리에 스피너(문구 유지). 이미 처리 중이면 아무것도 안 함(중복 클릭 방지)
+ *     fn 의 결과를 그대로 돌려주고, 예외도 그대로 던진다(끝나면 버튼은 항상 원래대로)
+ *
+ *   TwFlash(tr)  — 저장·수정 직후 바뀐 행(또는 요소)을 연한 파랑으로 1.4초 강조
+ *
+ *   <div class="modal fade" data-tw-guard ...>
+ *     입력 모달에 붙이면, 열린 뒤 입력값이 바뀐 상태에서 사용자가 Esc·바깥 클릭·닫기(X·취소) 로 닫으려 할 때
+ *     '저장하지 않은 변경' 확인창을 띄운다. 코드가 modal.hide() 로 닫는 경우(저장 성공 후)는 묻지 않는다.
+ *     열릴 때 첫 입력칸에 커서를 둔다(이미 포커스가 안에 있으면 그대로)
+ */
+(function (global) {
+    'use strict';
+    if (global.TwBusy) return;
+
+    global.TwBusy = async function (btn, fn) {
+        if (!btn) return fn();
+        if (btn.getAttribute('aria-busy') === 'true') return;
+        var icon = btn.querySelector('i.bi, i[class*="bi-"], i.fa, i.fas, i.far');
+        var spin = document.createElement('span');
+        spin.className = 'tw-busy-spin';
+        spin.setAttribute('aria-hidden', 'true');
+        var wasDisabled = btn.disabled;
+        btn.setAttribute('aria-busy', 'true');
+        btn.disabled = true;
+        if (icon) {
+            icon.replaceWith(spin);
+        } else {
+            spin.style.marginRight = '.35em';
+            btn.insertBefore(spin, btn.firstChild);
+        }
+        try {
+            return await fn();
+        } finally {
+            if (icon) spin.replaceWith(icon); else spin.remove();
+            btn.disabled = wasDisabled;
+            btn.removeAttribute('aria-busy');
+        }
+    };
+
+    global.TwFlash = function (el) {
+        if (!el) return;
+        el.classList.remove('tw-flash');
+        void el.offsetWidth;
+        el.classList.add('tw-flash');
+        setTimeout(function () { el.classList.remove('tw-flash'); }, 1500);
+    };
+
+    // ── 입력 모달 닫기 보호 ──
+    function snapshot(modal) {
+        return Array.prototype.map.call(
+            modal.querySelectorAll('input, textarea, select, [contenteditable="true"]'),
+            function (el) {
+                if (el.isContentEditable) return el.innerHTML;
+                if (el.type === 'checkbox' || el.type === 'radio') return el.checked ? '1' : '0';
+                if (el.type === 'file') return el.files ? el.files.length : 0;
+                return el.value;
+            }).join('\u0001');
+    }
+    // 사용자가 닫으려 한 순간(바깥 클릭·닫기 버튼 mousedown, Esc)을 기록 — 1초 안의 hide 만 '사용자 닫기'로 본다
+    var userCloseAt = 0;
+    document.addEventListener('mousedown', function (e) {
+        var m = e.target.closest && e.target.closest('.modal[data-tw-guard]');
+        if (m && (e.target === m || e.target.closest('[data-bs-dismiss="modal"]'))) userCloseAt = Date.now();
+    }, true);
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && document.querySelector('.modal.show[data-tw-guard]')) userCloseAt = Date.now();
+    }, true);
+    document.addEventListener('shown.bs.modal', function (e) {
+        var m = e.target;
+        if (!m.hasAttribute || !m.hasAttribute('data-tw-guard')) return;
+        m._twSnap = snapshot(m);
+        if (!m.contains(document.activeElement) || document.activeElement === m) {
+            var f = m.querySelector('.modal-body input:not([type=hidden]):not([disabled]):not([readonly]), .modal-body textarea:not([disabled]):not([readonly]), .modal-body select:not([disabled])');
+            if (f) f.focus();
+        }
+    });
+    document.addEventListener('hide.bs.modal', function (e) {
+        var m = e.target;
+        var byUser = Date.now() - userCloseAt < 1000;
+        userCloseAt = 0;
+        if (!m.hasAttribute || !m.hasAttribute('data-tw-guard') || m._twForce || !byUser) return;
+        if (m._twSnap === undefined || snapshot(m) === m._twSnap) return;
+        e.preventDefault();
+        if (!global.TwConfirm) return;
+        global.TwConfirm({ type: 'warning', title: '저장하지 않은 변경', message: '입력한 내용이 사라집니다. 닫을까요?', confirmText: '닫기' })
+            .then(function (ok) {
+                if (!ok) return;
+                m._twForce = true;
+                global.bootstrap.Modal.getOrCreateInstance(m).hide();
+                m._twForce = false;
+            });
+    });
+})(window);
+
