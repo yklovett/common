@@ -407,14 +407,16 @@ body {
     border: 1px solid var(--tw-border);
     border-radius: 12px;
     box-shadow: 0 20px 48px rgba(16, 24, 40, .22);
-    overflow: hidden;
 }
+/* overflow:hidden 대신 머리·바닥 모서리를 직접 둥글게 — 모달 안 드롭다운·자동완성 목록이 잘리지 않게 */
 :where(.modal) .modal-header {
+    border-radius: 11px 11px 0 0;
     background: var(--tw-surface-2);
     border-bottom: 1px solid var(--tw-line);
     padding: 14px 18px;
 }
 :where(.modal) .modal-footer {
+    border-radius: 0 0 11px 11px;
     background: var(--tw-surface-2);
     border-top: 1px solid var(--tw-line);
     padding: 10px 18px;
