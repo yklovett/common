@@ -76,3 +76,13 @@ html[data-tw-theme="dark"] .tw-empty-icon:hover {
     color: #6ea8fe;
     background-color: rgba(110, 168, 254, .12);
 }
+
+/* 보기 전환 버튼 묶음(Summary/Detail, 멤버/프로젝트, 월간/주간/일간 등)
+ * - .btn-group 에 .tw-view-toggle 을 붙이면 글자 길이와 상관없이 모든 버튼이 가장 긴 버튼 너비로 같아진다
+ * - 서비스 CSS 에서 버튼 width·min-width 를 따로 정하지 않는다
+ */
+.btn-group.tw-view-toggle {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+}
