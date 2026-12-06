@@ -45,3 +45,34 @@ th.sort-desc::after { content: '▼'; color: #2f6fed; letter-spacing: 0; }
 
 /* 숫자 칸 */
 td.num, th.num { text-align: right !important; font-variant-numeric: tabular-nums; }
+
+/* 빈 값 표시 표준
+ * - 조회·매칭 결과 없음(읽기 전용) → '-' 연한 회색. 내용이 '-' 뿐인 td·dd 는 ui v1.js 가 .tw-none 을 자동으로 붙인다
+ * - 사용자가 채울 수 있는 빈 칸(비고·편집 칸) → 점 세 개 아이콘 .tw-empty-icon (TwFmt.emptyIcon())
+ * - 'N/A'·'없음'·빈 문자열 표기는 쓰지 않는다. '-' 는 화면 표시일 뿐 저장값이 아니다(엑셀은 빈 셀)
+ */
+.tw-none { color: #b0b7c3 !important; }
+html[data-tw-theme="dark"] .tw-none { color: #5f6973 !important; }
+
+.tw-empty-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 22px;
+    border-radius: 6px;
+    color: #d1d5db;
+    vertical-align: middle;
+}
+.tw-empty-icon i { font-size: 16px; line-height: 1; }
+a:hover > .tw-empty-icon, button:hover > .tw-empty-icon, .tw-empty-icon:hover {
+    color: #2563eb;
+    background-color: rgba(37, 99, 235, .1);
+}
+html[data-tw-theme="dark"] .tw-empty-icon { color: #4a535b; }
+html[data-tw-theme="dark"] a:hover > .tw-empty-icon,
+html[data-tw-theme="dark"] button:hover > .tw-empty-icon,
+html[data-tw-theme="dark"] .tw-empty-icon:hover {
+    color: #6ea8fe;
+    background-color: rgba(110, 168, 254, .12);
+}

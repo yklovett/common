@@ -17,6 +17,12 @@
  *
  * HTML 이스케이프
  *   TwFmt.esc(s) — innerHTML·템플릿 문자열에 사용자 값을 넣을 때
+ *
+ * 빈 값 표시 표준(css/ui/v1.css 참고)
+ *   TwFmt.none(v)       → 값이 없으면(null·undefined·''·'-'·'N/A') '<span class="tw-none">-</span>', 있으면 esc(v)
+ *   TwFmt.emptyIcon(t)  → 사용자가 채울 수 있는 빈 칸(비고 등)의 점 세 개 아이콘 HTML. t=마우스 오버 문구(기본 '없음')
+ *   TwFmt.isNone(v)     → 위 '값 없음' 판정
+ *   ★ 내용이 '-' 뿐인 td·dd 에는 자동으로 .tw-none(연한 회색)이 붙는다(나중에 그려진 행 포함)
  */
 (function (global) {
     'use strict';
@@ -47,6 +53,12 @@
     }
 
     var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    function esc(s) { return s == null ? '' : String(s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
+    function isNone(v) {
+        if (v == null) return true;
+        var s = String(v).trim();
+        return s === '' || s === '-' || s === 'N/A';
+    }
 
     global.TwFmt = {
         date: function (v) { return fmt(v, false, false); },
@@ -56,9 +68,43 @@
             if (v == null || v === '' || isNaN(v)) return v == null || v === '' ? '-' : String(v);
             return Number(v).toLocaleString('ko-KR');
         },
-        esc: function (s) { return s == null ? '' : String(s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); },
+        esc: esc,
+        isNone: isNone,
+        none: function (v) { return isNone(v) ? '<span class="tw-none">-</span>' : esc(v); },
+        emptyIcon: function (title) {
+            var t = esc(title || '없음');
+            return '<span class="tw-empty-icon" title="' + t + '"><i class="bi bi-three-dots" aria-label="' + t + '"></i></span>';
+        },
         toDate: toDate
     };
+
+    // 내용이 '-' 뿐인 td·dd 를 연한 회색(.tw-none)으로 — 값이 바뀌면 다시 판정
+    var NONE_SEL = 'td, dd';
+    function markNone(el) {
+        var on = el.textContent.trim() === '-';
+        if (on !== el.classList.contains('tw-none')) el.classList.toggle('tw-none', on);
+    }
+    function scan(node) {
+        if (!node || node.nodeType !== 1) return;
+        if (node.matches(NONE_SEL)) markNone(node);
+        var list = node.querySelectorAll(NONE_SEL);
+        for (var i = 0; i < list.length; i++) markNone(list[i]);
+    }
+    function startNoneMarker() {
+        scan(document.body);
+        if (!global.MutationObserver) return;
+        new MutationObserver(function (muts) {
+            var seen = new Set();
+            muts.forEach(function (m) {
+                var t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+                var cell = t && t.closest ? t.closest(NONE_SEL) : null;
+                if (cell && !seen.has(cell)) { seen.add(cell); markNone(cell); }
+                if (m.type === 'childList') m.addedNodes.forEach(function (n) { if (n.nodeType === 1) scan(n); });
+            });
+        }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startNoneMarker);
+    else startNoneMarker();
 
     function cols(tbody, colspan) {
         if (colspan) return colspan;
