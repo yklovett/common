@@ -171,6 +171,7 @@
  *     입력 모달에 붙이면, 열린 뒤 입력값이 바뀐 상태에서 사용자가 Esc·바깥 클릭·닫기(X·취소) 로 닫으려 할 때
  *     '저장하지 않은 변경' 확인창을 띄운다. 코드가 modal.hide() 로 닫는 경우(저장 성공 후)는 묻지 않는다.
  *     열릴 때 첫 입력칸에 커서를 둔다(이미 포커스가 안에 있으면 그대로)
+ *     변경으로 보지 않을 칸(보기 전환 select 등)은 data-tw-guard-skip. confirm v1 을 안 부르는 화면에서는 묻지 않고 닫는다
  */
 (function (global) {
     'use strict';
@@ -212,7 +213,7 @@
     // ── 입력 모달 닫기 보호 ──
     function snapshot(modal) {
         return Array.prototype.map.call(
-            modal.querySelectorAll('input, textarea, select, [contenteditable="true"]'),
+            modal.querySelectorAll('input:not([data-tw-guard-skip]), textarea:not([data-tw-guard-skip]), select:not([data-tw-guard-skip]), [contenteditable="true"]:not([data-tw-guard-skip])'),
             function (el) {
                 if (el.isContentEditable) return el.innerHTML;
                 if (el.type === 'checkbox' || el.type === 'radio') return el.checked ? '1' : '0';
@@ -244,8 +245,8 @@
         userCloseAt = 0;
         if (!m.hasAttribute || !m.hasAttribute('data-tw-guard') || m._twForce || !byUser) return;
         if (m._twSnap === undefined || snapshot(m) === m._twSnap) return;
+        if (!global.TwConfirm) return;      // 확인창(confirm v1)을 안 부르는 화면은 묻지 않고 닫는다(못 닫히는 일 방지)
         e.preventDefault();
-        if (!global.TwConfirm) return;
         global.TwConfirm({ type: 'warning', title: '저장하지 않은 변경', message: '입력한 내용이 사라집니다. 닫을까요?', confirmText: '닫기' })
             .then(function (ok) {
                 if (!ok) return;
