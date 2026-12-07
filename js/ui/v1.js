@@ -920,7 +920,7 @@
     function set(els, state) {
         list(els).forEach(function (el) {
             if (!el.querySelector('.tw-refresh-static')) el.innerHTML = html();
-            el.classList.toggle('busy', state === 'busy');
+            el.classList.toggle('busy', state === 'busy' || state === 'done');   // 완료 체크가 보이는 동안도 다시 못 누름
             el.querySelector('.tw-refresh-static').classList.toggle('d-none', state !== 'idle');
             el.querySelector('.tw-refresh-anim').classList.toggle('d-none', state !== 'busy');
             el.querySelector('.tw-refresh-done').classList.toggle('d-none', state !== 'done');
@@ -961,8 +961,12 @@
  *     canWrite: true,                                          // false 면 입력칸·저장 없이 '닫기'만
  *     save: async (text) => { ... },                           // 예외를 던지면 모달 유지 + 오류 토스트
  *     onSaved: (text) => { ... },                              // 저장 성공 후(표 다시 그리기 등)
- *     title: '비고 세부 정보', placeholder: '내용을 입력하세요.'
+ *     title: '비고 세부 정보', placeholder: '내용을 입력하세요.',
+ *     allowEmpty: false,          // true 면 빈 내용 저장 허용(비고 지우기 용도)
+ *     label: (h, i) => '...',     // 이력 선택칸 문구(기본 '날짜 시:분 · 작성자', 첫 항목에 '(최신)')
+ *     selected: 0                 // 처음 보여 줄 이력 번호(오래된 순으로 넘길 때 items.length-1 등)
  *   })
+ *   load·save 가 직접 처리한 오류(401 로그인 창 등)는 err.handled = true 로 던지면 오류 토스트를 띄우지 않는다
  *   이력 선택칸에서 고르면 작성자·등록 시간·내용이 바뀐다. 입력 중 닫으면 data-tw-guard 확인창
  */
 (function (global) {
@@ -1022,7 +1026,7 @@
     async function doSave() {
         var ta = modalEl.querySelector('#twRemarkText');
         var text = ta.value.trim();
-        if (!text) {
+        if (!text && !cur.allowEmpty) {
             if (global.TwToast) global.TwToast.warning('비고 내용을 입력하세요');
             ta.focus();
             return;
@@ -1030,7 +1034,7 @@
         try {
             await cur.save(text);
         } catch (e) {
-            if (global.TwToast) global.TwToast.error((e && e.message) || '비고를 저장하지 못했습니다');
+            if (global.TwToast && !(e && e.handled)) global.TwToast.error((e && e.message) || '비고를 저장하지 못했습니다');
             return;
         }
         ta.value = '';
@@ -1056,16 +1060,19 @@
         try {
             cur.items = (cur.load ? await cur.load() : []) || [];
         } catch (e) {
-            if (global.TwToast) global.TwToast.error('비고를 불러오지 못했습니다');
+            if (global.TwToast && !(e && e.handled)) global.TwToast.error((e && e.message) || '비고를 불러오지 못했습니다');
             return;
         }
         sel.innerHTML = cur.items.length
             ? cur.items.map(function (h, i) {
-                return '<option value="' + i + '">' + esc(fmt(h.created) + ' · ' + (h.author || '-')) + (i === 0 ? ' (최신)' : '') + '</option>';
+                var t = cur.label ? cur.label(h, i) : fmt(h.created) + ' · ' + (h.author || '-') + (i === 0 ? ' (최신)' : '');
+                return '<option value="' + i + '">' + esc(t) + '</option>';
             }).join('')
             : '<option value="0">이력 없음</option>';
         sel.disabled = !cur.items.length;
-        show(0);
+        var first = Math.min(Math.max(cur.selected | 0, 0), Math.max(cur.items.length - 1, 0));
+        sel.value = String(first);
+        show(first);
         global.bootstrap.Modal.getOrCreateInstance(modalEl).show();
     }
 
