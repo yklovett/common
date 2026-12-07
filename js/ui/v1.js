@@ -257,3 +257,84 @@
     });
 })(window);
 
+
+/* 열 숨기기·표시 후 열 폭 다시 맞추기 (2026-12-07)
+ *
+ *   TwTable.fitColumns(table, headers?)
+ *     보이는 열의 내용 폭(머리글·본문 중 가장 긴 글자 폭)을 재서 표 묶음 폭을 꽉 채우도록 다시 나눈다
+ *     - 내용 폭 합이 화면보다 좁으면: 남는 폭을 내용 폭에 비례해 나눔(글자가 많은 열이 더 많이 늘어남)
+ *     - 넓으면: 열마다 최소 72px(내용이 더 짧으면 내용 폭)을 주고, 남는 폭을 넘치는 정도에 비례해 나눔
+ *     - 최소 폭 합도 화면보다 넓으면 표를 그만큼 넓힌다(가로 스크롤은 표 묶음 설정을 따름)
+ *     폭은 % 로 colgroup 에 넣고 table-layout: fixed 로 고정한다(창 크기를 바꿔도 비율 유지, 페이지를 넘겨도 폭 고정)
+ *     colgroup 이 없으면 만든다(숨긴 열의 col 은 display:none). 숨김 판정은 머리글 칸의 display
+ *     headers: 열마다 하나씩인 머리글 칸 배열. 머리글이 여러 줄(묶음 머리글)인 표는 꼭 넘길 것. 생략 시 thead 마지막 줄
+ *   열 표시·숨김을 바꾼 직후 부른다
+ */
+(function (global) {
+    'use strict';
+    if (global.TwTable) return;
+
+    var MIN_COL = 72;
+
+    function fitColumns(table, headers) {
+        if (!table || !table.tHead || !table.tHead.rows.length) return;
+        var box = table.parentElement;
+        var W = box ? box.clientWidth : 0;
+        if (!W) return;                     // 안 보이는 표(접힌 탭 등)는 건너뜀
+        var ths = Array.prototype.slice.call(headers || table.tHead.rows[table.tHead.rows.length - 1].cells);
+        var n = ths.length;
+
+        var cg = table.querySelector(':scope > colgroup');
+        var cols = cg ? Array.prototype.slice.call(cg.children) : [];
+        if (cols.length !== n) {
+            if (cg) return;                 // 열 수가 안 맞는 기존 colgroup 은 건드리지 않음
+            cg = document.createElement('colgroup');
+            for (var k = 0; k < n; k++) cg.appendChild(document.createElement('col'));
+            cg.setAttribute('data-tw-fit', '');   // 이 함수가 만든 colgroup — 숨긴 열 col 은 매번 여기서 접는다
+            table.insertBefore(cg, table.firstChild);
+            cols = Array.prototype.slice.call(cg.children);
+        }
+
+        var vis = ths.map(function (th) { return getComputedStyle(th).display !== 'none'; });
+        if (cg.hasAttribute('data-tw-fit')) cols.forEach(function (c, i) { c.style.display = vis[i] ? '' : 'none'; });
+
+        // 내용 폭 재기: 잠깐 자동 배치 + max-content 로 펼쳐 머리글 칸 폭을 읽는다(그리기 전에 되돌려 화면에는 안 보임)
+        var save = { layout: table.style.tableLayout, width: table.style.width, minWidth: table.style.minWidth };
+        var colW = cols.map(function (c) { return c.style.width; });
+        var thW = ths.map(function (th) { return [th.style.width, th.style.minWidth, th.style.maxWidth]; });
+        table.style.tableLayout = 'auto';
+        table.style.width = 'max-content';
+        table.style.minWidth = '0';
+        cols.forEach(function (c) { c.style.width = 'auto'; });
+        ths.forEach(function (th) { th.style.width = 'auto'; th.style.minWidth = '0'; th.style.maxWidth = 'none'; });
+        var nat = ths.map(function (th, i) { return vis[i] ? Math.ceil(th.getBoundingClientRect().width) : 0; });
+        ths.forEach(function (th, i) { th.style.width = thW[i][0]; th.style.minWidth = thW[i][1]; th.style.maxWidth = thW[i][2]; });
+        table.style.minWidth = save.minWidth;
+
+        var sum = 0, floorSum = 0, over = 0;
+        var floor = nat.map(function (w) { return Math.min(w, MIN_COL); });
+        nat.forEach(function (w, i) { if (vis[i]) { sum += w; floorSum += floor[i]; over += w - floor[i]; } });
+        if (!sum) {
+            table.style.tableLayout = save.layout; table.style.width = save.width;
+            cols.forEach(function (c, i) { c.style.width = colW[i]; });
+            return;
+        }
+
+        var widths, unit = '%', tableWidth = '100%';
+        if (sum <= W) {
+            widths = nat.map(function (w) { return w / sum * 100; });
+        } else if (floorSum < W) {
+            var rest = W - floorSum;
+            widths = nat.map(function (w, i) { return (floor[i] + (over ? rest * (w - floor[i]) / over : 0)) / W * 100; });
+        } else {
+            widths = floor; unit = 'px'; tableWidth = floorSum + 'px';
+        }
+
+        table.style.tableLayout = 'fixed';
+        table.style.width = tableWidth;
+        table.setAttribute('data-tw-fit', '');
+        cols.forEach(function (c, i) { if (vis[i]) c.style.width = widths[i].toFixed(3) + unit; });
+    }
+
+    global.TwTable = { fitColumns: fitColumns };
+})(window);

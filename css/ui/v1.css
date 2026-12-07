@@ -124,3 +124,11 @@ html[data-tw-theme="dark"] .tw-flash, html[data-tw-theme="dark"] .tw-flash > td 
 @media (prefers-reduced-motion: reduce) {
     .tw-sk, .tw-flash, .tw-flash > td { animation: none; }
 }
+
+/* TwTable.fitColumns 로 폭을 맞춘 표 — 줄바꿈 안 하는 칸이 좁아졌을 때 옆 칸을 덮지 않고 … 로 줄임 (2026-12-07)
+   드롭다운이 든 칸은 메뉴가 잘리지 않게 제외 */
+table[data-tw-fit] > thead > tr > th:not(:has(.dropdown, .dropdown-menu, .btn-group)),
+table[data-tw-fit] > tbody > tr > td:not(:has(.dropdown, .dropdown-menu, .btn-group)) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
