@@ -263,8 +263,8 @@
  *   TwTable.fitColumns(table, headers?)
  *     보이는 열의 내용 폭(머리글·본문 중 가장 긴 글자 폭)을 재서 표 묶음 폭을 꽉 채우도록 다시 나눈다
  *     - 내용 폭 합이 화면보다 좁으면: 남는 폭을 내용 폭에 비례해 나눔(글자가 많은 열이 더 많이 늘어남)
- *     - 넓으면: 열마다 최소 72px(내용이 더 짧으면 내용 폭)을 주고, 남는 폭을 넘치는 정도에 비례해 나눔
- *     - 최소 폭 합도 화면보다 넓으면 표를 그만큼 넓힌다(가로 스크롤은 표 묶음 설정을 따름)
+ *     - 넓으면: 짧은 열은 내용 폭 그대로 두고 긴 열만 같은 상한으로 깎아 화면 폭에 맞춤(… 로 줄임)
+ *     - 그 상한이 72px 보다 작으면 긴 열을 72px 로 두고 표를 그만큼 넓힌다(가로 스크롤은 표 묶음 설정을 따름)
  *     폭은 % 로 colgroup 에 넣고 table-layout: fixed 로 고정한다(창 크기를 바꿔도 비율 유지, 페이지를 넘겨도 폭 고정)
  *     colgroup 이 없으면 만든다(숨긴 열의 col 은 display:none). 숨김 판정은 머리글 칸의 display
  *     headers: 열마다 하나씩인 머리글 칸 배열. 머리글이 여러 줄(묶음 머리글)인 표는 꼭 넘길 것. 생략 시 thead 마지막 줄
@@ -311,9 +311,8 @@
         ths.forEach(function (th, i) { th.style.width = thW[i][0]; th.style.minWidth = thW[i][1]; th.style.maxWidth = thW[i][2]; });
         table.style.minWidth = save.minWidth;
 
-        var sum = 0, floorSum = 0, over = 0;
-        var floor = nat.map(function (w) { return Math.min(w, MIN_COL); });
-        nat.forEach(function (w, i) { if (vis[i]) { sum += w; floorSum += floor[i]; over += w - floor[i]; } });
+        var sum = 0;
+        nat.forEach(function (w, i) { if (vis[i]) sum += w; });
         if (!sum) {
             table.style.tableLayout = save.layout; table.style.width = save.width;
             cols.forEach(function (c, i) { c.style.width = colW[i]; });
@@ -323,11 +322,22 @@
         var widths, unit = '%', tableWidth = '100%';
         if (sum <= W) {
             widths = nat.map(function (w) { return w / sum * 100; });
-        } else if (floorSum < W) {
-            var rest = W - floorSum;
-            widths = nat.map(function (w, i) { return (floor[i] + (over ? rest * (w - floor[i]) / over : 0)) / W * 100; });
         } else {
-            widths = floor; unit = 'px'; tableWidth = floorSum + 'px';
+            // 넘치면 짧은 열은 내용 폭 그대로 두고, 긴 열만 같은 상한(cap)으로 깎는다 — 긴 열이 여전히 가장 넓다
+            var sorted = nat.filter(function (w, i) { return vis[i]; }).sort(function (a, b) { return a - b; });
+            var rem = W, left = sorted.length, cap = Infinity;
+            for (var j = 0; j < sorted.length; j++) {
+                if (sorted[j] * left <= rem) { rem -= sorted[j]; left--; }
+                else { cap = rem / left; break; }
+            }
+            if (cap >= MIN_COL) {
+                widths = nat.map(function (w) { return Math.min(w, cap) / W * 100; });
+            } else {                        // 상한이 너무 작으면 열마다 최소 폭을 주고 표를 넓힌다
+                cap = MIN_COL;
+                widths = nat.map(function (w) { return Math.min(w, cap); });
+                unit = 'px';
+                tableWidth = widths.reduce(function (a, w, i) { return a + (vis[i] ? w : 0); }, 0) + 'px';
+            }
         }
 
         table.style.tableLayout = 'fixed';
