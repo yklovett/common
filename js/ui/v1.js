@@ -698,3 +698,376 @@
 
     global.TwColumns = { refresh: function (table) { if (table) apply(table, true); else state.forEach(function (s, t) { apply(t, true); }); } };
 })(window);
+
+/* 검색형 드롭다운 (2026-12-08 공통화 — pkg·release·reservation·telcocipher·wreport·jhelper 복사본 통합)
+ *
+ *   setupSearchableDropdown(input, dropdown, () => [{value, label}, ...], { onSelect: (value, text) => ... })
+ *     input    : 텍스트 입력칸, dropdown : 바로 뒤 <div class="searchable-dropdown"></div>
+ *     항목     : 문자열 또는 {value, label, sub, text, badge, badgeClass}
+ *                sub 를 주면 2줄(2행 회색·작게), text 를 주면 고른 뒤 입력칸에 그 값만 표시, badge 는 라벨 뒤 작은 표시
+ *     opts.keepFilterOnExact — 입력값이 항목과 같아도 전체 목록으로 되돌리지 않음(IP 처럼 끝까지 직접 치는 칸)
+ *     opts.minWidth  — 메뉴 최소 폭(px). opts.maxHeight — 2줄 항목 메뉴 최대 높이(기본 520, 화면 아래 여백으로 자동 축소)
+ *   ↑↓ Enter Esc, 한글 입력 중 Enter 는 글자 확정에 양보. 고르면 input 이벤트도 다시 보낸다(표 거르기 리스너 연동)
+ *   window.TwDropdown.setup 은 같은 함수
+ */
+(function (global) {
+    'use strict';
+    if (global.TwDropdown) return;
+
+    function positionDropdown(input, dropdown, minWidth, maxHeight) {
+        var rect = input.getBoundingClientRect();
+        dropdown.style.top = rect.bottom + 'px';
+        if (dropdown.classList.contains('sd-two-line')) {
+            var avail = global.innerHeight - rect.bottom - 12;
+            dropdown.style.maxHeight = Math.max(240, Math.min(maxHeight || 520, avail)) + 'px';
+        } else {
+            dropdown.style.maxHeight = '';
+        }
+        var width = Math.max(rect.width, minWidth || 0);
+        dropdown.style.width = width + 'px';
+        dropdown.style.left = (width > rect.width
+            ? Math.max(8, Math.min(rect.left, global.innerWidth - width - 8))
+            : rect.left) + 'px';
+    }
+
+    function setupSearchableDropdown(input, dropdown, getItems, opts) {
+        if (!input || !dropdown) return;
+        opts = opts || {};
+        var highlightedIndex = -1;
+
+        function itemsEls() { return dropdown.querySelectorAll('.searchable-dropdown-item[data-value]'); }
+        function close() { dropdown.classList.remove('show'); highlightedIndex = -1; }
+        function updateHighlight(idx) {
+            var items = itemsEls();
+            Array.prototype.forEach.call(items, function (el, i) { el.classList.toggle('highlighted', i === idx); });
+            if (idx >= 0 && items[idx]) items[idx].scrollIntoView({ block: 'nearest' });
+        }
+        function selectItem(item) {
+            if (item && item.dataset.value !== undefined) {
+                var displayText = item.dataset.label !== undefined && item.dataset.label !== ''
+                    ? item.dataset.label : item.dataset.value;
+                input.value = displayText;
+                if (opts.onSelect) opts.onSelect(item.dataset.value, displayText);
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            close();
+        }
+        function render() {
+            var all = (getItems() || []).map(function (x) { return typeof x === 'string' ? { value: x, label: x } : x; });
+            var inputVal = (input.value || '').trim();
+            var isExact = !opts.keepFilterOnExact && inputVal && all.some(function (o) {
+                return String(o.value) === inputVal || (o.text !== undefined ? String(o.text) : String(o.label)) === inputVal;
+            });
+            var f = (!inputVal || isExact) ? '' : inputVal.toLowerCase();
+            var filtered = f ? all.filter(function (o) {
+                return (o.value + ' ' + (o.label || '') + ' ' + (o.sub || '')).toLowerCase().indexOf(f) >= 0;
+            }) : all;
+            dropdown.innerHTML = '';
+            dropdown.classList.toggle('sd-two-line', filtered.some(function (o) { return !!o.sub; }));
+            highlightedIndex = filtered.length > 0 ? 0 : -1;
+            if (filtered.length === 0) {
+                if (all.length === 0) { dropdown.classList.remove('show'); return; }
+                var empty = document.createElement('div');
+                empty.className = 'searchable-dropdown-item text-muted';
+                empty.textContent = '검색 결과 없음';
+                dropdown.appendChild(empty);
+            } else {
+                filtered.forEach(function (o, idx) {
+                    var item = document.createElement('div');
+                    item.className = 'searchable-dropdown-item' + (idx === 0 ? ' highlighted' : '');
+                    var lbl = (o.label !== undefined && o.label !== null && o.label !== '') ? o.label : o.value;
+                    if (o.sub) {
+                        var main = document.createElement('div'); main.className = 'sd-main'; main.textContent = lbl;
+                        var sub = document.createElement('div'); sub.className = 'sd-sub'; sub.textContent = o.sub;
+                        item.appendChild(main); item.appendChild(sub);
+                        item.title = lbl + '\n' + o.sub;
+                    } else {
+                        item.textContent = lbl;
+                        item.title = lbl;
+                    }
+                    if (o.badge) {
+                        var b = document.createElement('span');
+                        b.className = 'sd-badge' + (o.badgeClass ? ' ' + o.badgeClass : '');
+                        b.textContent = o.badge;
+                        item.appendChild(b);
+                    }
+                    item.dataset.value = o.value;
+                    var display = (o.text !== undefined) ? o.text : o.label;
+                    if (display !== undefined && display !== null && String(display) !== String(o.value)) item.dataset.label = display;
+                    item.addEventListener('mousedown', function (e) { e.preventDefault(); selectItem(item); });
+                    dropdown.appendChild(item);
+                });
+            }
+            positionDropdown(input, dropdown, opts.minWidth, opts.maxHeight);
+            dropdown.classList.add('show');
+        }
+
+        input.addEventListener('focus', render);
+        input.addEventListener('click', render);
+        input.addEventListener('input', render);
+        input.addEventListener('keydown', function (e) {
+            if (!dropdown.classList.contains('show')) {
+                if (e.key === 'ArrowDown') { e.preventDefault(); render(); }
+                return;
+            }
+            var items = itemsEls();
+            if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+            if (items.length === 0) return;
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                highlightedIndex = (highlightedIndex + 1) % items.length;
+                updateHighlight(highlightedIndex);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                highlightedIndex = highlightedIndex <= 0 ? items.length - 1 : highlightedIndex - 1;
+                updateHighlight(highlightedIndex);
+            } else if (e.key === 'Enter') {
+                if (e.isComposing || e.keyCode === 229) return;
+                e.preventDefault();
+                e.stopPropagation();
+                if (highlightedIndex >= 0 && items[highlightedIndex]) selectItem(items[highlightedIndex]);
+            }
+        });
+        input.addEventListener('blur', function () { setTimeout(close, 150); });
+        global.addEventListener('scroll', function () {
+            if (dropdown.classList.contains('show')) positionDropdown(input, dropdown, opts.minWidth, opts.maxHeight);
+        }, true);
+        global.addEventListener('resize', function () {
+            if (dropdown.classList.contains('show')) positionDropdown(input, dropdown, opts.minWidth, opts.maxHeight);
+        });
+    }
+
+    global.TwDropdown = { setup: setupSearchableDropdown };
+    if (!global.setupSearchableDropdown) global.setupSearchableDropdown = setupSearchableDropdown;
+})(window);
+
+/* 복사 칸 (2026-12-08) — <td data-tw-copy>값</td> 또는 <span data-tw-copy="복사할 값">표시</span>
+ *   누르면 클립보드 복사 + 칸 옆 녹색 체크 1.2초 + TwToast.success('복사했습니다')(toast v1 을 부른 화면)
+ *   글자를 드래그해 고르는 중이면 복사하지 않음. 칸 안 링크·버튼·입력칸을 누른 것은 무시
+ *   JS 에서 직접: TwCopy(text[, el]) → Promise<boolean>
+ */
+(function (global) {
+    'use strict';
+    if (global.TwCopy) return;
+
+    function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        ta.remove();
+        return ok;
+    }
+
+    function TwCopy(text, el) {
+        text = text == null ? '' : String(text);
+        var p = (global.navigator.clipboard && global.isSecureContext)
+            ? global.navigator.clipboard.writeText(text).then(function () { return true; }, function () { return fallbackCopy(text); })
+            : Promise.resolve(fallbackCopy(text));
+        return p.then(function (ok) {
+            if (ok) {
+                if (el) {
+                    el.classList.add('tw-copied');
+                    clearTimeout(el._twCopyT);
+                    el._twCopyT = setTimeout(function () { el.classList.remove('tw-copied'); }, 1200);
+                }
+                if (global.TwToast) global.TwToast.success('복사했습니다');
+            } else if (global.TwToast) {
+                global.TwToast.error('복사하지 못했습니다');
+            }
+            return ok;
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        var el = e.target.closest && e.target.closest('[data-tw-copy]');
+        if (!el) return;
+        var inner = e.target.closest('a, button, input, select, textarea, label');
+        if (inner && inner !== el && el.contains(inner)) return;
+        var sel = global.getSelection && global.getSelection();
+        if (sel && String(sel).length > 0 && el.contains(sel.anchorNode)) return;
+        var v = el.getAttribute('data-tw-copy');
+        var text = (v !== null && v !== '') ? v : el.textContent.trim();
+        if (!text || text === '-') return;
+        TwCopy(text, el);
+    });
+
+    global.TwCopy = TwCopy;
+})(window);
+
+/* 수집 새로고침 아이콘 (2026-12-08 — ccommit·bcommit·areport·pkg·qpkg 의 아이콘을 모양·동작 그대로 공통화)
+ *   정지: 원형 화살표 / 갱신 중: 꽃잎 12장 / 완료: 녹색 체크 1.2초 → 체크가 돌며 사라지고 화살표가 돌며 등장
+ *
+ *   <span class="tw-refresh" title="갱신">${TwRefresh.html()}</span>
+ *   await TwRefresh.run([el, ...], async () => { ... fetch ... })   ← 성공=체크 후 복귀, 예외=바로 화살표(예외는 그대로 던짐)
+ *   직접 제어: TwRefresh.set(els, 'idle'|'busy'|'done'), await TwRefresh.back(els) (체크 → 화살표 전환)
+ */
+(function (global) {
+    'use strict';
+    if (global.TwRefresh) return;
+    var DONE_MS = 1200, SWAP_MS = 210;
+
+    function html() {
+        return '<svg class="tw-refresh-static" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"'
+            + ' stroke-linecap="round" stroke-linejoin="round" aria-label="갱신">'
+            + '<path d="M17.66 7.84A8 8 0 1 1 12 4.5"/><path d="M9.6 2.1 12 4.5 9.6 6.9"/></svg>'
+            + '<span class="tw-refresh-anim d-none" aria-label="갱신 중">' + new Array(13).join('<i></i>') + '</span>'
+            + '<svg class="tw-refresh-done d-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"'
+            + ' stroke-linecap="round" stroke-linejoin="round" aria-label="완료"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    }
+    function list(els) { return !els ? [] : (els.length !== undefined && !els.nodeType ? Array.prototype.slice.call(els) : [els]); }
+    function set(els, state) {
+        list(els).forEach(function (el) {
+            if (!el.querySelector('.tw-refresh-static')) el.innerHTML = html();
+            el.classList.toggle('busy', state === 'busy');
+            el.querySelector('.tw-refresh-static').classList.toggle('d-none', state !== 'idle');
+            el.querySelector('.tw-refresh-anim').classList.toggle('d-none', state !== 'busy');
+            el.querySelector('.tw-refresh-done').classList.toggle('d-none', state !== 'done');
+        });
+    }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function back(els) {
+        els = list(els);
+        els.forEach(function (el) { el.classList.add('leave'); });
+        return wait(SWAP_MS).then(function () {
+            els.forEach(function (el) { el.classList.remove('leave'); });
+            set(els, 'idle');
+            els.forEach(function (el) { el.classList.add('enter'); });
+            return wait(SWAP_MS);
+        }).then(function () {
+            els.forEach(function (el) { el.classList.remove('enter'); });
+        });
+    }
+    async function run(els, job) {
+        els = list(els);
+        set(els, 'busy');
+        var r;
+        try { r = await job(); }
+        catch (e) { set(els, 'idle'); throw e; }
+        set(els, 'done');
+        await wait(DONE_MS);
+        await back(els);
+        return r;
+    }
+    global.TwRefresh = { html: html, set: set, back: back, run: run, DONE_MS: DONE_MS };
+})(window);
+
+/* 비고 보기·작성 + 이력 모달 (2026-12-08 — bcommit·ccommit·qpkg 의 remarkModal 공통화)
+ *
+ *   TwRemark.open({
+ *     subject: '5GC-AMF', subjectLabel: '프로젝트명',        // 머리 표시(subjectLabel 기본 '대상')
+ *     load: async () => [{author, created, content}, ...],    // 최신이 앞. 없으면 []
+ *     canWrite: true,                                          // false 면 입력칸·저장 없이 '닫기'만
+ *     save: async (text) => { ... },                           // 예외를 던지면 모달 유지 + 오류 토스트
+ *     onSaved: (text) => { ... },                              // 저장 성공 후(표 다시 그리기 등)
+ *     title: '비고 세부 정보', placeholder: '내용을 입력하세요.'
+ *   })
+ *   이력 선택칸에서 고르면 작성자·등록 시간·내용이 바뀐다. 입력 중 닫으면 data-tw-guard 확인창
+ */
+(function (global) {
+    'use strict';
+    if (global.TwRemark) return;
+    var modalEl = null, cur = null;
+
+    function esc(v) { return global.TwFmt ? global.TwFmt.esc(v) : String(v == null ? '' : v); }
+    function fmt(v) { return global.TwFmt && v ? global.TwFmt.dateTime(v) : (v || '-'); }
+
+    function build() {
+        if (modalEl) return modalEl;
+        var d = document.createElement('div');
+        d.className = 'modal fade';
+        d.id = 'twRemarkModal';
+        d.tabIndex = -1;
+        d.setAttribute('data-tw-guard', '');
+        d.setAttribute('aria-hidden', 'true');
+        d.innerHTML =
+            '<div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">'
+            + '<div class="modal-header"><h5 class="modal-title"></h5>'
+            + '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button></div>'
+            + '<div class="modal-body">'
+            + '<div class="d-flex align-items-center gap-2 mb-3"><label class="fw-semibold text-nowrap small" for="twRemarkHist">이력</label>'
+            + '<select id="twRemarkHist" class="form-select form-select-sm" data-tw-guard-skip></select></div>'
+            + '<dl class="tw-remark-meta"><dt class="tw-remark-subject-label"></dt><dd class="tw-remark-subject"></dd>'
+            + '<dt>작성자</dt><dd class="tw-remark-author"></dd><dt>등록 시간</dt><dd class="tw-remark-created"></dd></dl>'
+            + '<div class="tw-remark-content"></div>'
+            + '<div class="tw-remark-write mt-3"><label class="form-label fw-semibold small" for="twRemarkText">비고 입력</label>'
+            + '<textarea id="twRemarkText" class="form-control" rows="5"></textarea></div>'
+            + '</div>'
+            + '<div class="modal-footer">'
+            + '<button type="button" class="btn btn-outline-secondary tw-remark-cancel" data-bs-dismiss="modal">취소</button>'
+            + '<button type="button" class="btn btn-primary tw-remark-save">저장</button></div>'
+            + '</div></div>';
+        document.body.appendChild(d);
+        d.querySelector('#twRemarkHist').addEventListener('change', function () { show(+this.value); });
+        d.querySelector('.tw-remark-save').addEventListener('click', function () {
+            var btn = this;
+            var run = function () { return doSave(); };
+            return global.TwBusy ? global.TwBusy(btn, run) : run();
+        });
+        modalEl = d;
+        return d;
+    }
+
+    function show(i) {
+        var h = cur.items[i];
+        var q = function (s) { return modalEl.querySelector(s); };
+        q('.tw-remark-author').textContent = h ? (h.author || '-') : '-';
+        q('.tw-remark-created').textContent = h ? fmt(h.created) : '-';
+        var c = q('.tw-remark-content');
+        c.textContent = h && h.content ? h.content : '-';
+        c.classList.toggle('tw-none', !(h && h.content));
+    }
+
+    async function doSave() {
+        var ta = modalEl.querySelector('#twRemarkText');
+        var text = ta.value.trim();
+        if (!text) {
+            if (global.TwToast) global.TwToast.warning('비고 내용을 입력하세요');
+            ta.focus();
+            return;
+        }
+        try {
+            await cur.save(text);
+        } catch (e) {
+            if (global.TwToast) global.TwToast.error((e && e.message) || '비고를 저장하지 못했습니다');
+            return;
+        }
+        ta.value = '';
+        global.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        if (global.TwToast) global.TwToast.success('비고를 저장했습니다');
+        if (cur.onSaved) cur.onSaved(text);
+    }
+
+    async function open(opts) {
+        build();
+        cur = Object.assign({ title: '비고 세부 정보', subjectLabel: '대상', placeholder: '내용을 입력하세요.', canWrite: false }, opts || {});
+        var q = function (s) { return modalEl.querySelector(s); };
+        q('.modal-title').textContent = cur.title;
+        q('.tw-remark-subject-label').textContent = cur.subjectLabel;
+        q('.tw-remark-subject').textContent = cur.subject == null || cur.subject === '' ? '-' : cur.subject;
+        q('.tw-remark-write').hidden = !cur.canWrite;
+        q('.tw-remark-save').hidden = !cur.canWrite;
+        q('.tw-remark-cancel').textContent = cur.canWrite ? '취소' : '닫기';
+        var ta = q('#twRemarkText');
+        ta.value = '';
+        ta.placeholder = cur.placeholder;
+        var sel = q('#twRemarkHist');
+        try {
+            cur.items = (cur.load ? await cur.load() : []) || [];
+        } catch (e) {
+            if (global.TwToast) global.TwToast.error('비고를 불러오지 못했습니다');
+            return;
+        }
+        sel.innerHTML = cur.items.length
+            ? cur.items.map(function (h, i) {
+                return '<option value="' + i + '">' + esc(fmt(h.created) + ' · ' + (h.author || '-')) + (i === 0 ? ' (최신)' : '') + '</option>';
+            }).join('')
+            : '<option value="0">이력 없음</option>';
+        sel.disabled = !cur.items.length;
+        show(0);
+        global.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
+    global.TwRemark = { open: open };
+})(window);

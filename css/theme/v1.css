@@ -30,6 +30,14 @@
     --tw-radius-sm: 7px;
     --tw-shadow: 0 1px 2px rgba(16, 24, 40, .05);
     --tw-font: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    /* 상태색(2026-12-08) — 배지·진행 막대·diff·요약 숫자 등 공통 부품용. Dark 값은 pref v1.css 가 같은 이름으로 덮는다
+       -soft = 연한 바탕, -line = 테두리. 서비스 CSS 에서 상태색을 숫자로 쓰지 말고 이 변수를 쓴다 */
+    --tw-c-green: #067647; --tw-c-green-soft: #ecfdf3; --tw-c-green-line: #abefc6;
+    --tw-c-blue: #175cd3;  --tw-c-blue-soft: #eff8ff;  --tw-c-blue-line: #b2ddff;
+    --tw-c-amber: #b54708; --tw-c-amber-soft: #fffaeb; --tw-c-amber-line: #fedf89;
+    --tw-c-red: #b42318;   --tw-c-red-soft: #fef3f2;   --tw-c-red-line: #fecdca;
+    --tw-c-sky: #026aa2;   --tw-c-sky-soft: #f0f9ff;   --tw-c-sky-line: #b9e6fe;
+    --tw-c-gray: #475467;  --tw-c-gray-soft: #f2f4f7;  --tw-c-gray-line: #d0d5dd;
 }
 
 body {
@@ -441,3 +449,13 @@ body {
     .modal.fade .modal-dialog { transition: none; transform: none; }
     :is(.app-main, .modal) .btn:not(:disabled):active { transform: none; }
 }
+
+/* 필터 칸 폭 표준(2026-12-08) — 1440px 노트북에서 필터 줄 한 줄 기준
+ *   <div class="col-auto tw-fw-date">  날짜 140 · tw-fw-text 텍스트 160 · tw-fw-long 긴 텍스트 200
+ *   tw-fw-select 선택(내용 폭, 최소 110) · tw-fw-wide 아주 긴 입력 260
+ *   서비스마다 따로 만든 filter-w-* · filter-col-* · filter-field-* 대신 쓴다 */
+.app-main .tw-fw-date   { flex: 0 0 auto; width: 140px; }
+.app-main .tw-fw-text   { flex: 0 0 auto; width: 160px; }
+.app-main .tw-fw-long   { flex: 0 0 auto; width: 200px; }
+.app-main .tw-fw-wide   { flex: 0 0 auto; width: 260px; }
+.app-main .tw-fw-select { flex: 0 0 auto; width: auto; min-width: 110px; }

@@ -1,0 +1,74 @@
+/* 사내 서비스 공통 로그인·비밀번호 화면 v1 (2026-12-08) — 서비스마다 복사하던 static/css/security.css 통합
+ *
+ *   <link rel="stylesheet" href="https://yklovett.github.io/common/css/auth/v1.css">  (base_auth.html, 서비스 CSS 앞)
+ *   JS 는 기존 공통 js/security.js 그대로 — 클래스·id 이름을 바꾸지 않았다
+ *
+ *   비밀번호 규칙  .password-requirements > .requirement(.met | .not-met)
+ *   강도 막대      .password-strength > .strength-bar(.strength-weak | .strength-medium | .strength-strong)
+ *   로그인 지연    .login-disabled · #countdownTimer(.countdown-timer) · #attemptsWarning(.attempts-warning)
+ *   로그인 카드    .auth-card (최대 폭 400)
+ * ★ 색은 theme v1 상태색 변수 → Dark 는 pref v1 이 변수만 바꿔 저절로 맞는다(서비스 dark.css 보정 불필요)
+ */
+
+.password-requirements {
+    font-size: .875rem;
+    color: var(--tw-muted, #6c757d);
+    margin-top: .5rem;
+}
+
+.requirement { margin: .25rem 0; }
+.requirement.met { color: var(--tw-c-green, #198754); }
+.requirement.not-met { color: var(--tw-c-red, #dc3545); }
+
+.password-strength {
+    margin-top: .5rem;
+    height: 4px;
+    background-color: var(--tw-border, #e9ecef);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.strength-bar {
+    height: 100%;
+    width: 0%;
+    transition: width .3s ease, background-color .3s ease;
+}
+
+.strength-weak { background-color: var(--tw-c-red, #dc3545); }
+.strength-medium { background-color: var(--tw-c-amber, #ffc107); }
+.strength-strong { background-color: var(--tw-c-green, #198754); }
+
+/* 로그인 실패 지연 — security.js 가 style.display 로 열고 닫으므로 d-none(!important) 대신 일반 규칙으로 숨긴다 */
+.login-disabled {
+    opacity: .6;
+    pointer-events: none;
+}
+
+.countdown-timer,
+.attempts-warning,
+#countdownTimer,
+#attemptsWarning {
+    display: none;
+}
+
+.countdown-timer,
+#countdownTimer {
+    color: var(--tw-c-red, #dc3545);
+    font-size: .875rem;
+    margin-top: .5rem;
+    text-align: center;
+}
+
+.attempts-warning,
+#attemptsWarning {
+    color: var(--tw-c-amber, #b54708);
+    font-size: .875rem;
+    margin-top: .5rem;
+    text-align: center;
+}
+
+.auth-card { max-width: 400px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .strength-bar { transition: none; }
+}
