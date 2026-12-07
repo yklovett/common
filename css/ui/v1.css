@@ -184,3 +184,24 @@ table[data-tw-columns="on"] > thead { user-select: none; }
 .tw-colmenu-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes tw-colmenu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .tw-colmenu { animation: none; } }
+
+/* 필터 줄 버튼 두 줄 묶음 (2026-12-07) — 엑셀은 위(라벨 줄 높이, 오른쪽 맞춤), 조회·필터는 아래(입력칸 아래선)
+ *   <div class="col-auto tw-btn-stack">            ← 필터 칸 바로 뒤
+ *     <button 엑셀>                                 ← 없으면(조건부) 아래 줄만 남아도 아래선에 붙음
+ *     <div class="tw-btn-row"><button 조회><button 필터></div>
+ *   </div>
+ *   엑셀이 따로 한 칸을 차지하던 자리를 없애 노트북 폭에서 필터 줄을 한 줄로 만들기 위함 */
+.tw-btn-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    align-self: stretch;
+    white-space: nowrap;
+}
+.tw-btn-stack > .tw-btn-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: auto;
+}
