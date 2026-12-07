@@ -588,7 +588,7 @@
         });
         state.forEach(function (st, t) { if (!t.isConnected) state.delete(t); });
         roots.forEach(scan);
-        dirty.forEach(apply);
+        dirty.forEach(function (t) { apply(t); });   // forEach(apply) 는 둘째 인자가 refit 으로 들어가므로 감싼다
     });
 
     function start() {
