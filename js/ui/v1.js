@@ -277,7 +277,7 @@
 
     var MIN_COL = 72;
 
-    function fitColumns(table, headers) {
+    function fitColumns(table, headers, opts) {
         if (!table || !table.tHead || !table.tHead.rows.length) return;
         var box = table.parentElement;
         var W = box ? box.clientWidth : 0;
@@ -326,6 +326,16 @@
 
         var sum = 0;
         nat.forEach(function (w, i) { if (vis[i]) sum += w; });
+        // 넘쳐서 맞추는 경우(opts.maxSquash): 내용 폭 합이 화면의 maxSquash 배를 넘으면 억지로 줄이지 않는다
+        //   (글자가 대부분 '…' 로 잘려 레이아웃이 망가진다) — 원래대로 두고 data-tw-wide 로 표시
+        if (opts && opts.maxSquash && sum > W * opts.maxSquash) {
+            table.style.tableLayout = save.layout; table.style.width = save.width;
+            cols.forEach(function (c, i) { c.style.width = colW[i]; });
+            table.removeAttribute('data-tw-fit-wrap');
+            table.setAttribute('data-tw-wide', String(Math.round(sum / W * 100)));
+            return false;
+        }
+        table.removeAttribute('data-tw-wide');
         if (!sum) {
             table.style.tableLayout = save.layout; table.style.width = save.width;
             cols.forEach(function (c, i) { c.style.width = colW[i]; });
@@ -337,17 +347,20 @@
             widths = nat.map(function (w) { return w / sum * 100; });
         } else {
             // 넘치면 짧은 열은 내용 폭 그대로 두고, 긴 열만 같은 상한(cap)으로 깎는다 — 긴 열이 여전히 가장 넓다
-            var sorted = nat.filter(function (w, i) { return vis[i]; }).sort(function (a, b) { return a - b; });
-            var rem = W, left = sorted.length, cap = Infinity;
+            //   버튼·입력칸이 든 열(관리·선택 등)은 깎지 않는다(버튼이 칸 밖으로 삐져나옴)
+            var fixed = nat.map(function (w, i) { return vis[i] && hasControls(table, i); });
+            var fixedSum = nat.reduce(function (a, w, i) { return a + (fixed[i] ? w : 0); }, 0);
+            var sorted = nat.filter(function (w, i) { return vis[i] && !fixed[i]; }).sort(function (a, b) { return a - b; });
+            var rem = W - fixedSum, left = sorted.length, cap = Infinity;
             for (var j = 0; j < sorted.length; j++) {
                 if (sorted[j] * left <= rem) { rem -= sorted[j]; left--; }
                 else { cap = rem / left; break; }
             }
             if (cap >= MIN_COL) {
-                widths = nat.map(function (w) { return Math.min(w, cap) / W * 100; });
+                widths = nat.map(function (w, i) { return (fixed[i] ? w : Math.min(w, cap)) / W * 100; });
             } else {                        // 상한이 너무 작으면 열마다 최소 폭을 주고 표를 넓힌다
                 cap = MIN_COL;
-                widths = nat.map(function (w) { return Math.min(w, cap); });
+                widths = nat.map(function (w, i) { return fixed[i] ? w : Math.min(w, cap); });
                 unit = 'px';
                 tableWidth = widths.reduce(function (a, w, i) { return a + (vis[i] ? w : 0); }, 0) + 'px';
             }
@@ -358,6 +371,26 @@
         table.setAttribute('data-tw-fit', '');
         cols.forEach(function (c, i) { if (vis[i]) c.style.width = widths[i].toFixed(3) + unit; });
         return true;
+    }
+
+    // 본문 앞쪽 행(최대 30행)에서 그 열 칸에 버튼·입력칸이 있는지
+    function hasControls(table, col) {
+        var body = table.tBodies[0];
+        if (!body) return false;
+        var n = 0;
+        for (var r = 0; r < body.rows.length && n < 30; r++) {
+            var row = body.rows[r];
+            if (row.classList.contains('tw-state-row') || row.cells.length < 2) continue;
+            n++;
+            var pos = 0;
+            for (var c = 0; c < row.cells.length; c++) {
+                var cell = row.cells[c];
+                if (pos === col) { if (cell.querySelector('button, input, select, .btn')) return true; break; }
+                pos += cell.colSpan || 1;
+                if (pos > col) break;
+            }
+        }
+        return false;
     }
 
     global.TwTable = { fitColumns: fitColumns };
@@ -371,6 +404,8 @@
  *   - 숨긴 열은 화면(URL 경로)·표(id, 없으면 화면 안 순번)별로 localStorage 에 머리글 글자로 저장 → 새로고침해도 유지
  *   - 표가 표 묶음보다 넓어 가로 스크롤이 생기면 데이터가 처음 그려질 때·창을 줄일 때 열 폭을 표 묶음에 맞춘다(2026-12-08)
  *     '…' 로 잘린 칸은 마우스를 올리면 전체 글자가 말풍선(title)으로 보인다
+ *     단, 내용 폭 합이 표 묶음의 1.2배를 넘으면(억지로 줄이면 레이아웃이 망가짐) 맞추지 않고 가로 스크롤을 둔다(data-tw-wide=비율%)
+ *     버튼·입력칸이 든 열(관리·선택)은 줄이지 않는다
  *   - 열을 바꿀 때, 그리고 숨긴 열이 있는 표에 데이터가 처음 그려질 때(새로고침) TwTable.fitColumns 로
  *     보이는 열 내용 폭에 비례해 표 폭을 채운다. 페이지 넘김·정렬·다시 그리기 때는 폭을 그대로 둔다
  *   - 행을 다시 그려도(조회·정렬) 숨김을 다시 건다. 묶음 머리글·상태 행처럼 여러 열에 걸친 칸은 colspan 을 보이는 열 수로 줄인다
@@ -504,7 +539,11 @@
         // 그 뒤 페이지 넘김·정렬·다시 그리기는 폭을 그대로 둔다(넘길 때마다 열 폭이 흔들리지 않게)
         if (!global.TwTable) return;
         if (refit || over || (st.hidden.size && !st.fitted && hasData(table))) {
-            if (global.TwTable.fitColumns(table, st.leaves)) {
+            // 사용자가 열을 바꾼 게 아니라 넘쳐서 맞추는 경우만 '억지로 줄이지 않기'(20% 넘게 줄여야 하면 가로 스크롤 유지)
+            var auto = over && !refit && !st.hidden.size && !st.touched;
+            if (!global.TwTable.fitColumns(table, st.leaves, auto ? { maxSquash: 1.2 } : null)) {
+                if (table.hasAttribute('data-tw-wide') && hasData(table)) st.fitted = true;   // 다시 시도하지 않음
+            } else {
                 if (hasData(table)) { st.fitted = true; st.headFit = false; } else st.headFit = true;
             }
         }
@@ -603,13 +642,14 @@
     window.addEventListener('resize', function () {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(function () {
-            state.forEach(function (st, t) { if (overflows(t)) apply(t, true); });
+            // 넘쳐서 맞추는 것이므로 '억지로 줄이지 않기' 한도를 그대로 적용(apply 를 refit 없이)
+            state.forEach(function (st, t) { if (overflows(t) && !t.hasAttribute('data-tw-wide')) { st.fitted = false; apply(t); } });
         }, 200);
     });
     window.addEventListener('scroll', function (e) { if (menu && !menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
     // 접힌 탭·접이식 안 표는 폭을 못 재므로 보일 때 다시 맞춘다
     ['shown.bs.tab', 'shown.bs.collapse'].forEach(function (ev) {
-        document.addEventListener(ev, function () { state.forEach(function (st, t) { if ((st.hidden.size || st.touched || overflows(t)) && !st.fitted) apply(t, true); }); });
+        document.addEventListener(ev, function () { state.forEach(function (st, t) { if (st.fitted) return; if (st.hidden.size || st.touched) apply(t, true); else if (overflows(t)) apply(t); }); });
     });
 
     // 표가 새로 그려지거나 행이 바뀌면(조회·정렬) 붙이기·숨김을 다시 한다
