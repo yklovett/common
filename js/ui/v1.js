@@ -468,7 +468,7 @@
         if (st.hidden.size >= st.labels.length) st.hidden.clear();
         state.set(table, st);
         table.setAttribute('data-tw-columns', 'on');
-        if (st.hidden.size || (overflows(table) && hasData(table))) apply(table);
+        if (st.hidden.size || overflows(table)) apply(table);
     }
 
 
@@ -476,8 +476,9 @@
     function apply(table, refit) {
         var st = state.get(table);
         if (!st) return;
-        // 표가 표 묶음보다 넓으면(가로 스크롤) 데이터가 처음 그려질 때 한 번 폭을 맞춘다
-        var over = !st.fitted && overflows(table) && hasData(table);
+        // 표가 표 묶음보다 넓으면(가로 스크롤) 폭을 맞춘다. 데이터가 없을 때(빈 표·불러오는 중) 맞췄으면
+        // 머리글 기준이므로(headFit) 데이터가 처음 그려질 때 한 번 더 맞춘다
+        var over = !st.fitted && (overflows(table) || (st.headFit && hasData(table)));
         if (!st.hidden.size && !st.dirty && !refit && !over) return;   // 숨긴 적 없고 넘치지 않는 표는 건드리지 않음
         st.dirty = st.hidden.size > 0;
         var g = grid(table.rows);
@@ -503,7 +504,9 @@
         // 그 뒤 페이지 넘김·정렬·다시 그리기는 폭을 그대로 둔다(넘길 때마다 열 폭이 흔들리지 않게)
         if (!global.TwTable) return;
         if (refit || over || (st.hidden.size && !st.fitted && hasData(table))) {
-            if (global.TwTable.fitColumns(table, st.leaves) && hasData(table)) st.fitted = true;
+            if (global.TwTable.fitColumns(table, st.leaves)) {
+                if (hasData(table)) { st.fitted = true; st.headFit = false; } else st.headFit = true;
+            }
         }
     }
 
@@ -600,7 +603,7 @@
     window.addEventListener('resize', function () {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(function () {
-            state.forEach(function (st, t) { if (overflows(t) && hasData(t)) apply(t, true); });
+            state.forEach(function (st, t) { if (overflows(t)) apply(t, true); });
         }, 200);
     });
     window.addEventListener('scroll', function (e) { if (menu && !menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
