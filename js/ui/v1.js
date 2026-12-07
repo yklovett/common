@@ -303,7 +303,7 @@
         //   headMin=true 면 머리글은 가장 긴 낱말 폭만 차지하게(width:1px + 줄바꿈 허용) — 넘치는 표에서 긴 머리글이 열을 늘리지 않게
         var save = { layout: table.style.tableLayout, width: table.style.width, minWidth: table.style.minWidth };
         var colW = cols.map(function (c) { return c.style.width; });
-        var thW = ths.map(function (th) { return [th.style.width, th.style.minWidth, th.style.maxWidth, th.style.whiteSpace]; });
+        var thW = ths.map(function (th) { return [th.style.width, th.style.minWidth, th.style.maxWidth, th.style.whiteSpace, th.style.wordBreak]; });
         function measure(headMin) {
             table.style.tableLayout = 'auto';
             table.style.width = 'max-content';
@@ -312,6 +312,7 @@
             ths.forEach(function (th) {
                 th.style.width = headMin ? '1px' : 'auto'; th.style.minWidth = '0'; th.style.maxWidth = 'none';
                 th.style.whiteSpace = headMin ? 'normal' : '';
+                th.style.wordBreak = headMin ? 'keep-all' : '';   // 화면(CSS keep-all)과 같게 낱말 단위로 재야 한글 머리글이 잘리지 않음
             });
             return ths.map(function (th, i) { return vis[i] ? Math.ceil(th.getBoundingClientRect().width) : 0; });
         }
@@ -319,7 +320,7 @@
         var total = nat.reduce(function (a, w) { return a + w; }, 0);
         var wrapHead = false;
         if (total > W) { nat = measure(true); wrapHead = true; }
-        ths.forEach(function (th, i) { th.style.width = thW[i][0]; th.style.minWidth = thW[i][1]; th.style.maxWidth = thW[i][2]; th.style.whiteSpace = thW[i][3]; });
+        ths.forEach(function (th, i) { th.style.width = thW[i][0]; th.style.minWidth = thW[i][1]; th.style.maxWidth = thW[i][2]; th.style.whiteSpace = thW[i][3]; th.style.wordBreak = thW[i][4]; });
         table.style.minWidth = save.minWidth;
         if (wrapHead) table.setAttribute('data-tw-fit-wrap', ''); else table.removeAttribute('data-tw-fit-wrap');
 
