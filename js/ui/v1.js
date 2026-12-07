@@ -326,13 +326,11 @@
 
         var sum = 0;
         nat.forEach(function (w, i) { if (vis[i]) sum += w; });
-        // 넘쳐서 맞추는 경우(opts.maxSquash): 내용 폭 합이 화면의 maxSquash 배를 넘으면 억지로 줄이지 않는다
-        //   (글자가 대부분 '…' 로 잘려 레이아웃이 망가진다) — 원래대로 두고 data-tw-wide 로 표시
-        if (opts && opts.maxSquash && sum > W * opts.maxSquash) {
+        function giveUp(cap) {          // 억지로 줄이지 않음 — 원래대로 두고 data-tw-wide 에 깎일 상한 폭(px)을 남김
             table.style.tableLayout = save.layout; table.style.width = save.width;
             cols.forEach(function (c, i) { c.style.width = colW[i]; });
             table.removeAttribute('data-tw-fit-wrap');
-            table.setAttribute('data-tw-wide', String(Math.round(sum / W * 100)));
+            table.setAttribute('data-tw-wide', String(Math.round(cap)));
             return false;
         }
         table.removeAttribute('data-tw-wide');
@@ -356,6 +354,8 @@
                 if (sorted[j] * left <= rem) { rem -= sorted[j]; left--; }
                 else { cap = rem / left; break; }
             }
+            // 넘쳐서 맞추는 경우(opts.minCap): 긴 열이 minCap 보다 좁아지면(날짜·IP 같은 짧은 값까지 잘림) 맞추지 않는다
+            if (opts && opts.minCap && cap < opts.minCap) return giveUp(cap);
             if (cap >= MIN_COL) {
                 widths = nat.map(function (w, i) { return (fixed[i] ? w : Math.min(w, cap)) / W * 100; });
             } else {                        // 상한이 너무 작으면 열마다 최소 폭을 주고 표를 넓힌다
@@ -404,7 +404,7 @@
  *   - 숨긴 열은 화면(URL 경로)·표(id, 없으면 화면 안 순번)별로 localStorage 에 머리글 글자로 저장 → 새로고침해도 유지
  *   - 표가 표 묶음보다 넓어 가로 스크롤이 생기면 데이터가 처음 그려질 때·창을 줄일 때 열 폭을 표 묶음에 맞춘다(2026-12-08)
  *     '…' 로 잘린 칸은 마우스를 올리면 전체 글자가 말풍선(title)으로 보인다
- *     단, 내용 폭 합이 표 묶음의 1.2배를 넘으면(억지로 줄이면 레이아웃이 망가짐) 맞추지 않고 가로 스크롤을 둔다(data-tw-wide=비율%)
+ *     단, 맞추면 긴 열이 110px 보다 좁아질 때(날짜·IP 까지 잘려 레이아웃이 망가짐)는 맞추지 않고 가로 스크롤을 둔다(data-tw-wide=그때 상한 px)
  *     버튼·입력칸이 든 열(관리·선택)은 줄이지 않는다
  *   - 열을 바꿀 때, 그리고 숨긴 열이 있는 표에 데이터가 처음 그려질 때(새로고침) TwTable.fitColumns 로
  *     보이는 열 내용 폭에 비례해 표 폭을 채운다. 페이지 넘김·정렬·다시 그리기 때는 폭을 그대로 둔다
@@ -541,7 +541,7 @@
         if (refit || over || (st.hidden.size && !st.fitted && hasData(table))) {
             // 사용자가 열을 바꾼 게 아니라 넘쳐서 맞추는 경우만 '억지로 줄이지 않기'(20% 넘게 줄여야 하면 가로 스크롤 유지)
             var auto = over && !refit && !st.hidden.size && !st.touched;
-            if (!global.TwTable.fitColumns(table, st.leaves, auto ? { maxSquash: 1.2 } : null)) {
+            if (!global.TwTable.fitColumns(table, st.leaves, auto ? { minCap: 110 } : null)) {
                 if (table.hasAttribute('data-tw-wide') && hasData(table)) st.fitted = true;   // 다시 시도하지 않음
             } else {
                 if (hasData(table)) { st.fitted = true; st.headFit = false; } else st.headFit = true;
