@@ -623,6 +623,12 @@
     function start() {
         scan(document);
         mo.observe(document.body, { childList: true, subtree: true });
+        // 웹 글꼴(Pretendard 등)이 늦게 오면 먼저 잰 폭이 좁아 글자가 잘린다 → 글꼴이 다 온 뒤 맞춘 표를 한 번 더
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(function () {
+                state.forEach(function (st, t) { if (t.hasAttribute('data-tw-fit')) apply(t, true); });
+            });
+        }
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
