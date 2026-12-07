@@ -370,6 +370,7 @@
  *   - 머리글을 우클릭하면 열 목록(체크) 메뉴. 모든 열을 숨길 수 있되, 머리글이 사라져 다시 못 여는 일을 막으려고 마지막 한 열은 남긴다
  *   - 숨긴 열은 화면(URL 경로)·표(id, 없으면 화면 안 순번)별로 localStorage 에 머리글 글자로 저장 → 새로고침해도 유지
  *   - 표가 표 묶음보다 넓어 가로 스크롤이 생기면 데이터가 처음 그려질 때·창을 줄일 때 열 폭을 표 묶음에 맞춘다(2026-12-08)
+ *     '…' 로 잘린 칸은 마우스를 올리면 전체 글자가 말풍선(title)으로 보인다
  *   - 열을 바꿀 때, 그리고 숨긴 열이 있는 표에 데이터가 처음 그려질 때(새로고침) TwTable.fitColumns 로
  *     보이는 열 내용 폭에 비례해 표 폭을 채운다. 페이지 넘김·정렬·다시 그리기 때는 폭을 그대로 둔다
  *   - 행을 다시 그려도(조회·정렬) 숨김을 다시 건다. 묶음 머리글·상태 행처럼 여러 열에 걸친 칸은 colspan 을 보이는 열 수로 줄인다
@@ -584,6 +585,12 @@
         var cell = e.target.closest('th, td');
         var r = (cell || th).getBoundingClientRect();
         openMenu(table, cell ? r.left : e.clientX, cell ? r.bottom + 2 : e.clientY);
+    });
+    // 폭을 맞춘 표에서 '…' 로 잘린 칸은 마우스를 올리면 전체 글자를 보여 준다(이미 title·말풍선이 있는 칸은 그대로)
+    document.addEventListener('mouseover', function (e) {
+        var cell = e.target.closest && e.target.closest('table[data-tw-fit] td, table[data-tw-fit] th');
+        if (!cell || cell.hasAttribute('title') || cell.querySelector('[title], [data-bs-toggle="tooltip"], .copyable-cell-tooltip')) return;
+        if (cell.scrollWidth > cell.clientWidth + 1) cell.setAttribute('title', (cell.textContent || '').replace(/\s+/g, ' ').trim());
     });
     document.addEventListener('mousedown', function (e) { if (menu && !menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu && !menu.hidden) closeMenu(); });
