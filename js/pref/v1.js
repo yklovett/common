@@ -1,10 +1,10 @@
-/* 사내 서비스 공통 사용자 설정 v1 — 글꼴(기본·Fustat)·테마(Auto·Light·Dark)
+/* 사내 서비스 공통 사용자 설정 v1 — 글꼴(기본·Fustat·Bitstream)·테마(Auto·Light·Dark)
  *
  * <link rel="stylesheet" href="https://yklovett.github.io/common/css/pref/v1.css">  (서비스·공통 CSS 맨 뒤)
  * <script src="https://yklovett.github.io/common/js/pref/v1.js"></script>          (head 에, nav/v1.js 뒤, defer 없이)
  *
  * ★ head 에서 바로 실행해 첫 그리기 전에 html 속성을 붙인다(다크 깜박임 방지)
- *     data-tw-font        = default | fustat
+ *     data-tw-font        = default | fustat | vera
  *     data-tw-theme-mode  = auto | light | dark      (사용자가 고른 값)
  *     data-tw-theme       = light | dark             (지금 적용 중인 값 — auto 는 일출·일몰로 결정)
  *     data-bs-theme       = data-tw-theme 와 같게      (Bootstrap 부품도 같이 바뀜)
@@ -25,7 +25,7 @@
 
     var COOKIE = 'tw_pref';
     var LS_KEY = 'tw-pref';
-    var FONTS = ['default', 'fustat'];
+    var FONTS = ['default', 'fustat', 'vera'];
     var MODES = ['auto', 'light', 'dark'];
     var DEFAULT = { font: 'default', mode: 'light' };
     var LAT = 37.5665, LNG = 126.9780;     // 서울
@@ -249,8 +249,8 @@
         dark: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278z"/></svg>',
         check: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.485 1.431a1.473 1.473 0 0 1 2.104 2.062l-7.84 9.801a1.473 1.473 0 0 1-2.12.04L.431 8.138a1.473 1.473 0 0 1 2.084-2.083l4.111 4.112 6.82-8.69a.486.486 0 0 1 .04-.045z"/></svg>'
     };
-    var FONT_LABEL = { 'default': '기본', fustat: 'Fustat' };
-    var FONT_SUB = { 'default': 'Pretendard', fustat: '영문·숫자 Fustat, 한글 Pretendard' };
+    var FONT_LABEL = { 'default': '기본', fustat: 'Fustat', vera: 'Bitstream' };
+    var FONT_SUB = { 'default': 'Pretendard', fustat: '영문·숫자 Fustat, 한글 Pretendard', vera: 'Bitstream Vera Sans Mono(한글 포함)' };
     var MODE_LABEL = { auto: 'Auto', light: 'Light', dark: 'Dark' };
 
     function hhmm(d) {
@@ -348,7 +348,8 @@
 
         var fontMenu = menu(tag, 'font', '글꼴', '<span class="tw-pref-aa">Aa</span><span class="tw-pref-label"></span>', [
             item('font', 'default', FONT_LABEL['default'], FONT_SUB['default']),
-            item('font', 'fustat', FONT_LABEL.fustat, FONT_SUB.fustat)
+            item('font', 'fustat', FONT_LABEL.fustat, FONT_SUB.fustat),
+            item('font', 'vera', FONT_LABEL.vera, FONT_SUB.vera)
         ]);
         var themeMenu = menu(tag, 'theme', '테마', '<span class="tw-pref-ico"></span><span class="tw-pref-label"></span>', [
             item('mode', 'auto', MODE_LABEL.auto, '', ICON.auto),
