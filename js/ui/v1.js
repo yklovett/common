@@ -362,8 +362,8 @@
                 else { cap = rem / left; break; }
             }
             // 넘쳐서 맞추는 경우(opts.minCap): 긴 열이 minCap 보다 좁아지면(날짜·IP 같은 짧은 값까지 잘림) 맞추지 않는다
-            //   조금만 넘치면(10% 이하) 잘림도 조금이라 그냥 맞춘다
-            if (opts && opts.minCap && cap < opts.minCap && sum > W * 1.1) return giveUp(cap);
+            //   조금만 넘치면(20% 이하) 잘림도 조금이라 그냥 맞춘다
+            if (opts && opts.minCap && cap < opts.minCap && sum > W * 1.2) return giveUp(cap);
             if (cap >= MIN_COL) {
                 widths = nat.map(function (w, i) { return (fixed[i] ? w : Math.min(w, cap)) / W * 100; });
             } else {                        // 상한이 너무 작으면 열마다 최소 폭을 주고 표를 넓힌다
@@ -550,7 +550,12 @@
             // 사용자가 열을 바꾼 게 아니라 넘쳐서 맞추는 경우만 '억지로 줄이지 않기'(20% 넘게 줄여야 하면 가로 스크롤 유지)
             var auto = over && !refit && !st.hidden.size && !st.touched;
             if (!global.TwTable.fitColumns(table, st.leaves, auto ? { minCap: 110 } : null)) {
-                if (table.hasAttribute('data-tw-wide') && hasData(table)) st.fitted = true;   // 다시 시도하지 않음
+                if (table.hasAttribute('data-tw-wide')) {
+                    // 줄일 수 없는 표 — 카드(overflow: clip) 등에 오른쪽 열이 잘려 안 보이지 않게 표 묶음에 가로 스크롤
+                    var box = table.parentElement;
+                    if (box && getComputedStyle(box).overflowX === 'visible') box.style.overflowX = 'auto';
+                    if (hasData(table)) st.fitted = true;   // 다시 시도하지 않음
+                }
             } else {
                 if (hasData(table)) { st.fitted = true; st.headFit = false; } else st.headFit = true;
             }
