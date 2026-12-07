@@ -250,7 +250,7 @@
         check: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.485 1.431a1.473 1.473 0 0 1 2.104 2.062l-7.84 9.801a1.473 1.473 0 0 1-2.12.04L.431 8.138a1.473 1.473 0 0 1 2.084-2.083l4.111 4.112 6.82-8.69a.486.486 0 0 1 .04-.045z"/></svg>'
     };
     var FONT_LABEL = { 'default': '기본', fustat: 'Fustat', vera: 'Bitstream' };
-    var FONT_SUB = { 'default': 'Pretendard', fustat: '영문·숫자 Fustat, 한글 Pretendard', vera: 'Bitstream Vera Sans Mono(한글 포함)' };
+    var FONT_SUB = { 'default': 'Pretendard', fustat: '영문·숫자 Fustat, 한글 Pretendard', vera: 'Bitstream Vera Sans Mono' };
     var MODE_LABEL = { auto: 'Auto', light: 'Light', dark: 'Dark' };
 
     function hhmm(d) {
