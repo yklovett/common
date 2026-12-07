@@ -356,6 +356,7 @@
  *   - 대상 아님: 모달·드롭다운·오프캔버스 안 표, 다른 표 칸 안의 표, 편집기 본문 표, data-tw-columns="off" 를 붙인 표
  *   - 머리글을 우클릭하면 열 목록(체크) 메뉴. 모든 열을 숨길 수 있되, 머리글이 사라져 다시 못 여는 일을 막으려고 마지막 한 열은 남긴다
  *   - 숨긴 열은 화면(URL 경로)·표(id, 없으면 화면 안 순번)별로 localStorage 에 머리글 글자로 저장 → 새로고침해도 유지
+ *   - 표가 표 묶음보다 넓어 가로 스크롤이 생기면 데이터가 처음 그려질 때·창을 줄일 때 열 폭을 표 묶음에 맞춘다(2026-12-08)
  *   - 열을 바꿀 때, 그리고 숨긴 열이 있는 표에 데이터가 처음 그려질 때(새로고침) TwTable.fitColumns 로
  *     보이는 열 내용 폭에 비례해 표 폭을 채운다. 페이지 넘김·정렬·다시 그리기 때는 폭을 그대로 둔다
  *   - 행을 다시 그려도(조회·정렬) 숨김을 다시 건다. 묶음 머리글·상태 행처럼 여러 열에 걸친 칸은 colspan 을 보이는 열 수로 줄인다
@@ -453,7 +454,7 @@
         if (st.hidden.size >= st.labels.length) st.hidden.clear();
         state.set(table, st);
         table.setAttribute('data-tw-columns', 'on');
-        if (st.hidden.size) apply(table);
+        if (st.hidden.size || (overflows(table) && hasData(table))) apply(table);
     }
 
 
@@ -461,7 +462,9 @@
     function apply(table, refit) {
         var st = state.get(table);
         if (!st) return;
-        if (!st.hidden.size && !st.dirty && !refit) return;   // 한 번도 숨긴 적 없는 표는 건드리지 않음
+        // 표가 표 묶음보다 넓으면(가로 스크롤) 데이터가 처음 그려질 때 한 번 폭을 맞춘다
+        var over = !st.fitted && overflows(table) && hasData(table);
+        if (!st.hidden.size && !st.dirty && !refit && !over) return;   // 숨긴 적 없고 넘치지 않는 표는 건드리지 않음
         st.dirty = st.hidden.size > 0;
         var g = grid(table.rows);
         var done = new Set();
@@ -485,9 +488,14 @@
         // 폭 맞춤: 열을 바꿨을 때(refit), 또는 숨긴 열이 있는 표에 데이터가 처음 그려졌을 때 한 번
         // 그 뒤 페이지 넘김·정렬·다시 그리기는 폭을 그대로 둔다(넘길 때마다 열 폭이 흔들리지 않게)
         if (!global.TwTable) return;
-        if (refit || (st.hidden.size && !st.fitted && hasData(table))) {
+        if (refit || over || (st.hidden.size && !st.fitted && hasData(table))) {
             if (global.TwTable.fitColumns(table, st.leaves) && hasData(table)) st.fitted = true;
         }
+    }
+
+    function overflows(table) {
+        var box = table.parentElement;
+        return !!box && box.clientWidth > 0 && table.offsetWidth > box.clientWidth + 1;
     }
 
     function hasData(table) {
@@ -567,10 +575,18 @@
     document.addEventListener('mousedown', function (e) { if (menu && !menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu && !menu.hidden) closeMenu(); });
     window.addEventListener('resize', closeMenu);
+    // 창을 줄여 표가 넘치게 되면 다시 맞춘다(넓힐 때는 % 폭이라 그대로 꽉 참)
+    var resizeTimer = 0;
+    window.addEventListener('resize', function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () {
+            state.forEach(function (st, t) { if (overflows(t) && hasData(t)) apply(t, true); });
+        }, 200);
+    });
     window.addEventListener('scroll', function (e) { if (menu && !menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
     // 접힌 탭·접이식 안 표는 폭을 못 재므로 보일 때 다시 맞춘다
     ['shown.bs.tab', 'shown.bs.collapse'].forEach(function (ev) {
-        document.addEventListener(ev, function () { state.forEach(function (st, t) { if ((st.hidden.size || st.touched) && !st.fitted) apply(t, true); }); });
+        document.addEventListener(ev, function () { state.forEach(function (st, t) { if ((st.hidden.size || st.touched || overflows(t)) && !st.fitted) apply(t, true); }); });
     });
 
     // 표가 새로 그려지거나 행이 바뀌면(조회·정렬) 붙이기·숨김을 다시 한다
