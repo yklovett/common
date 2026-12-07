@@ -553,7 +553,8 @@
                 if (table.hasAttribute('data-tw-wide')) {
                     // 줄일 수 없는 표 — 카드(overflow: clip) 등에 오른쪽 열이 잘려 안 보이지 않게 표 묶음에 가로 스크롤
                     var box = table.parentElement;
-                    if (box && getComputedStyle(box).overflowX === 'visible') box.style.overflowX = 'auto';
+                    // (.overflow-visible 처럼 !important 클래스가 붙은 표 묶음도 있어 important 로 건다)
+                    if (box && getComputedStyle(box).overflowX === 'visible') box.style.setProperty('overflow-x', 'auto', 'important');
                     if (hasData(table)) st.fitted = true;   // 다시 시도하지 않음
                 }
             } else {
