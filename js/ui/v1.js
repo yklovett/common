@@ -964,8 +964,9 @@
  *     title: '비고 세부 정보', placeholder: '내용을 입력하세요.',
  *     allowEmpty: false,          // true 면 빈 내용 저장 허용(비고 지우기 용도)
  *     label: (h, i) => '...',     // 이력 선택칸 문구(기본 '날짜 시:분 · 작성자', 첫 항목에 '(최신)')
- *     selected: 0                 // 처음 보여 줄 이력 번호(오래된 순으로 넘길 때 items.length-1 등)
+ *     selected: 0                 // 처음 보여 줄 이력 번호. 음수는 끝에서(-1 = 마지막, 오래된 순으로 넘길 때)
  *   })
+ *   저장 성공 토스트는 onSaved 가 없을 때만 공통이 띄운다(onSaved 가 새로고침 후 토스트 등을 직접 처리)
  *   load·save 가 직접 처리한 오류(401 로그인 창 등)는 err.handled = true 로 던지면 오류 토스트를 띄우지 않는다
  *   이력 선택칸에서 고르면 작성자·등록 시간·내용이 바뀐다. 입력 중 닫으면 data-tw-guard 확인창
  */
@@ -975,7 +976,7 @@
     var modalEl = null, cur = null;
 
     function esc(v) { return global.TwFmt ? global.TwFmt.esc(v) : String(v == null ? '' : v); }
-    function fmt(v) { return global.TwFmt && v ? global.TwFmt.dateTime(v) : (v || '-'); }
+    function fmt(v) { return global.TwFmt && v ? global.TwFmt.dateTimeSec(v) : (v || '-'); }   // 상세·이력 표준 = 초까지
 
     function build() {
         if (modalEl) return modalEl;
@@ -1039,8 +1040,8 @@
         }
         ta.value = '';
         global.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
-        if (global.TwToast) global.TwToast.success('비고를 저장했습니다');
         if (cur.onSaved) cur.onSaved(text);
+        else if (global.TwToast) global.TwToast.success('비고를 저장했습니다');
     }
 
     async function open(opts) {
@@ -1070,7 +1071,8 @@
             }).join('')
             : '<option value="0">이력 없음</option>';
         sel.disabled = !cur.items.length;
-        var first = Math.min(Math.max(cur.selected | 0, 0), Math.max(cur.items.length - 1, 0));
+        var n = cur.items.length, sel0 = cur.selected | 0;
+        var first = Math.min(Math.max(sel0 < 0 ? n + sel0 : sel0, 0), Math.max(n - 1, 0));
         sel.value = String(first);
         show(first);
         global.bootstrap.Modal.getOrCreateInstance(modalEl).show();
