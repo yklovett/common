@@ -296,6 +296,11 @@
             cols = Array.prototype.slice.call(cg.children);
         }
 
+        // 처음 맞추기 전 원래 모양 기억(억지로 줄이지 않기로 할 때 완전히 되돌리려고)
+        if (!table.hasAttribute('data-tw-orig')) {
+            table.setAttribute('data-tw-orig', JSON.stringify([table.style.tableLayout, table.style.width]));
+            cols.forEach(function (c) { c.setAttribute('data-tw-orig', c.style.width || ''); });
+        }
         var vis = ths.map(function (th) { return getComputedStyle(th).display !== 'none'; });
         if (cg.hasAttribute('data-tw-fit')) cols.forEach(function (c, i) { c.style.display = vis[i] ? '' : 'none'; });
 
@@ -326,9 +331,11 @@
 
         var sum = 0;
         nat.forEach(function (w, i) { if (vis[i]) sum += w; });
-        function giveUp(cap) {          // 억지로 줄이지 않음 — 원래대로 두고 data-tw-wide 에 깎일 상한 폭(px)을 남김
-            table.style.tableLayout = save.layout; table.style.width = save.width;
-            cols.forEach(function (c, i) { c.style.width = colW[i]; });
+        function giveUp(cap) {          // 억지로 줄이지 않음 — 처음 모양으로 되돌리고 data-tw-wide 에 깎일 상한 폭(px)을 남김
+            var orig = JSON.parse(table.getAttribute('data-tw-orig') || '["",""]');
+            table.style.tableLayout = orig[0]; table.style.width = orig[1];
+            cols.forEach(function (c) { c.style.width = c.getAttribute('data-tw-orig') || ''; });
+            table.removeAttribute('data-tw-fit');
             table.removeAttribute('data-tw-fit-wrap');
             table.setAttribute('data-tw-wide', String(Math.round(cap)));
             return false;
@@ -355,7 +362,8 @@
                 else { cap = rem / left; break; }
             }
             // 넘쳐서 맞추는 경우(opts.minCap): 긴 열이 minCap 보다 좁아지면(날짜·IP 같은 짧은 값까지 잘림) 맞추지 않는다
-            if (opts && opts.minCap && cap < opts.minCap) return giveUp(cap);
+            //   조금만 넘치면(10% 이하) 잘림도 조금이라 그냥 맞춘다
+            if (opts && opts.minCap && cap < opts.minCap && sum > W * 1.1) return giveUp(cap);
             if (cap >= MIN_COL) {
                 widths = nat.map(function (w, i) { return (fixed[i] ? w : Math.min(w, cap)) / W * 100; });
             } else {                        // 상한이 너무 작으면 열마다 최소 폭을 주고 표를 넓힌다
