@@ -268,7 +268,7 @@
  *     폭은 % 로 colgroup 에 넣고 table-layout: fixed 로 고정한다(창 크기를 바꿔도 비율 유지, 페이지를 넘겨도 폭 고정)
  *     colgroup 이 없으면 만든다(숨긴 열의 col 은 display:none). 숨김 판정은 머리글 칸의 display
  *     headers: 열마다 하나씩인 머리글 칸 배열. 머리글이 여러 줄(묶음 머리글)인 표는 꼭 넘길 것. 생략 시 thead 마지막 줄
- *   열 표시·숨김을 바꾼 직후 부른다
+ *   열 표시·숨김을 바꾼 직후 부른다. 폭을 맞췄으면 true(안 보이는 표 등으로 건너뛰면 false)
  */
 (function (global) {
     'use strict';
@@ -280,14 +280,14 @@
         if (!table || !table.tHead || !table.tHead.rows.length) return;
         var box = table.parentElement;
         var W = box ? box.clientWidth : 0;
-        if (!W) return;                     // 안 보이는 표(접힌 탭 등)는 건너뜀
+        if (!W) return false;               // 안 보이는 표(접힌 탭 등)는 건너뜀
         var ths = Array.prototype.slice.call(headers || table.tHead.rows[table.tHead.rows.length - 1].cells);
         var n = ths.length;
 
         var cg = table.querySelector(':scope > colgroup');
         var cols = cg ? Array.prototype.slice.call(cg.children) : [];
         if (cols.length !== n) {
-            if (cg) return;                 // 열 수가 안 맞는 기존 colgroup 은 건드리지 않음
+            if (cg) return false;           // 열 수가 안 맞는 기존 colgroup 은 건드리지 않음
             cg = document.createElement('colgroup');
             for (var k = 0; k < n; k++) cg.appendChild(document.createElement('col'));
             cg.setAttribute('data-tw-fit', '');   // 이 함수가 만든 colgroup — 숨긴 열 col 은 매번 여기서 접는다
@@ -316,7 +316,7 @@
         if (!sum) {
             table.style.tableLayout = save.layout; table.style.width = save.width;
             cols.forEach(function (c, i) { c.style.width = colW[i]; });
-            return;
+            return false;
         }
 
         var widths, unit = '%', tableWidth = '100%';
@@ -344,7 +344,258 @@
         table.style.width = tableWidth;
         table.setAttribute('data-tw-fit', '');
         cols.forEach(function (c, i) { if (vis[i]) c.style.width = widths[i].toFixed(3) + unit; });
+        return true;
     }
 
     global.TwTable = { fitColumns: fitColumns };
+})(window);
+
+/* 표 열 숨기기·표시 — 머리글 우클릭 메뉴 (2026-12-07, 전 서비스 공통)
+ *
+ *   따로 부를 것 없음. 화면의 Bootstrap 표(class="table", thead 있음) 중 열이 5개 이상인 표에 자동으로 붙는다
+ *   - 대상 아님: 모달·드롭다운·오프캔버스 안 표, 다른 표 칸 안의 표, 편집기 본문 표, data-tw-columns="off" 를 붙인 표
+ *   - 머리글을 우클릭하면 열 목록(체크) 메뉴. 모든 열을 숨길 수 있되, 머리글이 사라져 다시 못 여는 일을 막으려고 마지막 한 열은 남긴다
+ *   - 숨긴 열은 화면(URL 경로)·표(id, 없으면 화면 안 순번)별로 localStorage 에 머리글 글자로 저장 → 새로고침해도 유지
+ *   - 열을 바꿀 때, 그리고 숨긴 열이 있는 표에 데이터가 처음 그려질 때(새로고침) TwTable.fitColumns 로
+ *     보이는 열 내용 폭에 비례해 표 폭을 채운다. 페이지 넘김·정렬·다시 그리기 때는 폭을 그대로 둔다
+ *   - 행을 다시 그려도(조회·정렬) 숨김을 다시 건다. 묶음 머리글·상태 행처럼 여러 열에 걸친 칸은 colspan 을 보이는 열 수로 줄인다
+ *   - 숨김은 화면에서만이다. 엑셀 다운로드는 숨긴 열도 그대로 받는다(td 를 지우지 않고 class 로 가린다)
+ *   ★ 화면에 예전 서비스 자체 메뉴(.column-context-menu)가 있으면 그 화면은 건드리지 않는다
+ */
+(function (global) {
+    'use strict';
+    if (global.TwColumns) return;
+
+    var MIN_COLS = 5;
+    var HIDE = 'tw-col-hidden';
+    var EXCLUDE = '.modal, .dropdown-menu, .offcanvas, [contenteditable="true"], .toastui-editor-defaultUI, .ProseMirror';
+    var state = new Map();          // table → { leaves, labels, hidden:Set, key, touched }
+    var menu = null, menuTable = null;
+
+    // 머리글 격자: 열마다 맨 아래 칸(leaf)을 구한다. 맨 아래가 여러 열에 걸친 칸이면 null(대상 아님)
+    function grid(rows) {
+        var g = [];
+        for (var r = 0; r < rows.length; r++) {
+            g[r] = g[r] || [];
+            var c = 0;
+            for (var k = 0; k < rows[r].cells.length; k++) {
+                var cell = rows[r].cells[k];
+                while (g[r][c]) c++;
+                var span = +(cell.getAttribute('data-tw-span') || cell.colSpan) || 1;
+                for (var rr = 0; rr < (cell.rowSpan || 1); rr++) {
+                    g[r + rr] = g[r + rr] || [];
+                    for (var cc = 0; cc < span; cc++) g[r + rr][c + cc] = { cell: cell, start: c, span: span };
+                }
+                c += span;
+            }
+        }
+        return g;
+    }
+
+    function leafInfo(table) {
+        var rows = table.tHead ? table.tHead.rows : [];
+        if (!rows.length) return null;
+        var g = grid(rows), last = g[rows.length - 1] || [], leaves = [], labels = [], seen = {};
+        for (var c = 0; c < last.length; c++) {
+            var e = last[c];
+            if (!e || e.span !== 1) return null;
+            leaves.push(e.cell);
+            var own = e.cell.getAttribute('data-label');   // 서비스가 정한 열 이름이 있으면 그대로
+            var text = own || (e.cell.textContent || '').replace(/\s+/g, ' ').trim() || e.cell.getAttribute('title') || e.cell.getAttribute('aria-label') ||
+                (e.cell.querySelector('input[type="checkbox"]') ? '선택' : '열 ' + (c + 1));
+            // 묶음 머리글 아래 칸은 "묶음 › 칸"
+            for (var r = rows.length - 2; r >= 0 && !own; r--) {
+                var up = g[r] && g[r][c];
+                if (up && up.span > 1) { text = (up.cell.textContent || '').replace(/\s+/g, ' ').trim() + ' › ' + text; break; }
+            }
+            seen[text] = (seen[text] || 0) + 1;
+            labels.push(seen[text] > 1 ? text + ' #' + seen[text] : text);
+        }
+        return { leaves: leaves, labels: labels };
+    }
+
+    function eligible(table) {
+        if (!table.classList || !table.classList.contains('table') || !table.tHead) return false;
+        if (table.getAttribute('data-tw-columns') === 'off') return false;
+        if (table.closest(EXCLUDE) || (table.parentElement && table.parentElement.closest('td, th'))) return false;
+        if (document.querySelector('.column-context-menu')) return false;
+        return true;
+    }
+
+    function storeKey(table) {
+        var id = table.id;
+        if (!id) {
+            var all = Array.prototype.filter.call(document.querySelectorAll('table.table'), function (t) { return !t.id; });
+            id = 't' + all.indexOf(table);
+        }
+        return 'tw-cols:' + location.pathname + ':' + id;
+    }
+
+    function load(key) {
+        try { var v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+    }
+    function save(st) {
+        try {
+            var names = st.labels.filter(function (l, i) { return st.hidden.has(i); });
+            if (names.length) localStorage.setItem(st.key, JSON.stringify(names)); else localStorage.removeItem(st.key);
+        } catch (e) { }
+    }
+
+    function attach(table) {
+        if (state.has(table) || !eligible(table)) return;
+        var info = leafInfo(table);
+        if (!info || info.leaves.length < MIN_COLS) return;
+        var st = { leaves: info.leaves, labels: info.labels, hidden: new Set(), key: storeKey(table), touched: false };
+        load(st.key).forEach(function (name) {
+            var i = st.labels.indexOf(name);
+            if (i >= 0) st.hidden.add(i);
+        });
+        if (st.hidden.size >= st.labels.length) st.hidden.clear();
+        state.set(table, st);
+        table.setAttribute('data-tw-columns', 'on');
+        if (st.hidden.size) apply(table);
+    }
+
+
+    // 숨김 적용: 한 열짜리 칸은 class 로 가리고, 여러 열에 걸친 칸은 colspan 을 보이는 열 수로 줄인다
+    function apply(table, refit) {
+        var st = state.get(table);
+        if (!st) return;
+        if (!st.hidden.size && !st.dirty && !refit) return;   // 한 번도 숨긴 적 없는 표는 건드리지 않음
+        st.dirty = st.hidden.size > 0;
+        var g = grid(table.rows);
+        var done = new Set();
+        g.forEach(function (row) {
+            (row || []).forEach(function (e) {
+                if (!e || done.has(e.cell)) return;
+                done.add(e.cell);
+                var shown = 0;
+                for (var c = e.start; c < e.start + e.span; c++) if (!st.hidden.has(c)) shown++;
+                if (e.span > 1) {
+                    if (!e.cell.hasAttribute('data-tw-span')) e.cell.setAttribute('data-tw-span', e.span);
+                    e.cell.colSpan = Math.max(shown, 1);
+                }
+                e.cell.classList.toggle(HIDE, shown === 0);
+            });
+        });
+        var cg = table.querySelector(':scope > colgroup');
+        if (cg && !cg.hasAttribute('data-tw-fit') && cg.children.length === st.leaves.length) {
+            Array.prototype.forEach.call(cg.children, function (col, i) { col.classList.toggle(HIDE, st.hidden.has(i)); });
+        }
+        // 폭 맞춤: 열을 바꿨을 때(refit), 또는 숨긴 열이 있는 표에 데이터가 처음 그려졌을 때 한 번
+        // 그 뒤 페이지 넘김·정렬·다시 그리기는 폭을 그대로 둔다(넘길 때마다 열 폭이 흔들리지 않게)
+        if (!global.TwTable) return;
+        if (refit || (st.hidden.size && !st.fitted && hasData(table))) {
+            if (global.TwTable.fitColumns(table, st.leaves) && hasData(table)) st.fitted = true;
+        }
+    }
+
+    function hasData(table) {
+        var b = table.tBodies[0];
+        return !!b && Array.prototype.some.call(b.rows, function (r) { return !r.classList.contains('tw-state-row') && r.cells.length > 1; });
+    }
+
+    function closeMenu() {
+        if (menu) menu.hidden = true;
+        menuTable = null;
+    }
+
+    function openMenu(table, x, y) {
+        var st = state.get(table);
+        if (!menu) {
+            menu = document.createElement('div');
+            menu.className = 'tw-colmenu';
+            menu.setAttribute('role', 'menu');
+            menu.hidden = true;
+            document.body.appendChild(menu);
+            menu.addEventListener('change', function (e) {
+                var cb = e.target;
+                if (!menuTable || cb.type !== 'checkbox') return;
+                var s = state.get(menuTable), i = +cb.value;
+                if (cb.checked) s.hidden.delete(i); else s.hidden.add(i);
+                s.touched = true; s.dirty = true;
+                save(s); apply(menuTable, true); render();
+            });
+            menu.addEventListener('click', function (e) {
+                if (!e.target.closest('.tw-colmenu-all') || !menuTable) return;
+                var s = state.get(menuTable);
+                s.hidden.clear(); s.touched = true; s.dirty = true;
+                save(s); apply(menuTable, true); render();
+            });
+        }
+        menuTable = table;
+        render();
+        menu.hidden = false;
+        var w = menu.offsetWidth, h = menu.offsetHeight;
+        menu.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + 'px';
+        menu.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + 'px';
+        var first = menu.querySelector('input:not([disabled])');
+        if (first) first.focus({ preventScroll: true });
+
+        function render() {
+            var s = state.get(menuTable);
+            var shownCount = s.labels.length - s.hidden.size;
+            var esc = global.TwFmt ? global.TwFmt.esc : function (v) { return String(v); };
+            var html = '<div class="tw-colmenu-head"><span>열 표시</span>' +
+                '<button type="button" class="tw-colmenu-all"' + (s.hidden.size ? '' : ' disabled') + '>모두 표시</button></div><div class="tw-colmenu-list">';
+            s.labels.forEach(function (label, i) {
+                var on = !s.hidden.has(i);
+                html += '<label class="tw-colmenu-item"><input type="checkbox" value="' + i + '"' + (on ? ' checked' : '') +
+                    (on && shownCount === 1 ? ' disabled title="마지막 한 열은 숨길 수 없습니다"' : '') + '><span>' + esc(label) + '</span></label>';
+            });
+            menu.innerHTML = html + '</div>';
+        }
+        openMenu.render = render;
+    }
+    function render() { if (openMenu.render) openMenu.render(); }
+
+    function scan(root) {
+        var list = root.tagName === 'TABLE' ? [root] : root.querySelectorAll ? root.querySelectorAll('table.table') : [];
+        Array.prototype.forEach.call(list, attach);
+    }
+
+    document.addEventListener('contextmenu', function (e) {
+        var th = e.target.closest && e.target.closest('thead');
+        var table = th && th.parentElement;
+        if (!table || !state.has(table)) return;
+        if (e.target.closest('input, textarea, select, a[href]')) return;   // 머리글 안 입력칸·링크는 브라우저 메뉴 그대로
+        e.preventDefault();
+        var cell = e.target.closest('th, td');
+        var r = (cell || th).getBoundingClientRect();
+        openMenu(table, cell ? r.left : e.clientX, cell ? r.bottom + 2 : e.clientY);
+    });
+    document.addEventListener('mousedown', function (e) { if (menu && !menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu && !menu.hidden) closeMenu(); });
+    window.addEventListener('resize', closeMenu);
+    window.addEventListener('scroll', function (e) { if (menu && !menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
+    // 접힌 탭·접이식 안 표는 폭을 못 재므로 보일 때 다시 맞춘다
+    ['shown.bs.tab', 'shown.bs.collapse'].forEach(function (ev) {
+        document.addEventListener(ev, function () { state.forEach(function (st, t) { if ((st.hidden.size || st.touched) && !st.fitted) apply(t, true); }); });
+    });
+
+    // 표가 새로 그려지거나 행이 바뀌면(조회·정렬) 붙이기·숨김을 다시 한다
+    var mo = new MutationObserver(function (list) {
+        var dirty = new Set(), roots = [];
+        list.forEach(function (m) {
+            var added = Array.prototype.some.call(m.addedNodes, function (n) { return n.nodeType === 1 && n.tagName !== 'COLGROUP' && n.tagName !== 'COL'; });
+            if (!added && !m.removedNodes.length) return;
+            var t = m.target.closest ? m.target.closest('table') : null;
+            if (t && state.has(t)) {
+                if (m.target === t || m.target.closest('thead')) { var st = state.get(t), info = leafInfo(t); if (info) { st.leaves = info.leaves; st.labels = info.labels; } }
+                dirty.add(t);
+            } else if (t) roots.push(t);
+            Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) roots.push(n); });
+        });
+        state.forEach(function (st, t) { if (!t.isConnected) state.delete(t); });
+        roots.forEach(scan);
+        dirty.forEach(apply);
+    });
+
+    function start() {
+        scan(document);
+        mo.observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+
+    global.TwColumns = { refresh: function (table) { if (table) apply(table, true); else state.forEach(function (s, t) { apply(t, true); }); } };
 })(window);

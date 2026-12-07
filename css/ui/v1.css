@@ -132,3 +132,55 @@ table[data-tw-fit] > tbody > tr > td:not(:has(.dropdown, .dropdown-menu, .btn-gr
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+/* 표 열 숨기기·표시(TwColumns, js/ui/v1.js) — 머리글 우클릭 메뉴 (2026-12-07) */
+.tw-col-hidden { display: none !important; }
+table[data-tw-columns="on"] > thead { user-select: none; }
+.tw-colmenu {
+    position: fixed;
+    z-index: 1080;
+    min-width: 220px;
+    max-width: 320px;
+    padding: 6px 0;
+    background: var(--tw-surface, #fff);
+    color: var(--tw-text, #212529);
+    border: 1px solid var(--tw-border, #dee2e6);
+    border-radius: var(--tw-radius-sm, 8px);
+    box-shadow: var(--tw-shadow, 0 8px 24px rgba(15, 23, 42, .12));
+    font-size: .875rem;
+    animation: tw-colmenu-in .12s ease-out;
+}
+.tw-colmenu[hidden] { display: none; }
+.tw-colmenu-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 12px 8px;
+    border-bottom: 1px solid var(--tw-line, #eef0f3);
+    font-weight: 600;
+}
+.tw-colmenu-all {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--tw-primary, #0d6efd);
+    font-size: .8125rem;
+    cursor: pointer;
+}
+.tw-colmenu-all:disabled { color: var(--tw-muted, #6c757d); cursor: default; opacity: .6; }
+.tw-colmenu-list { max-height: min(60vh, 420px); overflow-y: auto; padding-top: 4px; }
+.tw-colmenu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 6px 12px;
+    cursor: pointer;
+}
+.tw-colmenu-item:hover { background: var(--tw-row-hover, #f5f7fa); }
+.tw-colmenu-item input { cursor: pointer; margin: 0; flex: none; }
+.tw-colmenu-item input:disabled { cursor: not-allowed; }
+.tw-colmenu-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes tw-colmenu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tw-colmenu { animation: none; } }
