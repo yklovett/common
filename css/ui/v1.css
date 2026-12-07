@@ -132,6 +132,11 @@ table[data-tw-fit] > tbody > tr > td:not(:has(.dropdown, .dropdown-menu, .btn-gr
     overflow: hidden;
     text-overflow: ellipsis;
 }
+/* 넘치던 표를 맞춘 경우(data-tw-fit-wrap) — 머리글은 낱말 단위로 줄바꿈해 열 폭을 본문 기준으로 */
+table[data-tw-fit-wrap] > thead > tr > th {
+    white-space: normal;
+    word-break: keep-all;
+}
 
 /* 표 열 숨기기·표시(TwColumns, js/ui/v1.js) — 머리글 우클릭 메뉴 (2026-12-07) */
 .tw-col-hidden { display: none !important; }

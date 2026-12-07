@@ -263,7 +263,8 @@
  *   TwTable.fitColumns(table, headers?)
  *     보이는 열의 내용 폭(머리글·본문 중 가장 긴 글자 폭)을 재서 표 묶음 폭을 꽉 채우도록 다시 나눈다
  *     - 내용 폭 합이 화면보다 좁으면: 남는 폭을 내용 폭에 비례해 나눔(글자가 많은 열이 더 많이 늘어남)
- *     - 넓으면: 짧은 열은 내용 폭 그대로 두고 긴 열만 같은 상한으로 깎아 화면 폭에 맞춤(… 로 줄임)
+ *     - 넓으면: 머리글은 줄바꿈을 허용해(가장 긴 낱말 폭) 본문 내용 폭 기준으로 다시 재고,
+ *       짧은 열은 내용 폭 그대로 두고 긴 열만 같은 상한으로 깎아 화면 폭에 맞춤(… 로 줄임)
  *     - 그 상한이 72px 보다 작으면 긴 열을 72px 로 두고 표를 그만큼 넓힌다(가로 스크롤은 표 묶음 설정을 따름)
  *     폭은 % 로 colgroup 에 넣고 table-layout: fixed 로 고정한다(창 크기를 바꿔도 비율 유지, 페이지를 넘겨도 폭 고정)
  *     colgroup 이 없으면 만든다(숨긴 열의 col 은 display:none). 숨김 판정은 머리글 칸의 display
@@ -299,17 +300,28 @@
         if (cg.hasAttribute('data-tw-fit')) cols.forEach(function (c, i) { c.style.display = vis[i] ? '' : 'none'; });
 
         // 내용 폭 재기: 잠깐 자동 배치 + max-content 로 펼쳐 머리글 칸 폭을 읽는다(그리기 전에 되돌려 화면에는 안 보임)
+        //   headMin=true 면 머리글은 가장 긴 낱말 폭만 차지하게(width:1px + 줄바꿈 허용) — 넘치는 표에서 긴 머리글이 열을 늘리지 않게
         var save = { layout: table.style.tableLayout, width: table.style.width, minWidth: table.style.minWidth };
         var colW = cols.map(function (c) { return c.style.width; });
-        var thW = ths.map(function (th) { return [th.style.width, th.style.minWidth, th.style.maxWidth]; });
-        table.style.tableLayout = 'auto';
-        table.style.width = 'max-content';
-        table.style.minWidth = '0';
-        cols.forEach(function (c) { c.style.width = 'auto'; });
-        ths.forEach(function (th) { th.style.width = 'auto'; th.style.minWidth = '0'; th.style.maxWidth = 'none'; });
-        var nat = ths.map(function (th, i) { return vis[i] ? Math.ceil(th.getBoundingClientRect().width) : 0; });
-        ths.forEach(function (th, i) { th.style.width = thW[i][0]; th.style.minWidth = thW[i][1]; th.style.maxWidth = thW[i][2]; });
+        var thW = ths.map(function (th) { return [th.style.width, th.style.minWidth, th.style.maxWidth, th.style.whiteSpace]; });
+        function measure(headMin) {
+            table.style.tableLayout = 'auto';
+            table.style.width = 'max-content';
+            table.style.minWidth = '0';
+            cols.forEach(function (c) { c.style.width = 'auto'; });
+            ths.forEach(function (th) {
+                th.style.width = headMin ? '1px' : 'auto'; th.style.minWidth = '0'; th.style.maxWidth = 'none';
+                th.style.whiteSpace = headMin ? 'normal' : '';
+            });
+            return ths.map(function (th, i) { return vis[i] ? Math.ceil(th.getBoundingClientRect().width) : 0; });
+        }
+        var nat = measure(false);
+        var total = nat.reduce(function (a, w) { return a + w; }, 0);
+        var wrapHead = false;
+        if (total > W) { nat = measure(true); wrapHead = true; }
+        ths.forEach(function (th, i) { th.style.width = thW[i][0]; th.style.minWidth = thW[i][1]; th.style.maxWidth = thW[i][2]; th.style.whiteSpace = thW[i][3]; });
         table.style.minWidth = save.minWidth;
+        if (wrapHead) table.setAttribute('data-tw-fit-wrap', ''); else table.removeAttribute('data-tw-fit-wrap');
 
         var sum = 0;
         nat.forEach(function (w, i) { if (vis[i]) sum += w; });
