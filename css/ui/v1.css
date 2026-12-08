@@ -266,6 +266,9 @@ html[data-tw-theme="dark"] .searchable-dropdown { background: #1f2427; box-shado
 }
 [data-tw-copy]:hover::after { opacity: 1; }
 [data-tw-copy].tw-copied::after { content: "\F26E"; color: var(--tw-c-green, #067647); opacity: 1; }
+/* 표 칸은 글자가 '…' 로 잘려도 아이콘이 보이게 칸 오른쪽 안쪽에 띄운다(position 은 명시도 0 — 서비스 sticky 등이 이김) */
+:where(td[data-tw-copy], th[data-tw-copy]) { position: relative; }
+:where(td, th)[data-tw-copy]::after { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); margin-left: 0; line-height: 1; vertical-align: baseline; }
 
 /* ── 수집 새로고침 아이콘 (TwRefresh, ui v1.js) — 정지 원형 화살표 / 갱신 중 꽃잎 12장 / 완료 녹색 체크 ── */
 .tw-refresh {
