@@ -193,7 +193,8 @@ html[data-tw-theme="dark"] {
     --tw-primary: #e8f1f6;
     --tw-primary-hover: #ffffff;
     --tw-primary-soft: rgba(232, 241, 246, .10);
-    --tw-row-hover: rgba(232, 241, 246, .06);
+    --tw-row-hover: rgba(47, 111, 237, .28);
+    --tw-cell-hover: rgba(47, 111, 237, .45);
     --tw-shadow: 0 1px 2px rgba(0, 0, 0, .40);
 
     /* 상태 색 (Gothic) */
