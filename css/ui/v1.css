@@ -362,3 +362,21 @@ button.tw-stat.active { box-shadow: inset 0 0 0 2px var(--tw-primary, #2f6fed); 
     min-height: 60px; max-height: 300px; overflow: auto; padding: 8px 10px; white-space: pre-wrap; word-break: break-word;
     font-size: 13px; border: 1px solid var(--tw-border, #dee2e6); border-radius: 6px; background: var(--tw-surface-2, #f9fafb);
 }
+
+/* ── 도움말 버튼 (설명·형식·가이드 모달을 여는 버튼) ─────────────────────────
+ *   <button class="btn btn-sm tw-btn-help"><i class="bi bi-question-circle"></i> 도움말</button>
+ *   보라 글자 + 연한 보라 테두리. 실행(빨강)·필터(회색)·엑셀(초록)·주 버튼(파랑)과 겹치지 않는 색 */
+.btn.tw-btn-help, .app-main .btn.tw-btn-help {
+    background: var(--tw-surface, #fff); border: 1px solid #d9d6fe; color: #6941c6;
+}
+.btn.tw-btn-help:hover, .btn.tw-btn-help:focus-visible, .btn.tw-btn-help:active,
+.app-main .btn.tw-btn-help:hover, .app-main .btn.tw-btn-help:active {
+    background: #f4f3ff; border-color: #6941c6; color: #6941c6;
+}
+html[data-tw-theme="dark"] .btn.tw-btn-help, html[data-tw-theme="dark"] .app-main .btn.tw-btn-help {
+    background: transparent; border-color: rgba(196, 181, 253, .45); color: #c4b5fd;
+}
+html[data-tw-theme="dark"] .btn.tw-btn-help:hover, html[data-tw-theme="dark"] .btn.tw-btn-help:active,
+html[data-tw-theme="dark"] .app-main .btn.tw-btn-help:hover, html[data-tw-theme="dark"] .app-main .btn.tw-btn-help:active {
+    background: rgba(196, 181, 253, .14); border-color: #c4b5fd; color: #c4b5fd;
+}
