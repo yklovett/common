@@ -82,7 +82,12 @@
             var saved = localStorage.getItem(storeKey);
             if (saved && (saved === 'auto' || sizes.indexOf(Number(saved)) !== -1)) mode = saved;
         } catch (e) { /* 사설창 등 저장소 사용 불가 */ }
-        var rowH = DEFAULT_ROW_H, calibrated = false;
+        // 행 높이: 지난번에 잰 값(화면별 localStorage)이 있으면 그것으로 시작 → 서버 페이징 화면이 첫 조회 뒤 보정으로 한 번 더 조회하지 않게
+        var ROWH_KEY = 'twPager:rowh:' + location.pathname + (el.id ? '#' + el.id : '');
+        var savedRowH = 0;
+        try { savedRowH = Number(localStorage.getItem(ROWH_KEY)) || 0; } catch (e) { /* 무시 */ }
+        var rowH = savedRowH > 10 && savedRowH < 200 ? savedRowH : DEFAULT_ROW_H, calibrated = false;
+        function rememberRowH(h) { try { localStorage.setItem(ROWH_KEY, String(Math.round(h * 10) / 10)); } catch (e) { /* 무시 */ } }
         var total = 0, size = 0, firstRow = 0, spare = 0, extra = 0;
 
         // 실제 데이터 행 높이(상태 행 제외, 앞 5개 평균)
@@ -222,6 +227,7 @@
                 var h = measureRow();
                 if (!h) return;
                 calibrated = true;
+                if (Math.abs(h - savedRowH) >= 1) rememberRowH(h);
                 if (Math.abs(h - rowH) < 1) return;
                 rowH = h;
                 var next = calcSize();

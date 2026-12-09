@@ -1094,6 +1094,8 @@
  *   opts.skipIfQuery  주소에 ?검색 조건이 있으면 복원하지 않음(기본 true — 링크로 들어온 조건 우선)
  *   opts.fire      복원한 칸에 change 이벤트를 보낼지(기본 false). 검색 드롭다운 등 부품 동기화가 필요하면 true
  *   opts.onRestore(values)  복원한 뒤 한 번 호출(저장값이 있을 때만). 화면이 직접 다시 조회·부품 갱신
+ *   opts.restore   false 면 저장만 하고 복원하지 않음(서버가 이미 제출된 조건으로 그린 결과 화면 등)
+ *   ★ 같은 필터를 여러 경로에서 쓰면 opts.key 를 같은 값으로 고정할 것(경로마다 따로 저장돼 서로 어긋남)
  *
  *   반환: { save(), clear(), restore(), values() }
  *   ★ 값이 바뀔 때(input·change) 자동 저장. 저장값은 이 브라우저에만 남는다(localStorage)
@@ -1139,7 +1141,9 @@
         }
 
         function save() {
-            try { localStorage.setItem(key, JSON.stringify(values())); } catch (e) { /* 저장 불가 시 무시 */ }
+            var v = values();
+            if (!Object.keys(v).length) return;   // 저장할 칸이 없으면(전부 제외) 빈 값을 남기지 않음
+            try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* 저장 불가 시 무시 */ }
         }
 
         function clear() {
@@ -1178,7 +1182,7 @@
         root.addEventListener('input', function () { if (!restoring) save(); });
         root.addEventListener('change', function () { if (!restoring) save(); });
 
-        if (!(skipIfQuery && location.search.length > 1)) {
+        if (opts.restore !== false && !(skipIfQuery && location.search.length > 1)) {
             restoring = true;
             try { restore(); } finally { restoring = false; }
         }
