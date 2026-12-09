@@ -1080,3 +1080,107 @@
 
     global.TwRemark = { open: open };
 })(window);
+
+/* 상단 필터 값 기억(새로고침·재접속해도 유지) — TwFilterStore
+ *
+ *   var fs = TwFilterStore.bind('#filterForm', { onRestore: function () { ... } });
+ *   // 필터 초기화 버튼: fs.clear() 로 저장값을 지운 뒤 화면 기본값으로 되돌린다
+ *
+ *   el       필터 칸들을 감싼 요소(또는 선택자). 안의 input·select·textarea 중 id 나 name 이 있는 것만 저장
+ *   opts.key       저장 키(기본 'tw-filter:' + 화면 경로). 한 화면에 필터 묶음이 둘 이상이면 따로 준다
+ *   opts.exclude   저장하지 않을 칸 선택자(예: '.no-store'). password·file·submit·button 은 늘 제외
+ *   opts.skipIfQuery  주소에 ?검색 조건이 있으면 복원하지 않음(기본 true — 링크로 들어온 조건 우선)
+ *   opts.fire      복원한 칸에 change 이벤트를 보낼지(기본 false). 검색 드롭다운 등 부품 동기화가 필요하면 true
+ *   opts.onRestore(values)  복원한 뒤 한 번 호출(저장값이 있을 때만). 화면이 직접 다시 조회·부품 갱신
+ *
+ *   반환: { save(), clear(), restore(), values() }
+ *   ★ 값이 바뀔 때(input·change) 자동 저장. 저장값은 이 브라우저에만 남는다(localStorage)
+ *   ★ bind 하는 순간 복원한다 → select 선택지를 JS 로 채우는 화면은 채운 뒤에 bind(없어진 선택지 값은 버림)
+ *   ★ 화면 기본값(오늘 날짜 등)을 JS 로 넣는 화면은 기본값을 넣은 뒤에 bind 해야 저장값이 이김
+ */
+(function (global) {
+    'use strict';
+
+    if (global.TwFilterStore) return;
+
+    var SKIP_TYPES = { password: 1, file: 1, submit: 1, button: 1, reset: 1, image: 1 };
+
+    function fieldKey(f) { return f.id ? '#' + f.id : (f.name ? '@' + f.name : ''); }
+
+    function bind(el, opts) {
+        opts = opts || {};
+        var root = typeof el === 'string' ? document.querySelector(el) : el;
+        if (!root) return { save: function () {}, clear: function () {}, restore: function () { return false; }, values: function () { return {}; } };
+        var key = opts.key || ('tw-filter:' + location.pathname);
+        var skipIfQuery = opts.skipIfQuery !== false;
+
+        function fields() {
+            return Array.prototype.filter.call(root.querySelectorAll('input, select, textarea'), function (f) {
+                if (SKIP_TYPES[f.type] || !fieldKey(f)) return false;
+                if (opts.exclude && f.matches(opts.exclude)) return false;
+                return true;
+            });
+        }
+
+        function values() {
+            var out = {};
+            fields().forEach(function (f) {
+                var k = fieldKey(f);
+                if (f.type === 'checkbox') out[k + (f.id ? '' : '=' + f.value)] = f.checked;
+                else if (f.type === 'radio') { if (f.checked) out[k] = f.value; }
+                else if (f.tagName === 'SELECT' && f.multiple) out[k] = Array.prototype.map.call(f.selectedOptions, function (o) { return o.value; });
+                else out[k] = f.value;
+            });
+            return out;
+        }
+
+        function save() {
+            try { localStorage.setItem(key, JSON.stringify(values())); } catch (e) { /* 저장 불가 시 무시 */ }
+        }
+
+        function clear() {
+            try { localStorage.removeItem(key); } catch (e) { /* 무시 */ }
+        }
+
+        function restore() {
+            var saved;
+            try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { saved = null; }
+            if (!saved || typeof saved !== 'object') return false;
+            var changed = [];
+            fields().forEach(function (f) {
+                var k = fieldKey(f), v;
+                if (f.type === 'checkbox') {
+                    v = saved[k + (f.id ? '' : '=' + f.value)];
+                    if (typeof v === 'boolean' && f.checked !== v) { f.checked = v; changed.push(f); }
+                } else if (f.type === 'radio') {
+                    if (k in saved) { var on = saved[k] === f.value; if (f.checked !== on) { f.checked = on; if (on) changed.push(f); } }
+                } else if (f.tagName === 'SELECT' && f.multiple) {
+                    if (Array.isArray(saved[k])) {
+                        Array.prototype.forEach.call(f.options, function (o) { o.selected = saved[k].indexOf(o.value) >= 0; });
+                        changed.push(f);
+                    }
+                } else if (k in saved && f.value !== saved[k]) {
+                    if (f.tagName === 'SELECT' && !Array.prototype.some.call(f.options, function (o) { return o.value === saved[k]; })) return; // 사라진 선택지는 버림
+                    f.value = saved[k];
+                    changed.push(f);
+                }
+            });
+            if (opts.fire) changed.forEach(function (f) { f.dispatchEvent(new Event('change', { bubbles: true })); });
+            if (opts.onRestore) opts.onRestore(saved);
+            return true;
+        }
+
+        var restoring = false;
+        root.addEventListener('input', function () { if (!restoring) save(); });
+        root.addEventListener('change', function () { if (!restoring) save(); });
+
+        if (!(skipIfQuery && location.search.length > 1)) {
+            restoring = true;
+            try { restore(); } finally { restoring = false; }
+        }
+
+        return { save: save, clear: clear, restore: restore, values: values };
+    }
+
+    global.TwFilterStore = { bind: bind };
+})(window);
