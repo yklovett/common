@@ -171,7 +171,11 @@ body {
 
 .app-main .select2-container--bootstrap-5 .select2-selection.select2--small {
     min-height: 30px;
-    font-size: 13px;
+    font-size: 12px;   /* -sm 입력칸(30px·12px)과 같게 — 필터 줄 입력칸·버튼 통일(2026-12-09) */
+}
+
+.app-main .select2-container--bootstrap-5 .select2-selection.select2--small .select2-selection__rendered {
+    font-size: 12px;
 }
 
 .select2-container--bootstrap-5 .select2-dropdown,
