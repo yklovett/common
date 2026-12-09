@@ -465,16 +465,3 @@ html[data-tw-theme="dark"] .btn.tw-btn-help:hover, html[data-tw-theme="dark"] .b
 html[data-tw-theme="dark"] .app-main .btn.tw-btn-help:hover, html[data-tw-theme="dark"] .app-main .btn.tw-btn-help:active {
     background: rgba(196, 181, 253, .14); border-color: #c4b5fd; color: #c4b5fd;
 }
-
-/* <select> 를 검색 드롭다운으로 바꾼 입력칸(TwDropdown.fromSelect) — 드롭다운처럼 오른쪽 화살표 (2026-12-09, Select2 대체) */
-.tw-combo-input {
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
-    background-repeat: no-repeat;
-    background-position: right .6rem center;
-    background-size: 12px 10px;
-    padding-right: 1.9rem;
-    text-overflow: ellipsis;
-}
-html[data-tw-theme="dark"] .tw-combo-input {
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23dee2e6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
-}
