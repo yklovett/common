@@ -359,16 +359,16 @@ html[data-tw-theme="dark"] .app-main .filter-row .btn-success:hover {
     border-color: #56606a;
 }
 
-html[data-tw-theme="dark"] .app-main .btn-outline-primary {
+html[data-tw-theme="dark"] :is(.app-main, .modal) .btn-outline-primary {
     border-color: rgba(232, 241, 246, .30);
 }
 
-html[data-tw-theme="dark"] .app-main .btn-outline-danger {
+html[data-tw-theme="dark"] :is(.app-main, .modal) .btn-outline-danger {
     border-color: rgba(224, 163, 155, .40);
     color: #e0a39b;
 }
 
-html[data-tw-theme="dark"] .app-main .btn-outline-danger:hover {
+html[data-tw-theme="dark"] :is(.app-main, .modal) .btn-outline-danger:hover {
     background: rgba(224, 163, 155, .12);
     border-color: #e0a39b;
     color: #ecc0b9;
@@ -438,6 +438,8 @@ html[data-tw-theme="dark"] {
 /* 배지 — 원색 면 대신 옅은 면 + 같은 색 글자 + 얇은 테두리 */
 :where(html[data-tw-theme="dark"]) .badge:is(.bg-success, .text-bg-success) { background-color: var(--tw-c-green-soft) !important; color: var(--tw-c-green) !important; box-shadow: inset 0 0 0 1px var(--tw-c-green-line); }
 :where(html[data-tw-theme="dark"]) .badge:is(.bg-primary, .text-bg-primary) { background-color: var(--tw-c-blue-soft) !important; color: var(--tw-c-blue) !important; box-shadow: inset 0 0 0 1px var(--tw-c-blue-line); }
+/* 파란 배지가 알림 상자(옅은 색 면) 안에 있으면 면이 겹쳐 글자 대비가 모자람 → 글자 한 단계 밝게 */
+:where(html[data-tw-theme="dark"]) .alert .badge:is(.bg-primary, .text-bg-primary) { color: #b3c4ea !important; }
 :where(html[data-tw-theme="dark"]) .badge:is(.bg-warning, .text-bg-warning) { background-color: var(--tw-c-amber-soft) !important; color: var(--tw-c-amber) !important; box-shadow: inset 0 0 0 1px var(--tw-c-amber-line); }
 :where(html[data-tw-theme="dark"]) .badge:is(.bg-danger, .text-bg-danger) { background-color: var(--tw-c-red-soft) !important; color: var(--tw-c-red) !important; box-shadow: inset 0 0 0 1px var(--tw-c-red-line); }
 :where(html[data-tw-theme="dark"]) .badge:is(.bg-info, .text-bg-info) { background-color: var(--tw-c-sky-soft) !important; color: var(--tw-c-sky) !important; box-shadow: inset 0 0 0 1px var(--tw-c-sky-line); }
@@ -464,7 +466,7 @@ html[data-tw-theme="dark"] {
 :where(html[data-tw-theme="dark"] :is(.app-main, .modal)) .btn-info { --bs-btn-bg: var(--tw-c-sky); --bs-btn-border-color: var(--tw-c-sky); --bs-btn-color: #101314; --bs-btn-hover-bg: #b8d5e2; --bs-btn-hover-border-color: #b8d5e2; --bs-btn-hover-color: #101314; --bs-btn-active-bg: #b8d5e2; --bs-btn-active-border-color: #b8d5e2; --bs-btn-active-color: #101314; --bs-btn-disabled-bg: var(--tw-c-sky); --bs-btn-disabled-border-color: var(--tw-c-sky); --bs-btn-disabled-color: #101314; }
 :where(html[data-tw-theme="dark"] :is(.app-main, .modal)) .btn-warning { --bs-btn-bg: var(--tw-c-amber); --bs-btn-border-color: var(--tw-c-amber); --bs-btn-color: #101314; --bs-btn-hover-bg: #e3d7ae; --bs-btn-hover-border-color: #e3d7ae; --bs-btn-hover-color: #101314; --bs-btn-active-bg: #e3d7ae; --bs-btn-active-border-color: #e3d7ae; --bs-btn-active-color: #101314; --bs-btn-disabled-bg: var(--tw-c-amber); --bs-btn-disabled-border-color: var(--tw-c-amber); --bs-btn-disabled-color: #101314; }
 :where(html[data-tw-theme="dark"] :is(.app-main, .modal)) .btn-danger { --bs-btn-bg: var(--tw-c-red); --bs-btn-border-color: var(--tw-c-red); --bs-btn-color: #101314; --bs-btn-hover-bg: #ecc0b9; --bs-btn-hover-border-color: #ecc0b9; --bs-btn-hover-color: #101314; --bs-btn-active-bg: #ecc0b9; --bs-btn-active-border-color: #ecc0b9; --bs-btn-active-color: #101314; --bs-btn-disabled-bg: var(--tw-c-red); --bs-btn-disabled-border-color: var(--tw-c-red); --bs-btn-disabled-color: #101314; }
-:where(html[data-tw-theme="dark"]) .modal .btn-secondary { --bs-btn-bg: var(--tw-surface-2); --bs-btn-border-color: var(--tw-border-strong); --bs-btn-color: var(--tw-text); --bs-btn-hover-bg: #262c30; --bs-btn-hover-border-color: #56606a; --bs-btn-hover-color: var(--tw-text); --bs-btn-active-bg: #2b3136; --bs-btn-active-border-color: #56606a; --bs-btn-active-color: var(--tw-text); }
+:where(html[data-tw-theme="dark"]) .modal :is(.btn-secondary, .btn-outline-secondary) { --bs-btn-bg: var(--tw-surface-2); --bs-btn-border-color: var(--tw-border-strong); --bs-btn-color: var(--tw-text); --bs-btn-hover-bg: #262c30; --bs-btn-hover-border-color: #56606a; --bs-btn-hover-color: var(--tw-text); --bs-btn-active-bg: #2b3136; --bs-btn-active-border-color: #56606a; --bs-btn-active-color: var(--tw-text); }
 
 /* 테두리형 색 버튼 — 원색 테두리·글자를 Gothic 색으로 (primary·danger 는 위 .app-main 규칙) */
 :where(html[data-tw-theme="dark"] :is(.app-main, .modal)) .btn-outline-success { --bs-btn-color: var(--tw-c-green); --bs-btn-border-color: var(--tw-c-green-line); --bs-btn-hover-bg: var(--tw-c-green-soft); --bs-btn-hover-color: #c9dab4; --bs-btn-hover-border-color: var(--tw-c-green); --bs-btn-active-bg: var(--tw-c-green-soft); --bs-btn-active-color: #c9dab4; --bs-btn-active-border-color: var(--tw-c-green); --bs-btn-disabled-color: var(--tw-c-green); --bs-btn-disabled-border-color: var(--tw-c-green-line); --bs-btn-disabled-bg: transparent; }
@@ -507,6 +509,11 @@ html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordFo
 
 html[data-tw-theme="dark"] :is(.form-title, #loginForm .form-label, #forgotPasswordForm .form-label, #resetPasswordForm .form-label) {
     color: var(--tw-text);
+}
+
+/* 로그인·비밀번호 폼 제목 밑줄 — form-styles.css 의 원색 파랑 그라데이션을 Gothic 파랑으로 */
+html[data-tw-theme="dark"] .form-title::after {
+    background: #8aa1d8;
 }
 
 html[data-tw-theme="dark"] .form-description {
