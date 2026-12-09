@@ -285,6 +285,10 @@ table[data-tw-columns="on"] > thead { user-select: none; }
     align-self: stretch;
     white-space: nowrap;
 }
+/* Bootstrap .row(g-2 등) 칸 위 여백(gutter-y)을 버튼 묶음에서는 뺀다 — 묶음 68px 가 그대로 필터 카드 안쪽 높이가 되게 */
+.row > .tw-btn-stack {
+    margin-top: 0;
+}
 .tw-btn-stack > .tw-btn-row {
     display: flex;
     align-items: center;
