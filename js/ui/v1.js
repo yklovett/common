@@ -1192,3 +1192,33 @@
 
     global.TwFilterStore = { bind: bind };
 })(window);
+
+/* 필터 초기화 버튼 → 화면 새로고침 (2026-12-09 사용자 결정, 전 서비스 공통)
+ *   title="필터 초기화" 버튼을 누르면 화면이 원래 하던 초기화(저장값 지우기 등)를 마친 뒤 같은 화면을 새로 연다
+ *   - 주소의 검색 조건(?…)은 빼고 연다 → 저장값·주소 조건 없이 화면 기본값으로 시작
+ *   - 보기를 정하는 주소 값(summary·kind·view·tab)과 #탭은 남긴다 → 보기는 그대로(필터 초기화는 보기를 바꾸지 않음)
+ *   - 예외가 필요한 버튼은 data-tw-no-reload
+ */
+(function (global) {
+    'use strict';
+
+    if (global.__twResetReload) return;
+    global.__twResetReload = true;
+
+    var KEEP = ['summary', 'kind', 'view', 'tab'];
+
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('button[title="필터 초기화"], a[title="필터 초기화"]');
+        if (!btn || btn.disabled || btn.hasAttribute('data-tw-no-reload')) return;
+        // 화면 자체 초기화 처리(버튼에 직접 단 click)가 먼저 돈 뒤에 이동
+        setTimeout(function () {
+            var q = new URLSearchParams(location.search), keep = new URLSearchParams();
+            KEEP.forEach(function (k) { if (q.has(k)) keep.set(k, q.get(k)); });
+            var qs = keep.toString();
+            var url = location.pathname + (qs ? '?' + qs : '') + location.hash;
+            // 주소가 그대로면(#탭만 있는 경우 포함) replace 는 같은 문서 안 이동이라 새로 읽지 않음 → reload
+            if (location.origin + url === location.href) location.reload();
+            else location.replace(url);
+        }, 0);
+    });
+})(window);
