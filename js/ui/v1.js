@@ -1089,6 +1089,8 @@
  *   el       필터 칸들을 감싼 요소(또는 선택자). 안의 input·select·textarea 중 id 나 name 이 있는 것만 저장
  *   opts.key       저장 키(기본 'tw-filter:' + 화면 경로). 한 화면에 필터 묶음이 둘 이상이면 따로 준다
  *   opts.exclude   저장하지 않을 칸 선택자(예: '.no-store'). password·file·submit·button 은 늘 제외
+ *   opts.keepDates 날짜 칸(type=date·month·week·datetime-local)도 저장할지(기본 false)
+ *                  ★ 기본은 날짜를 저장하지 않는다 — '최근 30일'·'이번 달' 같은 기간이 저장된 날에 묶여 새 데이터가 안 보이는 문제(2026-12-09 사용자 결정)
  *   opts.skipIfQuery  주소에 ?검색 조건이 있으면 복원하지 않음(기본 true — 링크로 들어온 조건 우선)
  *   opts.fire      복원한 칸에 change 이벤트를 보낼지(기본 false). 검색 드롭다운 등 부품 동기화가 필요하면 true
  *   opts.onRestore(values)  복원한 뒤 한 번 호출(저장값이 있을 때만). 화면이 직접 다시 조회·부품 갱신
@@ -1104,6 +1106,7 @@
     if (global.TwFilterStore) return;
 
     var SKIP_TYPES = { password: 1, file: 1, submit: 1, button: 1, reset: 1, image: 1 };
+    var DATE_TYPES = { date: 1, month: 1, week: 1, 'datetime-local': 1 };
 
     function fieldKey(f) { return f.id ? '#' + f.id : (f.name ? '@' + f.name : ''); }
 
@@ -1117,6 +1120,7 @@
         function fields() {
             return Array.prototype.filter.call(root.querySelectorAll('input, select, textarea'), function (f) {
                 if (SKIP_TYPES[f.type] || !fieldKey(f)) return false;
+                if (!opts.keepDates && DATE_TYPES[f.type]) return false;
                 if (opts.exclude && f.matches(opts.exclude)) return false;
                 return true;
             });
