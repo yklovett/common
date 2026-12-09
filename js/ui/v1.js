@@ -1198,6 +1198,7 @@
  *   - 주소의 검색 조건(?…)은 빼고 연다 → 저장값·주소 조건 없이 화면 기본값으로 시작
  *   - 보기를 정하는 주소 값(summary·kind·view·tab)과 #탭은 남긴다 → 보기는 그대로(필터 초기화는 보기를 바꾸지 않음)
  *   - 예외가 필요한 버튼은 data-tw-no-reload
+ *   - data-tw-reload-keep-url: 화면이 초기화하면서 주소를 직접 정리하는 경우(조회 기준·열린 상세를 주소에 두는 화면) 지금 주소 그대로 새로 엶
  */
 (function (global) {
     'use strict';
@@ -1212,6 +1213,7 @@
         if (!btn || btn.disabled || btn.hasAttribute('data-tw-no-reload')) return;
         // 화면 자체 초기화 처리(버튼에 직접 단 click)가 먼저 돈 뒤에 이동
         setTimeout(function () {
+            if (btn.hasAttribute('data-tw-reload-keep-url')) { location.reload(); return; }
             var q = new URLSearchParams(location.search), keep = new URLSearchParams();
             KEEP.forEach(function (k) { if (q.has(k)) keep.set(k, q.get(k)); });
             var qs = keep.toString();
