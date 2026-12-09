@@ -272,19 +272,23 @@ table[data-tw-columns="on"] > thead { user-select: none; }
  *     <button 엑셀>                                 ← 없으면(조건부) 아래 줄만 남아도 아래선에 붙음
  *     <div class="tw-btn-row"><button 조회><button 필터></div>
  *   </div>
- *   엑셀이 따로 한 칸을 차지하던 자리를 없애 노트북 폭에서 필터 줄을 한 줄로 만들기 위함 */
+ *   엑셀이 따로 한 칸을 차지하던 자리를 없애 노트북 폭에서 필터 줄을 한 줄로 만들기 위함
+ * 간격(2026-12-09 A안, 전 서비스 통일): 한 줄 안 버튼 사이 8px · 두 줄 사이 8px. 묶음 높이는 늘 68px(30+8+30) —
+ *   위 줄이 없을 때(엑셀 조건부)도 같은 높이를 잡아 필터 카드 높이가 화면마다 같다(theme v1 필터 카드 = 96px).
+ *   서비스 버튼 줄도 gap-2(8px)를 쓰고 me-*·gap-1·gap-3 으로 따로 벌리지 않는다 */
 .tw-btn-stack {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 4px;
+    gap: 8px;
+    min-height: 68px;
     align-self: stretch;
     white-space: nowrap;
 }
 .tw-btn-stack > .tw-btn-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     margin-top: auto;
 }
 
