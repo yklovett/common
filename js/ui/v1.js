@@ -837,7 +837,107 @@
         });
     }
 
-    global.TwDropdown = { setup: setupSearchableDropdown };
+    /* <select> 를 검색 드롭다운으로 (2026-12-09 — research·edr 의 Select2 대체)
+     *   TwDropdown.fromSelect(select, {minWidth, allowFree, item: function(option){ return {badge, badgeClass} } })
+     *   - select 는 숨겨서 값 보관용으로 그대로 둔다 → 기존 코드의 select.value 읽기·'change' 리스너·폼 전송·TwFilterStore 가 그대로 동작
+     *   - 옆에 입력칸(.form-control, -sm 크기 따라감)을 만들어 글자로 거르고 고르면 select.value 를 바꾸고 'change' 를 보냄
+     *   - 코드가 select.value 를 바꾸거나 선택지를 다시 채워도 입력칸 표시가 따라감(값 setter·MutationObserver)
+     *   - value '' 선택지('전체 …')는 목록 맨 위 항목 + 입력칸 placeholder
+     *   - allowFree: 목록에 없는 글자도 값으로(선택지를 만들어 넣음, edr 직접 입력 칸)
+     *   - 짧은 목록(상태 등)은 굳이 바꾸지 말고 기본 드롭다운 그대로 둘 것
+     */
+    var SELECT_VALUE = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+
+    function fromSelect(sel, opts) {
+        if (!sel || sel.__twCombo) return sel && sel.__twCombo;
+        opts = opts || {};
+        var small = sel.classList.contains('form-select-sm');
+        var input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'form-control' + (small ? ' form-control-sm' : '') + ' tw-combo-input';
+        input.autocomplete = 'off';
+        input.setAttribute('role', 'combobox');
+        if (sel.id) {
+            input.id = sel.id + '__tw';
+            var lbl = document.querySelector('label[for="' + sel.id + '"]');
+            if (lbl) lbl.htmlFor = input.id;
+        }
+        if (sel.title) input.title = sel.title;
+        var dd = document.createElement('div');
+        dd.className = 'searchable-dropdown';
+        sel.hidden = true;
+        sel.classList.add('tw-combo-select');
+        sel.parentNode.insertBefore(input, sel.nextSibling);
+        input.parentNode.insertBefore(dd, input.nextSibling);
+
+        function emptyOpt() {
+            return Array.prototype.find.call(sel.options, function (o) { return o.value === ''; });
+        }
+        function optText(o) { return (o.textContent || '').trim(); }
+        function render() {
+            var eo = emptyOpt();
+            input.placeholder = eo ? optText(eo) : '';
+            var o = sel.selectedOptions && sel.selectedOptions[0];
+            input.value = (o && o.value !== '') ? optText(o) : '';
+            input.disabled = sel.disabled;
+        }
+        function items() {
+            return Array.prototype.map.call(sel.options, function (o) {
+                var it = { value: o.value, label: optText(o) };
+                if (opts.item) {
+                    var extra = opts.item(o) || {};
+                    for (var k in extra) it[k] = extra[k];
+                }
+                return it;
+            });
+        }
+        function setValue(v, fire) {
+            if (SELECT_VALUE.get.call(sel) === v) { render(); return; }
+            SELECT_VALUE.set.call(sel, v);
+            render();
+            if (fire) sel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        // 코드가 select.value 를 바꿔도 입력칸이 따라가게(TwFilterStore 복원·초기화 버튼 등)
+        Object.defineProperty(sel, 'value', {
+            configurable: true,
+            get: function () { return SELECT_VALUE.get.call(sel); },
+            set: function (v) { SELECT_VALUE.set.call(sel, v); render(); }
+        });
+
+        setupSearchableDropdown(input, dd, items, {
+            keepFilterOnExact: false,
+            minWidth: opts.minWidth,
+            onSelect: function (value) { setValue(value, true); }
+        });
+
+        // 고르지 않고 벗어나면: 비웠으면 '전체', 목록에 없는 글자면 원래 값으로(allowFree 면 그 글자를 값으로)
+        input.addEventListener('blur', function () {
+            setTimeout(function () {
+                var txt = input.value.trim();
+                if (!txt) { if (emptyOpt()) setValue('', true); else render(); return; }
+                var hit = Array.prototype.find.call(sel.options, function (o) { return optText(o) === txt || o.value === txt; });
+                if (hit) { setValue(hit.value, true); return; }
+                if (opts.allowFree) {
+                    var o = document.createElement('option');
+                    o.value = txt; o.textContent = txt;
+                    sel.appendChild(o);
+                    setValue(txt, true);
+                    return;
+                }
+                render();
+            }, 160);
+        });
+        sel.addEventListener('change', render);
+        new MutationObserver(render).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+        render();
+
+        var api = { input: input, dropdown: dd, refresh: render };
+        sel.__twCombo = api;
+        return api;
+    }
+
+    global.TwDropdown = { setup: setupSearchableDropdown, fromSelect: fromSelect };
     if (!global.setupSearchableDropdown) global.setupSearchableDropdown = setupSearchableDropdown;
 })(window);
 
