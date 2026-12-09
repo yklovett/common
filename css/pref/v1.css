@@ -125,6 +125,30 @@ nav.navbar .dropdown-menu.tw-pref-menu:not(#tw-nav) .dropdown-item {
     }
 }
 
+/* ── 글꼴: Windows 의 '기본' = 맑은 고딕 (2026-12-09) ─────────────────
+ *   Pretendard(웹 글꼴)는 Windows ClearType 힌팅이 거의 안 먹어 저해상도 모니터에서 12~13px 글자가 흐리게 보임.
+ *   맑은 고딕은 Windows 화면용으로 힌팅된 시스템 글꼴이라 또렷함. data-tw-os 는 pref v1.js 가 Windows 에서만 붙임.
+ *   사용자가 Fustat·Bitstream 을 고르면(data-tw-font 있음) 적용하지 않음 */
+html[data-tw-os="win"]:not([data-tw-font]) {
+    --tw-font: "Malgun Gothic", "맑은 고딕", "Segoe UI", sans-serif;
+    --bs-body-font-family: var(--tw-font);
+}
+
+html[data-tw-os="win"]:not([data-tw-font]) body,
+html[data-tw-os="win"]:not([data-tw-font]) .app-main,
+html[data-tw-os="win"]:not([data-tw-font]) .modal,
+html[data-tw-os="win"]:not([data-tw-font]) .twt-toast,
+html[data-tw-os="win"]:not([data-tw-font]) .twc-box {
+    font-family: var(--tw-font);
+}
+
+html[data-tw-os="win"]:not([data-tw-font]) nav.navbar.bg-primary,
+html[data-tw-os="win"]:not([data-tw-font]) nav.navbar.bg-primary :where(a, span, button, li, div, strong, b, small, p, label, h1, h2, h3, h4, h5, h6),
+html[data-tw-os="win"]:not([data-tw-font]) nav.navbar .tw-user-chip,
+html[data-tw-os="win"]:not([data-tw-font]) nav.navbar .tw-user-menu {
+    font-family: var(--tw-font) !important;
+}
+
 /* ── 글꼴: Fustat ─────────────────────────────────────── */
 html[data-tw-font="fustat"] {
     --tw-font: Fustat, "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;

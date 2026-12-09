@@ -5,6 +5,7 @@
  *
  * ★ head 에서 바로 실행해 첫 그리기 전에 html 속성을 붙인다(다크 깜박임 방지)
  *     data-tw-font        = default | fustat | vera
+ *     data-tw-os          = win                      (Windows 일 때만 — '기본' 글꼴을 맑은 고딕으로)
  *     data-tw-theme-mode  = auto | light | dark      (사용자가 고른 값)
  *     data-tw-theme       = light | dark             (지금 적용 중인 값 — auto 는 일출·일몰로 결정)
  *     data-bs-theme       = data-tw-theme 와 같게      (Bootstrap 부품도 같이 바뀜)
@@ -31,6 +32,13 @@
     var LAT = 37.5665, LNG = 126.9780;     // 서울
     var root = document.documentElement;
     var timer = null;
+
+    // Windows 표시 — '기본' 글꼴일 때 pref v1.css 가 맑은 고딕으로 바꾼다(웹 글꼴은 Windows 의 ClearType 이 거의 안 먹어
+    // 12~13px 글자가 흐리게 보임, 2026-12-09). 맥·리눅스는 그대로 Pretendard
+    try {
+        var plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || '';
+        if (/win/i.test(plat)) root.setAttribute('data-tw-os', 'win');
+    } catch (e) { /* 무시 */ }
     var current = null;
 
     // ── 저장소 ─────────────────────────────────────────
