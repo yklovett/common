@@ -81,10 +81,87 @@ html[data-tw-theme="dark"] .tw-empty-icon:hover {
  * - .btn-group 에 .tw-view-toggle 을 붙이면 글자 길이와 상관없이 모든 버튼이 가장 긴 버튼 너비로 같아진다
  * - 서비스 CSS 에서 버튼 width·min-width 를 따로 정하지 않는다
  */
+/* 모양(2026-12-09 A안, 전 서비스 통일): 회색 트랙 + 선택된 것만 흰 칩·파랑 글자, 전체 높이 30px(btn-sm 과 같음)
+ * - 마크업: <div class="btn-group tw-view-toggle" role="group">
+ *             <input type="radio" class="btn-check" name="x" id="x1" checked><label class="btn" for="x1">가</label> …
+ *   또는 <button class="btn"> 들에 JS 로 .active 를 붙임. btn-outline-* · btn-sm 색 클래스는 붙여도 무시됨
+ * - 건수 배지는 <span class="tw-view-toggle-cnt">12</span>
+ */
 .btn-group.tw-view-toggle {
     display: inline-grid;
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
+    gap: 2px;
+    padding: 3px;
+    height: 30px;
+    background: var(--tw-toggle-track, #f2f4f7);
+    border: 1px solid var(--tw-border, #e4e7ec);
+    border-radius: 8px;
+    vertical-align: middle;
+}
+:is(.app-main, body) .btn-group.tw-view-toggle > .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 22px;
+    min-height: 22px;
+    margin: 0;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--tw-muted, #667085);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    box-shadow: none;
+}
+:is(.app-main, body) .btn-group.tw-view-toggle > .btn:hover {
+    background: transparent;
+    color: var(--tw-text, #212529);
+}
+:is(.app-main, body) .btn-group.tw-view-toggle > .btn-check:checked + .btn,
+:is(.app-main, body) .btn-group.tw-view-toggle > .btn.active {
+    background: var(--tw-toggle-chip, #fff);
+    color: var(--tw-toggle-on, #2f6fed);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .12);
+}
+:is(.app-main, body) .btn-group.tw-view-toggle > .btn-check:focus-visible + .btn,
+:is(.app-main, body) .btn-group.tw-view-toggle > .btn:focus-visible {
+    outline: 2px solid rgba(47, 111, 237, .4);
+    outline-offset: 0;
+}
+:is(.app-main, body) .btn-group.tw-view-toggle > .btn-check:disabled + .btn,
+:is(.app-main, body) .btn-group.tw-view-toggle > .btn:disabled {
+    opacity: .5;
+    cursor: default;
+}
+.tw-view-toggle-cnt {
+    display: inline-block;
+    min-width: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--tw-border, #e4e7ec);
+    color: var(--tw-text, #344054);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 17px;
+    text-align: center;
+}
+html[data-tw-theme="dark"] {
+    --tw-toggle-track: #22282c;
+    --tw-toggle-chip: #343c42;
+    --tw-toggle-on: #a9bdf0;
+}
+html[data-tw-theme="dark"] .btn-group.tw-view-toggle > .btn-check:checked + .btn,
+html[data-tw-theme="dark"] .btn-group.tw-view-toggle > .btn.active {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+}
+html[data-tw-theme="dark"] .tw-view-toggle-cnt {
+    background: rgba(232, 241, 246, .12);
 }
 
 /* ── 표 불러오는 중: 자리 잡힌 회색 줄(skeleton, 2026-12-06 5-B) ── */
