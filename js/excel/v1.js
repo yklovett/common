@@ -8,6 +8,7 @@
  *   TwExcel.download('목록_20261126.xlsx', '목록', ['이름', '수량', '비고'], [['가', 1200, '메모'], ...]);
  *   // 시트 여러 개: TwExcel.downloadSheets('usage.xlsx', [{name:'개인별', headers:[...], rows:[[...]]}, ...]);
  *   // 확장자 .xlsx 가 없으면 붙인다. rows 는 배열의 배열(값 타입: 숫자는 number 로 넘길 것).
+ *   // 하이퍼링크 칸: 값 자리에 { text: '보일 글자', link: 'https://...' } (link 가 비면 글자만, 파란 밑줄)
  *
  * 스타일: 헤더 맑은 고딕 10 굵게 #1D4ED8 / 배경 #EEF4FF / 아래 medium #2F6FED, 전체 thin #D0D5DD,
  *   숫자 오른쪽 #,##0, 글자 가운데, 비고·메모·설명 열 왼쪽+줄바꿈, 상태 글자색, 자동필터.
@@ -33,6 +34,7 @@
     return max;
   }
   function isNum(v) { return typeof v === 'number' && isFinite(v); }
+  function isLink(v) { return v != null && typeof v === 'object' && !(v instanceof Date) && 'text' in v; }
   function numFmt(v) { return Number.isInteger(v) ? '#,##0' : '#,##0.####'; }
   function shown(v) {
     if (v instanceof Date) return v.getHours() || v.getMinutes() ? 'yyyy-mm-dd hh:mm' : 'yyyy-mm-dd';
@@ -42,6 +44,10 @@
 
   function buildSheet(headers, rows) {
     var X = global.XLSX;
+    var links = rows;   // 링크 칸 원본({text, link}) — 아래에서 rows 는 보일 글자로 바꾼다
+    rows = rows.map(function (row) {
+      return row.map(function (v) { return isLink(v) ? (v.text == null ? '' : String(v.text)) : v; });
+    });
     var ws = X.utils.aoa_to_sheet([headers].concat(rows), { cellDates: true });
     var memo = {}, status = {}, widths = [];
     headers.forEach(function (h, i) {
@@ -99,6 +105,11 @@
           if (status[c] && STATUS_COLOR[v]) s.font = { name: FONT, sz: 10, bold: true, color: { rgb: STATUS_COLOR[v] } };
         }
         if (wrapCol[c]) s.alignment.wrapText = true;
+        var raw = links[r - 1][c];
+        if (isLink(raw) && raw.link) {
+          cell.l = { Target: String(raw.link) };
+          s.font = { name: FONT, sz: 10, color: { rgb: '0563C1' }, underline: true };
+        }
         cell.s = s;
       }
     }
