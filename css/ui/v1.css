@@ -465,3 +465,39 @@ html[data-tw-theme="dark"] .btn.tw-btn-help:hover, html[data-tw-theme="dark"] .b
 html[data-tw-theme="dark"] .app-main .btn.tw-btn-help:hover, html[data-tw-theme="dark"] .app-main .btn.tw-btn-help:active {
     background: rgba(196, 181, 253, .14); border-color: #c4b5fd; color: #c4b5fd;
 }
+
+/* ── 수집 중 표시 TwCollecting (2026-12-11 사용자 결정 4차 4안) ──────────────────────
+ * 화면 위 가운데 떠 있는 반투명 유리 알약(주황 테두리) + 안에 공통 새로고침 꽃잎 스피너(기본 색)
+ * + 대상 표 카드 윗변(표 머리 위)에 파란 빛이 흐르는 2px 선. 알약은 X 로 닫히고 선은 수집이 끝날 때까지 남는다.
+ * 표·필터를 밀어내지 않는다(예전 노란 띠 .collecting-alert 대체) */
+.tw-collect-pill {
+    position: fixed; top: 68px; left: 50%; z-index: 1040;          /* nav 아래, Bootstrap 모달(1055)·토스트 아래 */
+    transform: translateX(-50%);
+    display: flex; align-items: center; gap: 9px; max-width: calc(100vw - 24px);
+    padding: 6px 10px 6px 12px; border-radius: 999px; white-space: nowrap;
+    font-size: 12.5px; color: var(--tw-text, #101828);
+    background: rgba(255, 255, 255, .75); border: 1px solid #f79009;
+    -webkit-backdrop-filter: blur(10px) saturate(160%); backdrop-filter: blur(10px) saturate(160%);
+    box-shadow: 0 6px 20px rgba(16, 24, 40, .12);
+    animation: tw-collect-pop .35s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72); border-color: #fdb022; color: var(--tw-text, #e6e9ef); }
+.tw-collect-pill .tw-refresh-anim { display: inline-block; flex: none; color: var(--tw-text-2, #475467); transform: scale(.8); margin: -2px -1px; }
+.tw-collect-pill .tw-collect-msg { font-weight: 600; }
+.tw-collect-pill .tw-collect-note { color: var(--tw-muted, #98a2b3); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
+.tw-collect-pill .tw-collect-x { border: 0; background: none; color: var(--tw-muted, #98a2b3); padding: 0 0 0 2px; font-size: 13px; line-height: 1; cursor: pointer; }
+.tw-collect-pill .tw-collect-x:hover { color: var(--tw-text, #101828); }
+@keyframes tw-collect-pop { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+/* 표 카드 윗변 흐르는 선 — TwCollecting 이 대상 요소에 .tw-collect-busy 를 붙인다 */
+.tw-collect-busy { position: relative; }
+.tw-collect-busy::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; z-index: 3; pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(90deg, transparent, var(--tw-primary, #2f6fed), transparent) no-repeat;
+    background-size: 35% 100%; animation: tw-collect-run 1.5s ease-in-out infinite;
+}
+@keyframes tw-collect-run { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .tw-collect-pill { animation: none; }
+    .tw-collect-busy::before { animation: none; background-position: 50% 0; }
+}

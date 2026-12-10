@@ -1220,3 +1220,82 @@
         }, 0);
     });
 })(window);
+
+/* 수집 중 표시 TwCollecting (2026-12-11 사용자 결정) — 화면 위 가운데 유리 알약 + 표 카드 윗변 흐르는 선
+ *   TwCollecting.show({ startedAt: 'YYYY-mm-dd HH:MM:SS'(KST), skew: 서버시각-브라우저시각(ms), target: 요소|선택자,
+ *                       period: '2시간', usual: '5~6분' })
+ *     - 알약: "데이터 수집 작업이 진행 중입니다. N 주기 수행 · 경과 N초 · 보통 N" + X(알약만 닫힘, 선은 유지)
+ *     - 선: target(표 카드·표 묶음)에 .tw-collect-busy — 수집이 끝날 때까지
+ *     - 이미 보이는 중이면 아무것도 안 함. 이번 수집에서 X 로 닫았으면 알약은 다시 띄우지 않음
+ *   TwCollecting.hide()   — 수집이 끝났을 때. 알약·선을 걷고 '닫음' 기억을 지운다
+ *   TwCollecting.active() — 지금 수집 중 표시 상태인지(알약을 닫았어도 true)
+ * 수집 여부 확인(폴링)·끝난 뒤 다시 불러오기는 각 서비스가 맡는다 */
+(function (global) {
+    'use strict';
+    if (global.TwCollecting) return;
+    var state = null;   // { pill, target, tick, startMs, skew, dismissed }
+
+    function kstToMs(s) { return new Date(String(s).replace(' ', 'T') + '+09:00').getTime(); }
+    function fmt(sec) {
+        sec = Math.max(0, Math.floor(sec));
+        if (sec < 60) return sec + '초';
+        if (sec < 3600) return Math.floor(sec / 60) + '분 ' + (sec % 60) + '초';
+        return Math.floor(sec / 3600) + '시간 ' + Math.floor(sec % 3600 / 60) + '분';
+    }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+    function pillHtml(o) {
+        var parts = [];
+        if (o.period) parts.push(esc(o.period) + ' 주기 수행');
+        parts.push('경과 <span class="tw-collect-elapsed">0초</span>');
+        if (o.usual) parts.push('보통 ' + esc(o.usual));
+        return '<span class="tw-refresh-anim" aria-hidden="true">' + new Array(13).join('<i></i>') + '</span>'
+            + '<span class="tw-collect-msg">데이터 수집 작업이 진행 중입니다.</span>'
+            + '<span class="tw-collect-note">' + parts.join(' · ') + '</span>'
+            + '<button type="button" class="tw-collect-x" title="닫기" aria-label="닫기"><i class="bi bi-x-lg"></i></button>';
+    }
+
+    function tick() {
+        if (!state || !state.pill) return;
+        var el = state.pill.querySelector('.tw-collect-elapsed');
+        if (el && state.startMs) el.textContent = fmt((Date.now() + (state.skew || 0) - state.startMs) / 1000);
+    }
+
+    function show(o) {
+        o = o || {};
+        var target = typeof o.target === 'string' ? document.querySelector(o.target) : o.target;
+        if (!state) state = { dismissed: false };
+        if (o.startedAt) state.startMs = kstToMs(o.startedAt);
+        if (typeof o.skew === 'number') state.skew = o.skew;
+        if (target && state.target !== target) {
+            if (state.target) state.target.classList.remove('tw-collect-busy');
+            state.target = target;
+            target.classList.add('tw-collect-busy');
+        }
+        if (state.pill || state.dismissed) return;
+        var pill = document.createElement('div');
+        pill.className = 'tw-collect-pill';
+        pill.setAttribute('role', 'status');
+        pill.innerHTML = pillHtml(o);
+        pill.querySelector('.tw-collect-x').addEventListener('click', function () {
+            state.dismissed = true;
+            clearInterval(state.tick);
+            pill.remove();
+            state.pill = null;
+        });
+        document.body.appendChild(pill);
+        state.pill = pill;
+        tick();
+        state.tick = setInterval(tick, 1000);
+    }
+
+    function hide() {
+        if (!state) return;
+        clearInterval(state.tick);
+        if (state.pill) state.pill.remove();
+        if (state.target) state.target.classList.remove('tw-collect-busy');
+        state = null;
+    }
+
+    global.TwCollecting = { show: show, hide: hide, active: function () { return !!state; } };
+})(window);
