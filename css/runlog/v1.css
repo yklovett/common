@@ -50,7 +50,6 @@
 /* 머리 상태 배지 위치 */
 .modal-header [data-rl-state] { margin-left: 12px; }
 
-/* { clamp: true } — 메시지는 한 줄, 넘치면 … (줄을 누르면 펼침) */
-.rl-clamp .rl-ln { cursor: pointer; }
-.rl-clamp .rl-msg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.rl-clamp .rl-ln.rl-open .rl-msg { white-space: pre-wrap; overflow: visible; }
+/* { clamp: true } — 요약 보기에서 메시지는 한 줄, 넘치면 … (상세 보기는 전체) */
+.rl-msg { min-width: 0; }
+.rl-clamp .rl-msg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

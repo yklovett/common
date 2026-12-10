@@ -15,7 +15,7 @@
  *   [data-rl-box]                        로그 상자
  *
  * const rl = TwRunLog.create(modalEl);                    // IP 없는 로그는 TwRunLog.create(el, { ip: false })
- *                                                          // 메시지를 한 줄로 자르기(… 표시, 줄 누르면 펼침): { clamp: true }
+ *                                                          // 요약 보기에서 메시지를 한 줄로 자르기(…), 상세는 전체: { clamp: true }
  * rl.reset({ total }); rl.push('[12:00:01] [10.0.0.1] ✅ 성공 - ok');   // 서버가 보내는 문자열 그대로
  * rl.add({ time, ip, kind: 'ok'|'fail'|'run'|'warn'|'err'|'sys', msg }); // 이미 나뉜 값
  * rl.progress({ done, total, ok, fail }); rl.finish('done'|'fail'|'cancel', '문구');
@@ -86,15 +86,9 @@
         const st = { lines: [], mode: opts.mode || 'summary', follow: true, started: 0, timer: null, done: 0, total: 0 };
         const noIp = opts.ip === false;   // IP 없는 로그(그룹 업데이트 등) → 시간·상태·메시지 3열
         if (box && noIp) box.classList.add('rl-noip');
-        if (box && opts.clamp) {
-            box.classList.add('rl-clamp');
-            // 잘린 줄을 누르면 전체를 펼치고, 다시 누르면 접는다(글자 선택 중에는 무시)
-            box.addEventListener('click', e => {
-                const ln = e.target.closest('.rl-ln');
-                if (!ln || String(window.getSelection())) return;
-                ln.classList.toggle('rl-open');
-            });
-        }
+        // 요약 = 한 줄(…), 상세 = 전체
+        const applyClamp = () => { if (box) box.classList.toggle('rl-clamp', !!opts.clamp && st.mode === 'summary'); };
+        applyClamp();
         const html = l => lineHtml(l, noIp);
 
         const scroll = () => { if (st.follow && box) box.scrollTop = box.scrollHeight; };
@@ -108,6 +102,7 @@
         root.querySelectorAll('[data-rl-mode]').forEach(b => b.addEventListener('click', () => {
             st.mode = b.dataset.rlMode;
             root.querySelectorAll('[data-rl-mode]').forEach(x => x.classList.toggle('active', x === b));
+            applyClamp();
             redraw();
         }));
         if (follow) follow.addEventListener('change', () => { st.follow = follow.checked; scroll(); });
