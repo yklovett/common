@@ -1195,8 +1195,9 @@
 
 /* 필터 초기화 버튼 → 화면 새로고침 (2026-12-09 사용자 결정, 전 서비스 공통)
  *   title="필터 초기화" 버튼을 누르면 화면이 원래 하던 초기화(저장값 지우기 등)를 마친 뒤 같은 화면을 새로 연다
- *   - 주소의 검색 조건(?…)은 빼고 연다 → 저장값·주소 조건 없이 화면 기본값으로 시작
- *   - 보기를 정하는 주소 값(summary·kind·view·tab)과 #탭은 남긴다 → 보기는 그대로(필터 초기화는 보기를 바꾸지 않음)
+ *   - 2026-12-10 사용자 정정: 초기화 = 맨 처음 상태. 주소의 조건·보기 값(?…)과 #탭을 모두 빼고 연다
+ *     (새로고침 때 조회 기준·보기·필터가 그대로인 것은 저장값 덕분이고, 초기화는 그 저장값까지 지운다 —
+ *      화면 초기화 처리가 그 화면의 조회 기준·보기·필터 저장값을 모두 지워야 한다. 열 숨김·행 수는 표시 설정이라 대상 아님)
  *   - 예외가 필요한 버튼은 data-tw-no-reload
  *   - data-tw-reload-keep-url: 화면이 초기화하면서 주소를 직접 정리하는 경우(조회 기준·열린 상세를 주소에 두는 화면) 지금 주소 그대로 새로 엶
  */
@@ -1206,19 +1207,14 @@
     if (global.__twResetReload) return;
     global.__twResetReload = true;
 
-    var KEEP = ['summary', 'kind', 'view', 'tab'];
-
     document.addEventListener('click', function (e) {
         var btn = e.target.closest && e.target.closest('button[title="필터 초기화"], a[title="필터 초기화"]');
         if (!btn || btn.disabled || btn.hasAttribute('data-tw-no-reload')) return;
         // 화면 자체 초기화 처리(버튼에 직접 단 click)가 먼저 돈 뒤에 이동
         setTimeout(function () {
             if (btn.hasAttribute('data-tw-reload-keep-url')) { location.reload(); return; }
-            var q = new URLSearchParams(location.search), keep = new URLSearchParams();
-            KEEP.forEach(function (k) { if (q.has(k)) keep.set(k, q.get(k)); });
-            var qs = keep.toString();
-            var url = location.pathname + (qs ? '?' + qs : '') + location.hash;
-            // 주소가 그대로면(#탭만 있는 경우 포함) replace 는 같은 문서 안 이동이라 새로 읽지 않음 → reload
+            var url = location.pathname;
+            // 주소가 그대로면 replace 는 새로 읽지 않을 수 있음 → reload
             if (location.origin + url === location.href) location.reload();
             else location.replace(url);
         }, 0);
