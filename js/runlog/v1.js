@@ -60,7 +60,8 @@
                 msg = (r[1] === '예외 발생' ? '예외 발생: ' : '') + msg.slice(r[0].length);
             }
         }
-        if (kind === 'sys' && /(실패|오류|ERROR|Error|예외)/.test(msg)) kind = 'err';
+        // 끝 집계("성공: 4대, 실패: 2대")는 안내 줄 그대로
+        if (kind === 'sys' && /(실패|오류|ERROR|Error|예외)/.test(msg) && !/^성공\s*:\s*\d+/.test(msg)) kind = 'err';
         return { time: time || now(), ip, kind, msg, indent };
     }
 
