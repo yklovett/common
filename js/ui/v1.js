@@ -409,7 +409,7 @@
  *   따로 부를 것 없음. 화면의 Bootstrap 표(class="table", thead 있음) 중 열이 5개 이상인 표에 자동으로 붙는다
  *   - 대상 아님: 모달·드롭다운·오프캔버스 안 표, 다른 표 칸 안의 표, 편집기 본문 표, data-tw-columns="off" 를 붙인 표
  *   - 머리글을 우클릭하면 열 목록(체크) 메뉴. 모든 열을 숨길 수 있되, 머리글이 사라져 다시 못 여는 일을 막으려고 마지막 한 열은 남긴다
- *   - 숨긴 열은 화면(URL 경로)·표(id, 없으면 화면 안 순번)별로 localStorage 에 머리글 글자로 저장 → 새로고침해도 유지
+ *   - 숨긴 열은 화면(URL 경로)·표(id, 없으면 화면 안 순번)별로 머리글 글자로 저장(TwStore — localStorage + admin 서버 사본) → 새로고침·캐시 삭제해도 유지
  *   - 표가 표 묶음보다 넓어 가로 스크롤이 생기면 데이터가 처음 그려질 때·창을 줄일 때 열 폭을 표 묶음에 맞춘다(2026-12-08)
  *     '…' 로 잘린 칸은 마우스를 올리면 전체 글자가 말풍선(title)으로 보인다
  *     단, 맞추면 긴 열이 110px 보다 좁아질 때(날짜·IP 까지 잘려 레이아웃이 망가짐)는 맞추지 않고 가로 스크롤을 둔다(data-tw-wide=그때 상한 px)
@@ -423,6 +423,9 @@
 (function (global) {
     'use strict';
     if (global.TwColumns) return;
+
+    // 저장소: TwStore(pref v1.js, 서버 사본) — 없으면 localStorage
+    var store = global.TwStore || { get: function (k) { return localStorage.getItem(k); }, set: function (k, v) { localStorage.setItem(k, v); }, remove: function (k) { localStorage.removeItem(k); } };
 
     var MIN_COLS = 5;
     var HIDE = 'tw-col-hidden';
@@ -490,12 +493,12 @@
     }
 
     function load(key) {
-        try { var v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+        try { var v = JSON.parse(store.get(key) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
     }
     function save(st) {
         try {
             var names = st.labels.filter(function (l, i) { return st.hidden.has(i); });
-            if (names.length) localStorage.setItem(st.key, JSON.stringify(names)); else localStorage.removeItem(st.key);
+            if (names.length) store.set(st.key, JSON.stringify(names)); else if (store.get(st.key) !== null) store.remove(st.key);
         } catch (e) { }
     }
 
@@ -1098,7 +1101,7 @@
  *   ★ 같은 필터를 여러 경로에서 쓰면 opts.key 를 같은 값으로 고정할 것(경로마다 따로 저장돼 서로 어긋남)
  *
  *   반환: { save(), clear(), restore(), values() }
- *   ★ 값이 바뀔 때(input·change) 자동 저장. 저장값은 이 브라우저에만 남는다(localStorage)
+ *   ★ 값이 바뀔 때(input·change) 자동 저장. 저장값은 TwStore(localStorage + admin 서버 사본) — 캐시를 지워도 로그인하면 되살아남
  *   ★ bind 하는 순간 복원한다 → select 선택지를 JS 로 채우는 화면은 채운 뒤에 bind(없어진 선택지 값은 버림)
  *   ★ 화면 기본값(오늘 날짜 등)을 JS 로 넣는 화면은 기본값을 넣은 뒤에 bind 해야 저장값이 이김
  */
@@ -1106,6 +1109,9 @@
     'use strict';
 
     if (global.TwFilterStore) return;
+
+    // 저장소: TwStore(pref v1.js, 서버 사본) — 없으면 localStorage
+    var store = global.TwStore || { get: function (k) { return localStorage.getItem(k); }, set: function (k, v) { localStorage.setItem(k, v); }, remove: function (k) { localStorage.removeItem(k); } };
 
     var SKIP_TYPES = { password: 1, file: 1, submit: 1, button: 1, reset: 1, image: 1 };
     var DATE_TYPES = { date: 1, month: 1, week: 1, 'datetime-local': 1 };
@@ -1143,16 +1149,16 @@
         function save() {
             var v = values();
             if (!Object.keys(v).length) return;   // 저장할 칸이 없으면(전부 제외) 빈 값을 남기지 않음
-            try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* 저장 불가 시 무시 */ }
+            try { store.set(key, JSON.stringify(v)); } catch (e) { /* 저장 불가 시 무시 */ }
         }
 
         function clear() {
-            try { localStorage.removeItem(key); } catch (e) { /* 무시 */ }
+            try { store.remove(key); } catch (e) { /* 무시 */ }
         }
 
         function restore() {
             var saved;
-            try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { saved = null; }
+            try { saved = JSON.parse(store.get(key) || 'null'); } catch (e) { saved = null; }
             if (!saved || typeof saved !== 'object') return false;
             var changed = [];
             fields().forEach(function (f) {
@@ -1233,7 +1239,19 @@
 (function (global) {
     'use strict';
     if (global.TwCollecting) return;
-    var state = null;   // { pill, target, tick, startMs, skew, dismissed }
+    var state = null;   // { pill, target, tick, startMs, skew, dismissed, ro }
+    var GAP = 6;        // 알약 아랫변 ~ 표 카드 윗변 간격(px)
+
+    // 알약을 대상 표 카드 윗변 바로 위 가운데에 놓는다. 표가 안 보이면(숨김) 화면 위 가운데(fixed)로
+    function place() {
+        if (!state || !state.pill) return;
+        var p = state.pill, t = state.target;
+        var r = t && t.offsetParent !== null ? t.getBoundingClientRect() : null;
+        if (!r || !r.width) { p.classList.remove('is-anchored'); p.style.left = p.style.top = ''; return; }
+        p.classList.add('is-anchored');
+        p.style.left = (r.left + window.scrollX + r.width / 2) + 'px';
+        p.style.top = (r.top + window.scrollY - p.offsetHeight - GAP) + 'px';
+    }
 
     function kstToMs(s) { return new Date(String(s).replace(' ', 'T') + '+09:00').getTime(); }
     function fmt(sec) {
@@ -1271,6 +1289,7 @@
             if (state.target) state.target.classList.remove('tw-collect-busy');
             state.target = target;
             target.classList.add('tw-collect-busy');
+            place();
         }
         if (state.pill || state.dismissed) return;
         var pill = document.createElement('div');
@@ -1280,11 +1299,16 @@
         pill.querySelector('.tw-collect-x').addEventListener('click', function () {
             state.dismissed = true;
             clearInterval(state.tick);
+            window.removeEventListener('resize', place);
+            if (state.ro) { state.ro.disconnect(); state.ro = null; }
             pill.remove();
             state.pill = null;
         });
         document.body.appendChild(pill);
         state.pill = pill;
+        place();
+        window.addEventListener('resize', place);
+        if (window.ResizeObserver) { state.ro = new ResizeObserver(place); state.ro.observe(document.body); }
         tick();
         state.tick = setInterval(tick, 1000);
     }
@@ -1292,6 +1316,8 @@
     function hide() {
         if (!state) return;
         clearInterval(state.tick);
+        window.removeEventListener('resize', place);
+        if (state.ro) state.ro.disconnect();
         if (state.pill) state.pill.remove();
         if (state.target) state.target.classList.remove('tw-collect-busy');
         state = null;

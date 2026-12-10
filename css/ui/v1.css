@@ -471,7 +471,7 @@ html[data-tw-theme="dark"] .app-main .btn.tw-btn-help:hover, html[data-tw-theme=
  * + 대상 표 카드 윗변(표 머리 위)에 파란 빛이 흐르는 2px 선. 알약은 X 로 닫히고 선은 수집이 끝날 때까지 남는다.
  * 표·필터를 밀어내지 않는다(예전 노란 띠 .collecting-alert 대체) */
 .tw-collect-pill {
-    position: fixed; top: 68px; left: 50%; z-index: 1040;          /* nav 아래, Bootstrap 모달(1055)·토스트 아래 */
+    position: fixed; top: 68px; left: 50%; z-index: 1040;          /* 대상 표가 없을 때만 — nav 아래 가운데. 모달(1055)·토스트 아래 */
     transform: translateX(-50%);
     display: flex; align-items: center; gap: 9px; max-width: calc(100vw - 24px);
     padding: 6px 10px 6px 12px; border-radius: 999px; white-space: nowrap;
@@ -481,6 +481,8 @@ html[data-tw-theme="dark"] .app-main .btn.tw-btn-help:hover, html[data-tw-theme=
     box-shadow: 0 6px 20px rgba(16, 24, 40, .12);
     animation: tw-collect-pop .35s cubic-bezier(.2, .9, .3, 1.2) both;
 }
+/* 대상 표가 있으면 표 카드 윗변 바로 위 가운데에 붙인다(문서 좌표 — 스크롤하면 표와 함께 움직임). JS 가 left·top 계산 */
+.tw-collect-pill.is-anchored { position: absolute; }
 html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72); border-color: #fdb022; color: var(--tw-text, #e6e9ef); }
 .tw-collect-pill .tw-refresh-anim { display: inline-block; flex: none; color: var(--tw-text-2, #475467); transform: scale(.8); margin: -2px -1px; }
 .tw-collect-pill .tw-collect-msg { font-weight: 600; }
