@@ -5,7 +5,9 @@
  * ★ 대상은 기존 nav 그대로 — <nav class="navbar ... navbar-dark bg-primary">. 템플릿 클래스는 바꾸지 않는다
  * ★ nav 높이·여백은 Bootstrap 기본 그대로 둔다 (sticky 헤더 등 nav 높이에 맞춘 화면이 있음)
  */
-@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css");
+/* Pretendard 나눠 받기판(dynamic subset) — 글자 범위별 92조각 중 화면에 쓰인 것만 받음.
+   전체판(한 파일 2MB)은 강력 새로고침 때 다 받을 때까지 시스템 글꼴로 보였다가 바뀌는 시간이 길었다(2026-12-11) */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
 
 /* 글꼴·굵기 — 서비스마다 본문 글꼴(system-ui·Arial·Noto Sans KR)과 메뉴 굵기 유틸(fw-normal 등)이 달라
    nav 안은 Pretendard, 메뉴 400 / 선택 메뉴 600 으로 고정. 아이콘(i·bi·fa)은 제외 */

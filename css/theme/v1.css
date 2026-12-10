@@ -11,7 +11,9 @@
  * ★ 모든 서비스에 즉시 반영된다. 모양이 크게 바뀌는 수정은 v2.css 로 새로 만들고 서비스를 하나씩 옮긴다.
  */
 
-@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css");
+/* Pretendard 나눠 받기판(dynamic subset) — 글자 범위별 92조각 중 화면에 쓰인 것만 받음.
+   전체판(한 파일 2MB)은 강력 새로고침 때 다 받을 때까지 시스템 글꼴로 보였다가 바뀌는 시간이 길었다(2026-12-11) */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
 
 :root {
     --tw-bg: #f5f6f8;
