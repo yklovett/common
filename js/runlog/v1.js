@@ -14,7 +14,7 @@
  *     [data-rl-copy]                     로그 복사
  *   [data-rl-box]                        로그 상자
  *
- * const rl = TwRunLog.create(modalEl);
+ * const rl = TwRunLog.create(modalEl);                    // IP 없는 로그는 TwRunLog.create(el, { ip: false })
  * rl.reset({ total }); rl.push('[12:00:01] [10.0.0.1] ✅ 성공 - ok');   // 서버가 보내는 문자열 그대로
  * rl.add({ time, ip, kind: 'ok'|'fail'|'run'|'warn'|'err'|'sys', msg }); // 이미 나뉜 값
  * rl.progress({ done, total, ok, fail }); rl.finish('done'|'fail'|'cancel', '문구');
@@ -67,13 +67,14 @@
     // 요약 보기에서 보일 줄(예전 규칙: 완료·실패·오류·성공 + 시작)
     const important = l => l.kind !== 'sys' || /(완료|실패|오류|성공|시작|ERROR|SUCCESS)/.test(l.msg);
 
-    function lineHtml(l) {
+    function lineHtml(l, noIp) {
         const ind = l.indent ? ` style="--rl-ind:${Math.min(l.indent, 12)}"` : '';
         const msg = esc(l.msg) || '<span class="rl-dim">-</span>';
         if (!l.ip && !BADGE[l.kind]) {
             return `<div class="rl-ln rl-sys${l.kind === 'err' ? ' rl-err' : ''}"><span class="rl-t">${esc(l.time)}</span><span class="rl-msg"${ind}>${msg}</span></div>`;
         }
-        return `<div class="rl-ln rl-${l.kind}"><span class="rl-t">${esc(l.time)}</span><span class="rl-ip">${esc(l.ip) || '<span class="rl-dim">-</span>'}</span>${BADGE[l.kind] || '<span></span>'}<span class="rl-msg"${ind}>${msg}</span></div>`;
+        const ip = noIp ? '' : `<span class="rl-ip">${esc(l.ip) || '<span class="rl-dim">-</span>'}</span>`;
+        return `<div class="rl-ln rl-${l.kind}"><span class="rl-t">${esc(l.time)}</span>${ip}${BADGE[l.kind] || '<span></span>'}<span class="rl-msg"${ind}>${msg}</span></div>`;
     }
 
     function create(root, opts = {}) {
@@ -81,12 +82,15 @@
         const box = q('[data-rl-box]');
         const follow = q('[data-rl-follow]');
         const st = { lines: [], mode: opts.mode || 'summary', follow: true, started: 0, timer: null, done: 0, total: 0 };
+        const noIp = opts.ip === false;   // IP 없는 로그(그룹 업데이트 등) → 시간·상태·메시지 3열
+        if (box && noIp) box.classList.add('rl-noip');
+        const html = l => lineHtml(l, noIp);
 
         const scroll = () => { if (st.follow && box) box.scrollTop = box.scrollHeight; };
         const visible = l => st.mode === 'detail' || important(l);
         function redraw() {
             if (!box) return;
-            box.innerHTML = st.lines.filter(visible).map(lineHtml).join('');
+            box.innerHTML = st.lines.filter(visible).map(html).join('');
             scroll();
         }
 
@@ -145,7 +149,7 @@
             add(l) {
                 l = Object.assign({ time: now(), ip: '', kind: 'sys', msg: '', indent: 0 }, l);
                 st.lines.push(l);
-                if (box && visible(l)) { box.insertAdjacentHTML('beforeend', lineHtml(l)); scroll(); }
+                if (box && visible(l)) { box.insertAdjacentHTML('beforeend', html(l)); scroll(); }
             },
             clear() { st.lines = []; if (box) box.innerHTML = ''; },
             /** ok·fail 을 모르면 생략 → 성공·실패 배지는 숨기고 완료 수만 보인다 */
@@ -169,13 +173,12 @@
             },
             /** 끝: state = done(초록) | warn(일부 실패) | fail | cancel */
             finish(state = 'done', text) {
-                if (!st.started) return;
-                clearInterval(st.timer); st.timer = null; tick();
+                // 두 번 불리면 나중 상태가 이긴다(예: '작업 완료' 줄 → 결과 집계로 일부 실패 표시)
+                if (st.timer) { clearInterval(st.timer); st.timer = null; tick(); }
                 const map = { done: ['tw-badge-ok', '완료'], warn: ['tw-badge-warn', '완료'], fail: ['tw-badge-fail', '실패'], cancel: ['', '취소됨'] };
                 const [cls, def] = map[state] || map.done;
                 setState(cls, text || def);
-                const bar = q('.rl-bar'); if (bar && state !== 'fail') bar.classList.add('done');
-                st.started = 0;
+                const bar = q('.rl-bar'); if (bar) bar.classList.toggle('done', state !== 'fail');
             },
             get lines() { return st.lines; }
         };

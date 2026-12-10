@@ -40,7 +40,8 @@
 .rl-msg { white-space: pre-wrap; word-break: break-all; padding-left: calc(var(--rl-ind, 0) * 4px); }
 .rl-ln .tw-badge { font-family: var(--tw-font); justify-self: start; }
 .rl-ln.rl-fail .rl-msg, .rl-ln.rl-err .rl-msg { color: var(--tw-c-red); }
-.rl-ln.rl-sys { grid-template-columns: 64px 1fr; background: var(--tw-surface-2); }
+.rl-noip .rl-ln { grid-template-columns: 64px 52px 1fr; }
+.rl-ln.rl-sys, .rl-noip .rl-ln.rl-sys { grid-template-columns: 64px 1fr; background: var(--tw-surface-2); }
 .rl-ln.rl-sys:hover { background: var(--tw-row-hover); }
 .rl-ln.rl-sys .rl-msg { font-family: var(--tw-font); color: var(--tw-muted); }
 .rl-ln.rl-sys.rl-err .rl-msg { color: var(--tw-c-red); }
