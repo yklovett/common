@@ -1325,3 +1325,94 @@
 
     global.TwCollecting = { show: show, hide: hide, active: function () { return !!state; } };
 })(window);
+
+/* 수동 스캔 버튼 TwScan (2026-12-11 사용자 결정 — pkg 상용 버전·보안 취약점 수동 스캔을 공통으로)
+ *   정기 작업(cron 수집·스캔·동기화)과 같은 작업을 관리자가 지금 한 번 돌리는 버튼. 서버가 관리자 권한을 다시 검사한다
+ *   마크업(관리자에게만 렌더, 상단 버튼 묶음 윗줄 엑셀 왼쪽):
+ *     <button type="button" class="btn btn-outline-danger btn-sm" id="twScanBtn" title="<정기 작업 이름>을 지금 실행합니다">
+ *       <i class="bi bi-arrow-repeat"></i> <span>수동 스캔</span></button>
+ *   TwScan.bind(btn, {
+ *       url: '/api/scan',                 // POST → {success:true} | {success:false, error}(409 = 이미 진행 중)
+ *       message: '확인창 본문',            // 무엇을·어떤 주기 작업을·얼마나 걸리는지
+ *       title: '수동 스캔', confirmText: '스캔 시작',
+ *       status: '/api/collecting',        // (선택) GET → {collecting, started_at, now}. 주면 TwScan 이 끝날 때까지 5초마다 확인
+ *       onStarted: function () {},        // (선택) 시작 직후 — 화면의 수집 중 감시를 바로 깨울 때
+ *       onDone: function () {}            // (선택, status 모드) 끝났을 때 — 표 다시 불러오기·새로고침
+ *   })
+ *   TwScan.busy(btn, true|false)          // 화면 자체 수집 감시(TwCollecting 폴링)가 버튼을 '수집 중…' 잠금/해제
+ *   - 처음 붙일 때 status 가 있으면 한 번 물어 이미 수집 중이면 잠근 채 감시를 이어 간다
+ *   - 시작 뒤 40초(Secondary 대기 30초 + 기동)는 잠금이 아직 안 잡혀도 끝난 것으로 보지 않는다
+ */
+(function (global) {
+    'use strict';
+    if (global.TwScan) return;
+    var GRACE_MS = 40000, BUSY_MS = 5000;
+
+    function busy(btn, on) {
+        if (!btn) return;
+        if (!btn.__twScanIdle) btn.__twScanIdle = btn.innerHTML;
+        if (on) {
+            if (btn.getAttribute('aria-busy') === 'true') return;
+            btn.setAttribute('aria-busy', 'true');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="tw-busy-spin" aria-hidden="true"></span> <span>수집 중…</span>';
+        } else {
+            if (btn.getAttribute('aria-busy') !== 'true') return;
+            btn.removeAttribute('aria-busy');
+            btn.disabled = false;
+            btn.innerHTML = btn.__twScanIdle;
+        }
+    }
+
+    function toast(kind, msg) { if (global.TwToast) global.TwToast[kind](msg); }
+
+    function watch(btn, o, kickAt) {
+        clearTimeout(btn.__twScanTimer);
+        btn.__twScanTimer = setTimeout(function () {
+            fetch(o.status, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (res) {
+                if (res && res.collecting) { busy(btn, true); watch(btn, o, kickAt); return; }
+                if (kickAt && Date.now() - kickAt < GRACE_MS) { watch(btn, o, kickAt); return; }
+                busy(btn, false);
+                toast('success', '수동 스캔이 끝났습니다.');
+                if (o.onDone) o.onDone();
+            }).catch(function () { watch(btn, o, kickAt); });   // 일시 오류는 다음 주기에
+        }, BUSY_MS);
+    }
+
+    function bind(btn, o) {
+        if (typeof btn === 'string') btn = document.querySelector(btn);
+        if (!btn || btn.__twScanBound) return;
+        btn.__twScanBound = true;
+        o = o || {};
+        btn.__twScanIdle = btn.innerHTML;
+        btn.addEventListener('click', async function () {
+            if (btn.getAttribute('aria-busy') === 'true') return;
+            var ok = global.TwConfirm ? await global.TwConfirm({
+                title: o.title || '수동 스캔', message: o.message || '정기 작업을 지금 실행합니다.',
+                confirmText: o.confirmText || '스캔 시작'
+            }) : true;
+            if (!ok) return;
+            busy(btn, true);
+            var res = null;
+            try {
+                res = await (await fetch(o.url, { method: 'POST', credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' }, body: '{}' })).json();
+            } catch (e) { res = null; }
+            if (!res || !res.success) {
+                busy(btn, false);
+                toast('error', (res && res.error) || '수동 스캔을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+                return;
+            }
+            toast('success', '수동 스캔을 시작했습니다. 끝나면 화면을 새로 불러옵니다.');
+            if (o.onStarted) o.onStarted();
+            if (o.status) watch(btn, o, Date.now());
+        });
+        if (o.status) {
+            fetch(o.status, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (res) {
+                if (res && res.collecting) { busy(btn, true); watch(btn, o, 0); }
+            }).catch(function () { });
+        }
+    }
+
+    global.TwScan = { bind: bind, busy: busy };
+})(window);
