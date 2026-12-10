@@ -11,12 +11,141 @@
  *     data-bs-theme       = data-tw-theme 와 같게      (Bootstrap 부품도 같이 바뀜)
  * ★ 저장: .telcoware.com 쿠키(tw_pref) + localStorage(tw-pref). 쿠키가 기준 — 서브도메인이 달라도
  *   모든 서비스가 같은 값을 읽는다. 쿠키를 못 쓰는 곳(IP 접속·로컬 개발)은 localStorage 만으로 동작
+ *   localStorage 사본은 TwStore(공통 값)로 admin 서버에도 보관 → 쿠키·캐시를 지워도 로그인하면 되살아남
+ * ★ 이 파일 앞부분에 TwStore(사용자별 화면 설정 서버 보관)가 같이 들어 있다 — 모든 서비스가 head 에서 먼저 읽는 파일이라서
  * ★ Auto 는 서울(37.5665N, 126.9780E) 기준 일출·일몰을 브라우저에서 계산한다(외부 API·위치 권한 없음).
  *   일출 ~ 일몰 = Light, 나머지 = Dark. 경계 시각에 화면을 연 채로 있어도 저절로 바뀐다
  * ★ 다른 서비스 탭에서 바꾼 값은 이 탭으로 돌아올 때(visibilitychange·focus) 다시 읽어 맞춘다
  * ★ 버튼은 nav 오른쪽 로그아웃(또는 사용자 칩·로그인) 왼쪽에 DOMContentLoaded 에 만든다. Bootstrap 드롭다운 사용
  * ★ 바뀔 때 document 에 'tw:pref' 이벤트(detail = {font, mode, theme}) — 차트처럼 색을 JS 로 그리는 화면용
  */
+/* 사용자별 화면 설정 서버 보관 — TwStore (2026-12-11)
+ *
+ *   TwStore.get(key)                  localStorage.getItem 과 같음(동기). 값이 없으면 null
+ *   TwStore.set(key, value[, opts])   localStorage.setItem + 서버 사본 저장(1.5초 모아서 바뀐 키만)
+ *   TwStore.remove(key[, opts])       localStorage.removeItem + 서버 사본 삭제
+ *   opts.global = true                모든 서비스가 같이 쓰는 값(글꼴·테마). 기본은 이 서비스(호스트)에만 속한 값
+ *
+ * ★ 읽기는 언제나 localStorage 에서 바로 한다 → 화면 그리기가 서버를 기다리지 않는다
+ * ★ 탭마다 한 번(sessionStorage) admin /api/pref 에서 이 서비스 값 + 공통 값을 받아 localStorage 에 없는 키만 채운다.
+ *   채운 키가 있고 사용자가 아직 아무것도 안 만졌으면 화면을 한 번 새로 연다(캐시 삭제 뒤·다른 PC 에서 처음 열 때만)
+ * ★ 원래 있던 localStorage 값은 get 할 때 서버로 올린다(첫 적용 때 기존 값 이전)
+ * ★ 로그인 전·admin 장애·IP 접속(로컬 개발)이면 localStorage 만으로 동작. 못 보낸 변경은 다음 화면에서 다시 보낸다
+ * ★ 기기에 따라 다른 값(행 높이 측정값)·보안 값(로그인 잠금)은 localStorage 를 그대로 쓸 것
+ */
+(function (global) {
+    'use strict';
+    if (global.TwStore) return;
+
+    var HOST = location.hostname;
+    var ON = /(^|\.)telcoware\.com$/.test(HOST) && location.protocol === 'https:';
+    var API = 'https://admin.telcoware.com/api/pref';
+    var Q_KEY = 'tw-store:q';        // 못 보낸 변경 { 서버키: 값 | null(삭제) }
+    var IDX_KEY = 'tw-store:idx';    // 서버에 올린 적 있는 키 { 서버키: 1 }
+    var SYNC_KEY = 'tw-store:synced';
+    var DELAY = 1500;
+    var timer = null, touched = false, synced = false;
+    var early = {};                  // 동기화 전·사용자 조작 전에 화면이 스스로 쓴 키 → 1 = 그 전에 이 브라우저에 값이 없었음(서버 값이 이김)
+
+    function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+    function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } }
+    function obj(k) { try { var v = JSON.parse(lsGet(k) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+    function full(k, opts) { return (opts && opts.global ? '*' : HOST) + '|' + k; }
+
+    function queue(fk, v) {
+        if (!ON) return;
+        var q = obj(Q_KEY);
+        q[fk] = v;
+        lsSet(Q_KEY, JSON.stringify(q));
+        if (!timer) timer = setTimeout(flush, DELAY);
+    }
+
+    function flush() {
+        timer = null;
+        if (!ON || !synced) return;      // 서버 값을 받기 전에는 보내지 않는다(기본값이 서버 값을 덮지 않게)
+        var q = obj(Q_KEY), keys = Object.keys(q);
+        if (!keys.length) return;
+        var body = { set: {}, del: [] };
+        keys.slice(0, 100).forEach(function (fk) { if (q[fk] === null) body.del.push(fk); else body.set[fk] = q[fk]; });
+        try {
+            // text/plain = 단순 요청(사전 요청 없음) → 화면을 떠날 때 keepalive 로도 보내진다
+            fetch(API, { method: 'POST', credentials: 'include', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) })
+                .then(function (r) {
+                    if (!r.ok) return;
+                    var now = obj(Q_KEY), idx = obj(IDX_KEY);
+                    keys.slice(0, 100).forEach(function (fk) {
+                        if (now[fk] === q[fk]) delete now[fk];
+                        if (q[fk] === null) delete idx[fk]; else idx[fk] = 1;
+                    });
+                    lsSet(Q_KEY, JSON.stringify(now));
+                    lsSet(IDX_KEY, JSON.stringify(idx));
+                    if (Object.keys(now).length && !timer) timer = setTimeout(flush, DELAY);
+                }).catch(function () { /* 다음 화면에서 다시 */ });
+        } catch (e) { /* 무시 */ }
+    }
+
+    function get(k, opts) {
+        var v = lsGet(k);
+        if (v !== null && ON) {
+            var fk = full(k, opts), idx = obj(IDX_KEY);
+            if (!idx[fk] && !(fk in obj(Q_KEY))) queue(fk, v);   // 예전부터 있던 값 → 서버로 이전
+        }
+        return v;
+    }
+
+    function mark(k, opts) {
+        var fk = full(k, opts);
+        if (!synced && !touched && !(fk in early)) early[fk] = lsGet(k) === null ? 1 : 0;
+    }
+
+    function set(k, v, opts) {
+        v = String(v);
+        mark(k, opts);
+        var same = lsGet(k) === v;
+        lsSet(k, v);
+        if (!same || !obj(IDX_KEY)[full(k, opts)]) queue(full(k, opts), v);
+    }
+
+    function remove(k, opts) {
+        mark(k, opts);
+        lsDel(k);
+        queue(full(k, opts), null);
+    }
+
+    function sync() {
+        if (!ON) return;
+        try { if (sessionStorage.getItem(SYNC_KEY)) { synced = true; flush(); return; } } catch (e) { return; }
+        fetch(API + '?host=' + encodeURIComponent(HOST), { credentials: 'include' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                if (!data || !data.items) return;      // 로그인 전 — 로그인 뒤 화면에서 다시
+                try { sessionStorage.setItem(SYNC_KEY, '1'); } catch (e) { /* 무시 */ }
+                synced = true;
+                var q = obj(Q_KEY), idx = obj(IDX_KEY), filled = 0;
+                Object.keys(data.items).forEach(function (fk) {
+                    var k = fk.slice(fk.indexOf('|') + 1), sv = data.items[fk], cur = lsGet(k);
+                    idx[fk] = 1;
+                    var wiped = early[fk] === 1;
+                    if (!wiped && (fk in q || cur !== null)) return;   // 이 브라우저에 있던 값이 우선
+                    if (wiped) delete q[fk];                           // 비어 있던 자리에 화면이 스스로 넣은 기본값은 버림
+                    if (cur !== sv && lsSet(k, sv)) filled++;
+                });
+                lsSet(Q_KEY, JSON.stringify(q));
+                lsSet(IDX_KEY, JSON.stringify(idx));
+                flush();
+                if (filled && !touched && document.visibilityState !== 'hidden') location.reload();
+                else if (filled) document.dispatchEvent(new CustomEvent('tw:store-restored', { detail: { count: filled } }));
+            }).catch(function () { /* admin 장애 — localStorage 만 */ });
+    }
+
+    ['pointerdown', 'keydown'].forEach(function (t) { addEventListener(t, function () { touched = true; }, { capture: true, passive: true }); });
+    addEventListener('pagehide', function () { if (timer) { clearTimeout(timer); flush(); } });
+
+    global.TwStore = { get: get, set: set, remove: remove, flush: flush };
+    sync();
+})(window);
+
 (function (global) {
     'use strict';
 
@@ -26,6 +155,7 @@
 
     var COOKIE = 'tw_pref';
     var LS_KEY = 'tw-pref';
+    var G = { global: true };        // 모든 서비스 공통 값
     var FONTS = ['default', 'fustat', 'vera'];
     var MODES = ['auto', 'light', 'dark'];
     var DEFAULT = { font: 'default', mode: 'light' };
@@ -94,7 +224,7 @@
 
     function readLocal() {
         try {
-            return parse(localStorage.getItem(LS_KEY));
+            return parse(TwStore.get(LS_KEY, G));
         } catch (e) {
             return null;
         }
@@ -106,9 +236,7 @@
             document.cookie = COOKIE + '=' + encodeURIComponent(v) + cookieDomain() +
                 '; path=/; max-age=157680000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
         } catch (e) { /* 쿠키 차단 — localStorage 만 */ }
-        try {
-            localStorage.setItem(LS_KEY, v);
-        } catch (e) { /* 저장소 차단 — 이번 화면에만 적용 */ }
+        TwStore.set(LS_KEY, v, G);
     }
 
     // 쿠키가 기준. 쿠키가 없고 localStorage 만 있으면(쿠키 만료·삭제) 쿠키를 되살린다
@@ -118,7 +246,7 @@
         if (c) {
             c = sanitize(c);
             if (!l || serialize(sanitize(l)) !== serialize(c)) {
-                try { localStorage.setItem(LS_KEY, serialize(c)); } catch (e) { /* 무시 */ }
+                TwStore.set(LS_KEY, serialize(c), G);
             }
             return c;
         }

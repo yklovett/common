@@ -2,7 +2,8 @@
  *
  * <script src="https://yklovett.github.io/common/js/pager/v1.js"></script>
  *
- * 행 수 선택(자동·20·50·100)은 화면(URL 경로)·바 id 별로 localStorage 에 기억한다.
+ * 행 수 선택(자동·20·50·100)은 화면(URL 경로)·바 id 별로 기억한다(TwStore — localStorage + admin 서버 사본).
+ * 행 높이 측정값은 기기·창마다 달라 localStorage 에만 둔다.
  * 한 페이지 행 수 기본값 = 자동: 창 높이에 맞춰 표와 페이지 바가 스크롤 없이 한 화면에 들어가게 계산.
  * 창 크기가 바뀌면 다시 계산하고, 보던 첫 행이 들어 있는 페이지를 유지한다.
  *
@@ -79,7 +80,7 @@
         // 사용자가 고른 행 수는 화면(URL 경로)·바(id)별로 localStorage 에 기억
         var storeKey = 'twPager:size:' + location.pathname + (el.id ? '#' + el.id : '');
         try {
-            var saved = localStorage.getItem(storeKey);
+            var saved = global.TwStore ? TwStore.get(storeKey) : localStorage.getItem(storeKey);
             if (saved && (saved === 'auto' || sizes.indexOf(Number(saved)) !== -1)) mode = saved;
         } catch (e) { /* 사설창 등 저장소 사용 불가 */ }
         // 행 높이: 지난번에 잰 값(화면별 localStorage)이 있으면 그것으로 시작 → 서버 페이징 화면이 첫 조회 뒤 보정으로 한 번 더 조회하지 않게
@@ -255,7 +256,7 @@
         el.addEventListener('change', function (e) {
             if (e.target.dataset.role !== 'size') return;
             mode = e.target.value;
-            try { localStorage.setItem(storeKey, mode); } catch (err) { /* 무시 */ }
+            try { if (global.TwStore) TwStore.set(storeKey, mode); else localStorage.setItem(storeKey, mode); } catch (err) { /* 무시 */ }
             size = calcSize();
             emit();
         });
