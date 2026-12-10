@@ -1,0 +1,50 @@
+/* 사내 서비스 공통 실시간 로그 + 진행 요약 v1 (js/runlog/v1.js) — theme v1 변수·ui v1 tw-badge 만 사용, Dark 는 pref v1 변수로 자동 */
+
+/* 진행 요약 */
+.rl-sum { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.rl-count { font-size: 22px; font-weight: 700; color: var(--tw-text); font-variant-numeric: tabular-nums; line-height: 1; }
+.rl-count small { font-size: 14px; font-weight: 500; color: var(--tw-muted); margin-left: 2px; }
+.rl-stats { display: flex; gap: 6px; flex-wrap: wrap; }
+.rl-stats[hidden] { display: none; }
+.rl-stats .tw-badge { font-variant-numeric: tabular-nums; }
+.rl-elapsed { margin-left: auto; font-size: 13px; color: var(--tw-muted); font-variant-numeric: tabular-nums; }
+.rl-bar { height: 6px; border-radius: 999px; background: var(--tw-c-gray-soft); overflow: hidden; margin-top: 12px; display: flex; }
+.rl-bar > span { height: 100%; width: 0; transition: width .4s ease; }
+.rl-bar .ok { background: var(--tw-primary); }
+.rl-bar .fail { background: var(--tw-c-red); }
+.rl-bar.done .ok { background: var(--tw-c-green); }
+
+/* 실행 정보(명령·대상) */
+.rl-meta { display: grid; grid-template-columns: 72px 1fr; gap: 4px 12px; font-size: 13px; margin: 14px 0 0;
+    padding: 10px 12px; background: var(--tw-surface-2); border: 1px solid var(--tw-border); border-radius: var(--tw-radius-sm); }
+.rl-meta dt { color: var(--tw-muted); font-weight: 500; text-align: center; }
+.rl-meta dd { margin: 0; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; word-break: break-all; white-space: pre-wrap; }
+
+/* 로그 제목 줄 */
+.rl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 16px 0 8px; }
+.rl-head h6 { margin: 0; font-size: 14px; font-weight: 600; }
+.rl-tools { display: flex; gap: 8px; align-items: center; }
+.rl-follow { font-size: 12px; color: var(--tw-muted); display: flex; align-items: center; gap: 4px; margin: 0; cursor: pointer; }
+.rl-follow .form-check-input { margin: 0; }
+.rl-seg { display: inline-grid; grid-auto-columns: 1fr; grid-auto-flow: column; }   /* 보기 전환 = 같은 폭 */
+
+/* 로그 상자 — 한 줄 = 시간 · IP · 상태 배지 · 메시지 */
+.rl-box { height: 340px; overflow-y: auto; border: 1px solid var(--tw-border); border-radius: var(--tw-radius-sm);
+    background: var(--tw-surface); color: var(--tw-text);
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; }
+.rl-ln { display: grid; grid-template-columns: 64px 116px 52px 1fr; gap: 10px; align-items: center;
+    padding: 4px 12px; border-bottom: 1px solid var(--tw-line); }
+.rl-ln:hover { background: var(--tw-row-hover); }
+.rl-t { color: var(--tw-muted); font-variant-numeric: tabular-nums; }
+.rl-ip { word-break: break-all; }
+.rl-msg { white-space: pre-wrap; word-break: break-all; padding-left: calc(var(--rl-ind, 0) * 4px); }
+.rl-ln .tw-badge { font-family: var(--tw-font); justify-self: start; }
+.rl-ln.rl-fail .rl-msg, .rl-ln.rl-err .rl-msg { color: var(--tw-c-red); }
+.rl-ln.rl-sys { grid-template-columns: 64px 1fr; background: var(--tw-surface-2); }
+.rl-ln.rl-sys:hover { background: var(--tw-row-hover); }
+.rl-ln.rl-sys .rl-msg { font-family: var(--tw-font); color: var(--tw-muted); }
+.rl-ln.rl-sys.rl-err .rl-msg { color: var(--tw-c-red); }
+.rl-dim { color: var(--tw-muted); }
+
+/* 머리 상태 배지 위치 */
+.modal-header [data-rl-state] { margin-left: 12px; }
