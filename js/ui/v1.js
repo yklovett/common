@@ -1245,7 +1245,7 @@
     // 알약을 대상 표 카드 윗변 바로 위 가운데에 놓는다. 표가 안 보이면(숨김) 화면 위 가운데(fixed)로
     function place() {
         if (!state || !state.pill) return;
-        var p = state.pill, t = state.target;
+        var p = state.pill, t = state.target;   // p = 감싼 요소(.tw-collect)
         var r = t && t.offsetParent !== null ? t.getBoundingClientRect() : null;
         if (!r || !r.width) { p.classList.remove('is-anchored'); p.style.left = p.style.top = ''; return; }
         p.classList.add('is-anchored');
@@ -1293,9 +1293,9 @@
         }
         if (state.pill || state.dismissed) return;
         var pill = document.createElement('div');
-        pill.className = 'tw-collect-pill';
+        pill.className = 'tw-collect';
         pill.setAttribute('role', 'status');
-        pill.innerHTML = pillHtml(o);
+        pill.innerHTML = '<span class="tw-collect-halo"></span><div class="tw-collect-pill">' + pillHtml(o) + '</div>';
         pill.querySelector('.tw-collect-x').addEventListener('click', function () {
             state.dismissed = true;
             clearInterval(state.tick);
