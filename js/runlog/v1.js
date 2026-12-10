@@ -100,9 +100,16 @@
             redraw();
         }));
         if (follow) follow.addEventListener('change', () => { st.follow = follow.checked; scroll(); });
+        // 사람이 위로 올렸을 때만 따라가기를 멈춘다(줄이 연달아 붙는 동안의 스크롤 이벤트로 풀리지 않게)
+        let prevTop = 0;
         if (box) box.addEventListener('scroll', () => {
-            const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 8;
-            if (st.follow !== atBottom) { st.follow = atBottom; if (follow) follow.checked = atBottom; }
+            const top = box.scrollTop;
+            const atBottom = box.scrollHeight - top - box.clientHeight < 8;
+            let next = st.follow;
+            if (top < prevTop - 2 && !atBottom) next = false;
+            else if (atBottom) next = true;
+            prevTop = top;
+            if (st.follow !== next) { st.follow = next; if (follow) follow.checked = next; }
         });
         const copyBtn = q('[data-rl-copy]');
         if (copyBtn) copyBtn.addEventListener('click', async () => {
