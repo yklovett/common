@@ -106,14 +106,31 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startNoneMarker);
     else startNoneMarker();
 
+    // 표 전체 열 수 — 머리글(thead)이 있으면 그 실제 폭을 우선한다(2026-12-11).
+    // 예전에는 머리글 마지막 줄만 세어, 2단 머리글(rowspan·colspan 묶음)에서 아래 줄 칸 수만큼만 잡혀
+    // 안내 문구가 표 왼쪽에 치우쳤다. 호출하는 쪽이 넘긴 colspan 숫자가 실제 열 수와 달라도 머리글 기준으로 맞춘다
+    function headWidth(table) {
+        var head = table && table.tHead;
+        if (!head || !head.rows.length) return 0;
+        var carry = [], width = 0;   // carry[i] = 위 줄 rowspan 으로 아직 차 있는 줄 수
+        Array.prototype.forEach.call(head.rows, function (tr) {
+            var col = 0;
+            Array.prototype.forEach.call(tr.cells, function (c) {
+                while (carry[col] > 0) col++;
+                var span = c.colSpan || 1, rs = c.rowSpan || 1;
+                for (var k = 0; k < span; k++) carry[col + k] = rs;   // 이 줄 포함
+                col += span;
+            });
+            while (carry[col] > 0) col++;
+            width = Math.max(width, col);
+            for (var i = 0; i < carry.length; i++) if (carry[i] > 0) carry[i]--;
+        });
+        return width;
+    }
+
     function cols(tbody, colspan) {
-        if (colspan) return colspan;
         var table = tbody.closest ? tbody.closest('table') : null;
-        var tr = table && table.tHead && table.tHead.rows[table.tHead.rows.length - 1];
-        if (!tr) return 1;
-        var n = 0;
-        Array.prototype.forEach.call(tr.cells, function (c) { n += c.colSpan || 1; });
-        return n || 1;
+        return headWidth(table) || colspan || 1;
     }
 
     function row(tbody, colspan, kind, text) {
