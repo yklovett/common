@@ -307,6 +307,25 @@ nav.navbar #serviceDropdownMenu.tw-svc-menu::before {
     overflow: hidden;
     white-space: normal;
 }
+/* 서비스 메뉴 오른쪽 아래 회사 로고 — 회색으로 흐리게, 마우스 올리면 원래 색 (2026-12-12) */
+#serviceDropdownMenu .tw-svc-sig {
+    list-style: none;
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 18px 10px;
+    margin-top: -4px;
+}
+#serviceDropdownMenu .tw-svc-sig img {
+    display: block;
+    height: 11px;
+    filter: grayscale(1);
+    opacity: .45;
+    transition: filter .25s, opacity .25s;
+}
+#serviceDropdownMenu .tw-svc-sig:hover img {
+    filter: none;
+    opacity: 1;
+}
 html[data-tw-theme="dark"] nav.navbar #serviceDropdownMenu.tw-svc-menu {
     --tw-svc-bg: #161b24;
     --tw-svc-card: #1b212c;
