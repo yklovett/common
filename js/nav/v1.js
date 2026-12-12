@@ -212,7 +212,11 @@
             img.remove();
             box.textContent = letter;
         };
-        img.src = String(s.site_url || '').replace(/\/+$/, '') + '/static/favicon.svg';
+        // 실제 favicon(admin 이 각 사이트 <link rel="icon"> 에서 읽은 주소) — 없으면 관례 경로, 그래도 없으면 첫 글자 타일
+        img.onload = function () {
+            box.style.background = 'transparent';
+        };
+        img.src = s.icon_url || (String(s.site_url || '').replace(/\/+$/, '') + '/static/favicon.svg');
         box.appendChild(img);
         return box;
     }
