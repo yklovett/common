@@ -775,16 +775,19 @@
         function render() {
             var all = (getItems() || []).map(function (x) { return typeof x === 'string' ? { value: x, label: x } : x; });
             var inputVal = (input.value || '').trim();
-            var isExact = !opts.keepFilterOnExact && inputVal && all.some(function (o) {
+            function same(o) {
                 return String(o.value) === inputVal || (o.text !== undefined ? String(o.text) : String(o.label)) === inputVal;
-            });
+            }
+            var isExact = !opts.keepFilterOnExact && inputVal && all.some(same);
             var f = (!inputVal || isExact) ? '' : inputVal.toLowerCase();
             var filtered = f ? all.filter(function (o) {
                 return (o.value + ' ' + (o.label || '') + ' ' + (o.sub || '')).toLowerCase().indexOf(f) >= 0;
             }) : all;
             dropdown.innerHTML = '';
             dropdown.classList.toggle('sd-two-line', filtered.some(function (o) { return !!o.sub; }));
-            highlightedIndex = filtered.length > 0 ? 0 : -1;
+            // 이미 고른 값이 있으면 전체 목록에서 그 항목을 강조(맨 첫 항목을 강조하면 Enter 가 다른 값을 고른다)
+            var cur = isExact ? filtered.findIndex(same) : -1;
+            highlightedIndex = cur >= 0 ? cur : (filtered.length > 0 ? 0 : -1);
             if (filtered.length === 0) {
                 if (all.length === 0) { dropdown.classList.remove('show'); return; }
                 var empty = document.createElement('div');
@@ -794,7 +797,7 @@
             } else {
                 filtered.forEach(function (o, idx) {
                     var item = document.createElement('div');
-                    item.className = 'searchable-dropdown-item' + (idx === 0 ? ' highlighted' : '');
+                    item.className = 'searchable-dropdown-item' + (idx === highlightedIndex ? ' highlighted' : '');
                     var lbl = (o.label !== undefined && o.label !== null && o.label !== '') ? o.label : o.value;
                     if (o.sub) {
                         var main = document.createElement('div'); main.className = 'sd-main'; main.textContent = lbl;
@@ -820,9 +823,19 @@
             }
             positionDropdown(input, dropdown, opts.minWidth, opts.maxHeight);
             dropdown.classList.add('show');
+            if (highlightedIndex > 0) updateHighlight(highlightedIndex);   // 고른 항목이 보이게 스크롤
         }
 
-        input.addEventListener('focus', render);
+        // 이미 고른 값(목록 항목과 같음)이 들어 있으면 커서만 들어오고 목록은 펼치지 않는다 — 선택된 상태 그대로.
+        // 바꾸려면 누르거나(click)·↓·글자 입력으로 연다
+        input.addEventListener('focus', function () {
+            var v = (input.value || '').trim();
+            var picked = v && (getItems() || []).some(function (x) {
+                var o = typeof x === 'string' ? { value: x, label: x } : x;
+                return String(o.value) === v || (o.text !== undefined ? String(o.text) : String(o.label)) === v;
+            });
+            if (!picked) render();
+        });
         input.addEventListener('click', render);
         input.addEventListener('input', render);
         input.addEventListener('keydown', function (e) {
