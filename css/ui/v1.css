@@ -170,15 +170,26 @@ html[data-tw-theme="dark"] .tw-view-toggle-cnt {
     display: block;
     height: 12px;
     border-radius: 6px;
-    background: #eef0f3 linear-gradient(90deg, #eef0f3, #f8f9fb, #eef0f3) no-repeat;
-    background-size: 200px 100%;
-    animation: tw-sk 1.2s linear infinite;
+    background: #e3e6eb;
+    animation: tw-sk 1.2s ease-in-out infinite;
 }
 .tw-sk-row > td:nth-child(3n+2) .tw-sk { width: 70%; margin: 0 auto; }
 .tw-sk-row > td:nth-child(3n) .tw-sk { width: 85%; margin: 0 auto; }
-@keyframes tw-sk { 0% { background-position: -200px 0; } 100% { background-position: calc(200px + 100%) 0; } }
+/* 왼쪽 열부터 차례로 밝아졌다 어두워짐(물결, 2026-12-12 F안) — 열마다 0.08초씩 늦게 */
+.tw-sk-row > td:nth-child(2) .tw-sk { animation-delay: .08s; }
+.tw-sk-row > td:nth-child(3) .tw-sk { animation-delay: .16s; }
+.tw-sk-row > td:nth-child(4) .tw-sk { animation-delay: .24s; }
+.tw-sk-row > td:nth-child(5) .tw-sk { animation-delay: .32s; }
+.tw-sk-row > td:nth-child(6) .tw-sk { animation-delay: .40s; }
+.tw-sk-row > td:nth-child(7) .tw-sk { animation-delay: .48s; }
+.tw-sk-row > td:nth-child(8) .tw-sk { animation-delay: .56s; }
+.tw-sk-row > td:nth-child(9) .tw-sk { animation-delay: .64s; }
+.tw-sk-row > td:nth-child(10) .tw-sk { animation-delay: .72s; }
+.tw-sk-row > td:nth-child(11) .tw-sk { animation-delay: .80s; }
+.tw-sk-row > td:nth-child(n+12) .tw-sk { animation-delay: .88s; }
+@keyframes tw-sk { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .tw-sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-html[data-tw-theme="dark"] .tw-sk { background-color: #262c30; background-image: linear-gradient(90deg, #262c30, #30373c, #262c30); }
+html[data-tw-theme="dark"] .tw-sk { background: #353c42; }
 
 /* ── 처리 중 버튼(TwBusy, 3-B): 아이콘 자리에 작은 스피너 ── */
 .btn .tw-busy-spin {
