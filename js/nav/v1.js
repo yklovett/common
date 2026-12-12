@@ -178,3 +178,138 @@
         init();
     }
 })();
+
+/* 서비스 이동 메뉴(왼쪽 서비스 이름 드롭다운) — 구분별 카드 열 (2026-12-12, B4안)
+ *   각 서비스: DOMContentLoaded 뒤 TwServiceMenu.init('<사이트 key>')  (key = admin 드롭다운 관리의 열 이름)
+ *   목록·구분·색·소개·순서는 admin 드롭다운 관리 화면에서 정한다 → admin /services?site=<key>
+ *   ★ 응답의 글자는 textContent 로만 넣는다(XSS)
+ */
+(function (global) {
+    'use strict';
+    if (global.TwServiceMenu) {
+        return;
+    }
+    var API = 'https://admin.telcoware.com/services?site=';
+
+    function el(tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) {
+            e.className = cls;
+        }
+        if (text != null) {
+            e.textContent = text;
+        }
+        return e;
+    }
+
+    function icon(s, color) {
+        var box = el('span', 'tw-svc-ico');
+        box.style.background = color;
+        var letter = (s.site_name || s.site_key || '?').trim().charAt(0).toUpperCase();
+        var img = document.createElement('img');
+        img.alt = '';
+        img.onerror = function () {
+            img.remove();
+            box.textContent = letter;
+        };
+        img.src = String(s.site_url || '').replace(/\/+$/, '') + '/static/favicon.svg';
+        box.appendChild(img);
+        return box;
+    }
+
+    function fail(menu) {
+        menu.classList.remove('tw-svc-menu');
+        menu.innerHTML = '';
+        var li = el('li');
+        li.appendChild(el('span', 'dropdown-item text-danger', '서비스 목록을 불러올 수 없습니다.'));
+        menu.appendChild(li);
+    }
+
+    function render(menu, site, list) {
+        // 받은 순서(구분 순서 → 구분 안 순서) 그대로 묶는다. 구분이 없는 사이트는 맨 뒤 '미분류'
+        var groups = [];
+        var byName = {};
+        var rest = null;
+        list.forEach(function (s) {
+            var g;
+            if (s.category) {
+                g = byName[s.category];
+                if (!g) {
+                    g = byName[s.category] = { name: s.category, color: s.category_color || '#6b7a90', items: [] };
+                    groups.push(g);
+                }
+            } else {
+                g = rest = rest || { name: '미분류', color: '#6b7a90', items: [] };
+            }
+            g.items.push(s);
+        });
+        if (rest) {
+            groups.push(rest);
+        }
+
+        menu.innerHTML = '';
+        menu.classList.add('tw-svc-menu');
+        menu.style.setProperty('--tw-svc-cols', String(Math.max(groups.length, 1)));
+        var wrap = el('li', 'tw-svc-wrap');
+        var cols = el('div', 'tw-svc-cols');
+        groups.forEach(function (g) {
+            var col = el('div', 'tw-svc-col');
+            var head = el('div', 'tw-svc-head');
+            head.style.background = g.color;
+            head.appendChild(el('span', null, g.name));
+            head.appendChild(el('span', 'tw-svc-cnt', String(g.items.length)));
+            col.appendChild(head);
+            var body = el('div', 'tw-svc-list');
+            g.items.forEach(function (s) {
+                var a = el('a', 'tw-svc-item');
+                a.href = s.site_url;
+                a.target = '_blank';
+                a.rel = 'noopener';
+                a.appendChild(icon(s, g.color));
+                var txt = el('div', 'tw-svc-txt');
+                var name = el('div', 'tw-svc-name', s.site_name);
+                if (s.site_key === site) {
+                    name.appendChild(el('span', 'tw-svc-cur', '현재'));
+                    a.classList.add('is-current');
+                }
+                txt.appendChild(name);
+                if (s.description) {
+                    txt.appendChild(el('div', 'tw-svc-desc', s.description));
+                }
+                a.title = s.description ? s.site_name + ' — ' + s.description : s.site_name;
+                a.appendChild(txt);
+                body.appendChild(a);
+            });
+            col.appendChild(body);
+            cols.appendChild(col);
+        });
+        wrap.appendChild(cols);
+        menu.appendChild(wrap);
+    }
+
+    function init(site) {
+        var menu = document.getElementById('serviceDropdownMenu');
+        if (!menu || !site) {
+            return;
+        }
+        fetch(API + encodeURIComponent(site), { method: 'GET', mode: 'cors' })
+            .then(function (r) {
+                if (!r.ok) {
+                    throw new Error('HTTP ' + r.status);
+                }
+                return r.json();
+            })
+            .then(function (list) {
+                if (!Array.isArray(list)) {
+                    throw new Error('목록 형식 오류');
+                }
+                render(menu, site, list);
+            })
+            .catch(function (e) {
+                fail(menu);
+                console.error('[TwServiceMenu] 서비스 목록 불러오기 실패:', e);
+            });
+    }
+
+    global.TwServiceMenu = { init: init };
+})(window);
