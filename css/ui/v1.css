@@ -515,3 +515,173 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
     .tw-collect { animation: none; }
     .tw-collect-busy::before { animation: none; background-position: 50% 0; }
 }
+
+/* ── 도움말·설명 모달 .modal.tw-help (2026-12-12 사용자 선택 A안) ─────────────
+ * 마크업
+ *   <div class="modal fade tw-help" ...><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+ *     <div class="modal-header">
+ *       <h5 class="modal-title"><span class="tw-help-ico"><i class="bi bi-question-lg"></i></span>
+ *         <span>제목<span class="tw-help-sub">한 줄 부제(선택)</span></span></h5>
+ *       <button class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button></div>
+ *     <div class="modal-body">
+ *       <div class="tw-help-lead"><i class="bi bi-info-circle"></i><div>요약 안내(선택)</div></div>
+ *       (주제가 여럿이면) <ul class="nav tw-help-tabs">…nav-link data-bs-toggle="tab"…</ul><div class="tab-content">…</div>
+ *       <section class="tw-help-sec"><h6>소제목</h6><p>…</p><ul class="tw-help-list"><li>…</li></ul>
+ *         <div class="tw-help-note"><b>주의</b> …</div></section>
+ *     <div class="modal-footer"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">닫기</button></div>
+ * 표·코드·그림은 섹션 안에 그대로 둔다(표는 연한 머리글로 맞춰 줌)
+ */
+.modal.tw-help .modal-content {
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 0 24px 60px -12px rgba(16, 24, 40, .28), 0 0 0 1px rgba(16, 24, 40, .06);
+}
+.modal.tw-help .modal-header {
+    background: transparent;
+    border-bottom: 1px solid var(--tw-line);
+    padding: 18px 22px;
+    border-radius: 16px 16px 0 0;
+}
+.modal.tw-help .modal-title {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+.modal.tw-help .tw-help-ico {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    background: rgba(105, 65, 198, .1);
+    color: #6941c6;
+    font-size: 17px;
+}
+.modal.tw-help .tw-help-sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--tw-muted);
+}
+.modal.tw-help .modal-body {
+    padding: 18px 22px 22px;
+    line-height: 1.7;
+}
+.modal.tw-help .modal-footer {
+    background: transparent;
+    border-top: 1px solid var(--tw-line);
+    padding: 10px 22px;
+    border-radius: 0 0 16px 16px;
+}
+.modal.tw-help .tw-help-lead {
+    display: flex;
+    gap: 10px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    border-radius: 10px;
+    background: rgba(47, 111, 237, .07);
+}
+.modal.tw-help .tw-help-lead > i {
+    color: var(--tw-primary);
+    font-size: 16px;
+    line-height: 1.5;
+}
+.modal.tw-help .tw-help-tabs {
+    gap: 4px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--tw-line);
+}
+.modal.tw-help .tw-help-tabs .nav-link {
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    padding: 8px 12px;
+    color: var(--tw-muted);
+    background: transparent;
+}
+.modal.tw-help .tw-help-tabs .nav-link:hover {
+    color: var(--tw-text);
+}
+.modal.tw-help .tw-help-tabs .nav-link.active {
+    color: var(--tw-primary);
+    border-bottom-color: var(--tw-primary);
+    font-weight: 600;
+}
+.modal.tw-help .tw-help-sec {
+    padding: 2px 0 2px 14px;
+    border-left: 3px solid var(--tw-primary);
+}
+.modal.tw-help .tw-help-sec + .tw-help-sec {
+    margin-top: 16px;
+}
+.modal.tw-help .tw-help-sec > h6 {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 700;
+}
+.modal.tw-help .tw-help-sec p {
+    margin-bottom: 4px;
+}
+.modal.tw-help .tw-help-list {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--tw-muted);
+}
+.modal.tw-help .tw-help-list li + li {
+    margin-top: 2px;
+}
+.modal.tw-help .tw-help-note {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--tw-surface-2);
+    border: 1px dashed var(--tw-border);
+    font-size: 12px;
+}
+.modal.tw-help .tw-help-note.warn {
+    background: rgba(247, 144, 9, .08);
+    border-color: rgba(247, 144, 9, .45);
+}
+.modal.tw-help code {
+    font-size: 12px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: var(--tw-surface-2);
+    border: 1px solid var(--tw-line);
+    color: #c01048;
+}
+.modal.tw-help pre {
+    margin: 6px 0 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--tw-surface-2);
+    border: 1px solid var(--tw-line);
+    font-size: 12px;
+}
+.modal.tw-help pre code {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+}
+.modal.tw-help .table {
+    margin: 6px 0 0;
+}
+.modal.tw-help .table > thead th {
+    background: var(--tw-surface-2);
+    color: var(--tw-muted);
+    font-weight: 600;
+}
+html[data-tw-theme="dark"] .modal.tw-help .tw-help-ico {
+    background: rgba(196, 181, 253, .12);
+    color: #c4b5fd;
+}
+html[data-tw-theme="dark"] .modal.tw-help .tw-help-lead {
+    background: rgba(111, 155, 255, .1);
+}
+html[data-tw-theme="dark"] .modal.tw-help code {
+    color: #f99fc0;
+}
