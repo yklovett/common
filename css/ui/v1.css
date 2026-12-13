@@ -539,6 +539,7 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
  *       (주제가 여럿이면) <ul class="nav tw-help-tabs">…nav-link data-bs-toggle="tab"…</ul><div class="tab-content">…</div>
  *       <section class="tw-help-sec"><h6>소제목</h6><p>…</p><ul class="tw-help-list"><li>…</li></ul>
  *         <div class="tw-help-note"><b>주의</b> …</div></section>
+ *       항목·정의 표는 <table class="table table-sm tw-help-defs"> — 첫 열을 글자 폭으로 줄이고 남는 폭을 정의 열에
  *     <div class="modal-footer"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">닫기</button></div>
  * 표·코드·그림은 섹션 안에 그대로 둔다(표는 연한 머리글로 맞춰 줌)
  */
@@ -685,6 +686,11 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
     background: var(--tw-surface-2);
     color: var(--tw-muted);
     font-weight: 600;
+}
+/* 항목·정의 표(.tw-help-defs) — 첫 열(항목 이름)은 글자 폭만큼 한 줄로, 남는 폭은 정의 열이 가짐 (2026-12-13) */
+.modal.tw-help .table.tw-help-defs > :not(caption) > tr > :first-child {
+    width: 1%;
+    white-space: nowrap;
 }
 html[data-tw-theme="dark"] .modal.tw-help .tw-help-ico {
     background: rgba(196, 181, 253, .12);
