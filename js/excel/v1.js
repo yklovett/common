@@ -9,6 +9,10 @@
  *   // 시트 여러 개: TwExcel.downloadSheets('usage.xlsx', [{name:'개인별', headers:[...], rows:[[...]]}, ...]);
  *   // 확장자 .xlsx 가 없으면 붙인다. rows 는 배열의 배열(값 타입: 숫자는 number 로 넘길 것).
  *   // 하이퍼링크 칸: 값 자리에 { text: '보일 글자', link: 'https://...' } (link 가 비면 글자만, 파란 밑줄)
+ *   // 두 줄 머리글: 시트에 groups(머리글과 같은 길이, 열마다 위 줄 묶음 이름) — 같은 이름이 이어지면 가로로 합치고,
+ *   //   빈 값('' 또는 null)인 열은 머리글이 두 줄을 세로로 차지한다(화면 표의 rowspan·colspan 과 같은 모양)
+ *   //   TwExcel.downloadSheets('a.xlsx', [{name:'장비별', headers:['장비','KEV','Critical'], groups:['','패치로 해소','패치로 해소'], rows}])
+ *   //   TwExcel.download(파일명, 시트명, headers, rows, groups) 도 같다
  *
  * 스타일: 헤더 맑은 고딕 10 굵게 #1D4ED8 / 배경 #EEF4FF / 아래 medium #2F6FED, 전체 thin #D0D5DD,
  *   숫자 오른쪽 #,##0, 글자 가운데, 비고·메모·설명 열 왼쪽+줄바꿈, 상태 글자색, 자동필터.
@@ -42,13 +46,27 @@
     return v == null ? '' : String(v);
   }
 
-  function buildSheet(headers, rows) {
+  function buildSheet(headers, rows, groups) {
     var X = global.XLSX;
+    var two = Array.isArray(groups) && groups.some(function (g) { return g; });
+    var hdr = two ? 2 : 1;   // 머리글 줄 수
     var links = rows;   // 링크 칸 원본({text, link}) — 아래에서 rows 는 보일 글자로 바꾼다
     rows = rows.map(function (row) {
       return row.map(function (v) { return isLink(v) ? (v.text == null ? '' : String(v.text)) : v; });
     });
-    var ws = X.utils.aoa_to_sheet([headers].concat(rows), { cellDates: true });
+    var top = two ? headers.map(function (h, i) { return groups[i] || h; }) : null;
+    var ws = X.utils.aoa_to_sheet((two ? [top, headers.map(function (h, i) { return groups[i] ? h : ''; })] : [headers]).concat(rows), { cellDates: true });
+    if (two) {
+      var merges = [];
+      for (var i = 0; i < headers.length; i++) {
+        if (!groups[i]) { merges.push({ s: { r: 0, c: i }, e: { r: 1, c: i } }); continue; }
+        var j = i;
+        while (j + 1 < headers.length && groups[j + 1] === groups[i]) j++;
+        if (j > i) merges.push({ s: { r: 0, c: i }, e: { r: 0, c: j } });
+        i = j;
+      }
+      ws['!merges'] = merges;
+    }
     var memo = {}, status = {}, widths = [];
     headers.forEach(function (h, i) {
       var low = String(h).toLowerCase();
@@ -70,23 +88,25 @@
       if (wch > 100) { wch = 100; wrapCol[c] = true; }
       return { wch: wch };
     });
-    ws['!rows'] = [{ hpt: 24 }];
+    ws['!rows'] = two ? [{ hpt: 22 }, { hpt: 22 }] : [{ hpt: 24 }];
     var range = X.utils.decode_range(ws['!ref']);
     for (var r = range.s.r; r <= range.e.r; r++) {
       for (var c = range.s.c; c <= range.e.c; c++) {
         var addr = X.utils.encode_cell({ r: r, c: c });
         var cell = ws[addr];
         if (!cell) { cell = ws[addr] = { t: 's', v: '' }; }
-        if (r === 0) {
+        if (r < hdr) {
+          // 세로로 합친 열은 위 칸이 두 줄을 차지하므로 굵은 아랫선을 위 칸에도 준다
+          var last = r === hdr - 1 || (two && !groups[c]);
           cell.s = {
             font: { name: FONT, sz: 10, bold: true, color: { rgb: '1D4ED8' } },
             fill: { patternType: 'solid', fgColor: { rgb: 'EEF4FF' } },
             alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
-            border: { top: LINE, left: LINE, right: LINE, bottom: { style: 'medium', color: { rgb: '2F6FED' } } }
+            border: { top: LINE, left: LINE, right: LINE, bottom: last ? { style: 'medium', color: { rgb: '2F6FED' } } : LINE }
           };
           continue;
         }
-        var v = rows[r - 1][c];
+        var v = rows[r - hdr][c];
         var s = {
           font: { name: FONT, sz: 10, color: { rgb: '111827' } },
           border: { top: LINE, bottom: LINE, left: LINE, right: LINE },
@@ -105,7 +125,7 @@
           if (status[c] && STATUS_COLOR[v]) s.font = { name: FONT, sz: 10, bold: true, color: { rgb: STATUS_COLOR[v] } };
         }
         if (wrapCol[c]) s.alignment.wrapText = true;
-        var raw = links[r - 1][c];
+        var raw = links[r - hdr][c];
         if (isLink(raw) && raw.link) {
           cell.l = { Target: String(raw.link) };
           s.font = { name: FONT, sz: 10, color: { rgb: '0563C1' }, underline: true };
@@ -113,7 +133,7 @@
         cell.s = s;
       }
     }
-    if (rows.length) ws['!autofilter'] = { ref: 'A1:' + X.utils.encode_col(headers.length - 1) + (rows.length + 1) };
+    if (rows.length) ws['!autofilter'] = { ref: 'A' + hdr + ':' + X.utils.encode_col(headers.length - 1) + (rows.length + hdr) };
     return ws;
   }
 
@@ -121,15 +141,15 @@
     if (!global.XLSX) throw new Error('xlsx-js-style 이 로드되지 않았습니다');
     var wb = global.XLSX.utils.book_new();
     sheets.forEach(function (sh) {
-      global.XLSX.utils.book_append_sheet(wb, buildSheet(sh.headers, sh.rows), String(sh.name).slice(0, 31));
+      global.XLSX.utils.book_append_sheet(wb, buildSheet(sh.headers, sh.rows, sh.groups), String(sh.name).slice(0, 31));
     });
     if (!/\.xlsx$/i.test(filename)) filename += '.xlsx';
     global.XLSX.writeFile(wb, filename);
   }
 
   global.TwExcel = {
-    download: function (filename, sheetName, headers, rows) {
-      downloadSheets(filename, [{ name: sheetName, headers: headers, rows: rows }]);
+    download: function (filename, sheetName, headers, rows, groups) {
+      downloadSheets(filename, [{ name: sheetName, headers: headers, rows: rows, groups: groups }]);
     },
     downloadSheets: downloadSheets
   };
