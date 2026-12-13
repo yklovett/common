@@ -181,6 +181,7 @@
  *   await TwBusy(btn, async () => { ... fetch ... })
  *     처리 중에는 버튼 비활성 + 아이콘 자리에 스피너(문구 유지). 이미 처리 중이면 아무것도 안 함(중복 클릭 방지)
  *     fn 의 결과를 그대로 돌려주고, 예외도 그대로 던진다(끝나면 버튼은 항상 원래대로)
+ *   TwBusy.track(btn, loadData())  — 첫 화면 로딩처럼 사용자가 누르지 않은 조회에도 같은 스피너. 건너뛰지 않고 항상 실행
  *
  *   TwFlash(tr)  — 저장·수정 직후 바뀐 행(또는 요소)을 연한 파랑으로 1.4초 강조
  *
@@ -217,6 +218,39 @@
             btn.disabled = wasDisabled;
             btn.removeAttribute('aria-busy');
         }
+    };
+
+    /* TwBusy.track(btn, promise 또는 함수) — 사용자가 누르지 않은 조회(첫 화면 로딩 등)에도 같은 스피너 (2026-12-13)
+     *   TwBusy 와 달리 이미 처리 중이어도 건너뛰지 않음(조회는 항상 실행). 같은 버튼에 여러 개가 겹치면 모두 끝난 뒤 원복
+     *   결과·예외는 그대로 돌려줌 */
+    var tracks = new WeakMap();
+    global.TwBusy.track = function (btn, work) {
+        var p;
+        try { p = Promise.resolve(typeof work === 'function' ? work() : work); } catch (e) { p = Promise.reject(e); }
+        if (!btn) return p;
+        var t = tracks.get(btn);
+        if (!t) {
+            if (btn.getAttribute('aria-busy') === 'true') return p;   // 사용자가 누른 TwBusy 가 이미 돌고 있음
+            var icon = btn.querySelector('i.bi, i[class*="bi-"], i.fa, i.fas, i.far');
+            var spin = document.createElement('span');
+            spin.className = 'tw-busy-spin';
+            spin.setAttribute('aria-hidden', 'true');
+            t = { n: 0, icon: icon, spin: spin, wasDisabled: btn.disabled };
+            tracks.set(btn, t);
+            btn.setAttribute('aria-busy', 'true');
+            btn.disabled = true;
+            if (icon) icon.replaceWith(spin); else { spin.style.marginRight = '.35em'; btn.insertBefore(spin, btn.firstChild); }
+        }
+        t.n++;
+        var done = function () {
+            if (--t.n > 0) return;
+            tracks.delete(btn);
+            if (t.icon) t.spin.replaceWith(t.icon); else t.spin.remove();
+            btn.disabled = t.wasDisabled;
+            btn.removeAttribute('aria-busy');
+        };
+        p.then(done, done);
+        return p;
     };
 
     global.TwFlash = function (el) {
