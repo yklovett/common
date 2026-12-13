@@ -1480,3 +1480,53 @@
 
     global.TwScan = { bind: bind, busy: busy };
 })(window);
+
+/* 체크 드롭다운(복수 선택 필터) — TwCheckMenu (2026-12-13. pkg 빌드 이력·상용 버전·변경 이력이 각자 쓰던 모양을 공통으로)
+ *
+ *   <div class="dropdown tw-check-menu" data-empty="전체" data-all="RHEL 전체">
+ *     <button class="btn btn-outline-secondary btn-sm dropdown-toggle w-100 form-control-sm" type="button"
+ *             data-bs-toggle="dropdown" data-bs-auto-close="outside"><span class="tw-check-text">전체</span></button>
+ *     <ul class="dropdown-menu">
+ *       <li><label class="dropdown-item-text"><input type="checkbox" name="rhel" value="9"> RHEL 9</label></li> ...
+ *     </ul>
+ *   </div>
+ *
+ *   버튼 글자: 0개 = data-empty(기본 '전체') · 전부 = data-all(있을 때만) · 1개 = 그 항목 글자 · 여러 개 = 'N개 선택'
+ *   체크를 바꾸면 글자를 저절로 맞춘다. JS 로 체크를 바꾼 뒤(TwFilterStore 복원·초기화)는 TwCheckMenu.sync(el) 또는 syncAll()
+ *   TwCheckMenu.values(el) → 체크된 value 배열. 저장은 TwFilterStore 가 checkbox name+value 로 한다
+ */
+(function (global) {
+    'use strict';
+    if (global.TwCheckMenu) return;
+
+    function root(el) {
+        if (typeof el === 'string') el = document.querySelector(el);
+        return el && el.closest ? (el.classList.contains('tw-check-menu') ? el : el.closest('.tw-check-menu')) : null;
+    }
+    function boxes(r) { return Array.prototype.slice.call(r.querySelectorAll('input[type="checkbox"]')); }
+
+    function sync(el) {
+        var r = root(el);
+        if (!r) return;
+        var all = boxes(r), on = all.filter(function (b) { return b.checked; });
+        var t = r.querySelector('.tw-check-text');
+        if (!t) return;
+        if (!on.length) t.textContent = r.getAttribute('data-empty') || '전체';
+        else if (on.length === all.length && r.hasAttribute('data-all')) t.textContent = r.getAttribute('data-all');
+        else if (on.length === 1) t.textContent = (on[0].closest('label') || on[0]).textContent.trim() || on[0].value;
+        else t.textContent = on.length + '개 선택';
+    }
+    function syncAll() { Array.prototype.forEach.call(document.querySelectorAll('.tw-check-menu'), sync); }
+    function values(el) {
+        var r = root(el);
+        return r ? boxes(r).filter(function (b) { return b.checked; }).map(function (b) { return b.value; }) : [];
+    }
+
+    document.addEventListener('change', function (e) {
+        if (e.target && e.target.type === 'checkbox' && e.target.closest('.tw-check-menu')) sync(e.target);
+    });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncAll);
+    else syncAll();
+
+    global.TwCheckMenu = { sync: sync, syncAll: syncAll, values: values };
+})(window);
