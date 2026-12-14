@@ -1536,13 +1536,13 @@
 /* 표 칸 '…' 즉시 툴팁 (2026-12-14 사용자 결정, 전 서비스 공통)
  *   모든 표의 td·th 에서 글자가 잘려 '…' 로 보이는 요소(칸 자체 또는 칸 안 말줄임 요소)에
  *   마우스를 올리면 지연 없이 전체 글자를 말풍선으로 보여 준다. 안 잘린 칸은 아무것도 안 함.
- *   - 잘린 요소에 title 이 있으면 그 글자를 쓰고, 올려 둔 동안만 title 을 떼어 브라우저 기본 말풍선이 겹치지 않게 함
+ *   - 잘린 요소나 그 위(칸까지)에 title 이 있으면 그 글자를 쓰고, 올려 둔 동안만 title 을 떼어 브라우저 기본 말풍선이 겹치지 않게 함
  *   - 입력칸·Bootstrap 말풍선(data-bs-toggle="tooltip")이 걸린 칸, data-tw-notip 을 단 표·칸은 제외
  */
 (function (global) {
     if (global.__twCellTip) return;
     global.__twCellTip = true;
-    var tip = null, curCell = null, curEl = null;
+    var tip = null, curCell = null, curEl = null, curTitled = null;
 
     function clippedIn(target, cell) {
         for (var el = target; el && el.nodeType === 1 && cell.contains(el); el = el.parentElement) {
@@ -1552,17 +1552,20 @@
     }
     function hide() {
         if (tip) tip.hidden = true;
-        if (curEl && curEl.hasAttribute('data-tw-tip-title')) {
-            curEl.setAttribute('title', curEl.getAttribute('data-tw-tip-title'));
-            curEl.removeAttribute('data-tw-tip-title');
+        if (curTitled) {
+            curTitled.setAttribute('title', curTitled.getAttribute('data-tw-tip-title'));
+            curTitled.removeAttribute('data-tw-tip-title');
         }
-        curCell = curEl = null;
+        curCell = curEl = curTitled = null;
     }
     function show(cell, el) {
-        var text = el.getAttribute('title') || (el.innerText || el.textContent || '');
+        // 잘린 요소나 그 위(칸까지)에 title 이 있으면 그 글자(예: 복사 칸의 전체 값)를 쓰고, 올려 둔 동안 떼어 기본 말풍선이 겹치지 않게
+        var titled = el.closest('[title]');
+        if (titled && !cell.contains(titled)) titled = null;
+        var text = (titled && titled.getAttribute('title')) || (el.innerText || el.textContent || '');
         text = text.replace(/[ \t]+/g, ' ').trim();
         if (!text) return;
-        if (el.hasAttribute('title')) { el.setAttribute('data-tw-tip-title', el.getAttribute('title')); el.removeAttribute('title'); }
+        if (titled) { titled.setAttribute('data-tw-tip-title', titled.getAttribute('title')); titled.removeAttribute('title'); curTitled = titled; }
         if (!tip) { tip = document.createElement('div'); tip.className = 'tw-cell-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
         curCell = cell; curEl = el;
         tip.textContent = text;
