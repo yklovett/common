@@ -467,6 +467,7 @@
  *   - 머리글을 우클릭하면 열 목록(체크) 메뉴. 모든 열을 숨길 수 있되, 머리글이 사라져 다시 못 여는 일을 막으려고 마지막 한 열은 남긴다
  *   - 숨긴 열은 화면(URL 경로)·표(id, 없으면 화면 안 순번)별로 머리글 글자로 저장(TwStore — localStorage + admin 서버 사본) → 새로고침·캐시 삭제해도 유지
  *   - 표가 표 묶음보다 넓어 가로 스크롤이 생기면 데이터가 처음 그려질 때·창을 줄일 때 열 폭을 표 묶음에 맞춘다(2026-12-08)
+ *     스스로 열 폭을 맞추는 표는 table 에 data-tw-fit-self 를 붙이면 공통 폭 맞춤을 건너뛰고, 열을 숨기거나 보일 때 table 에 tw-columns-change 이벤트를 보낸다(2026-12-14)
  *     '…' 로 잘린 칸은 마우스를 올리면 전체 글자가 말풍선(title)으로 보인다
  *     단, 맞추면 긴 열이 110px 보다 좁아질 때(날짜·IP 까지 잘려 레이아웃이 망가짐)는 맞추지 않고 가로 스크롤을 둔다(data-tw-wide=그때 상한 px)
  *     버튼·입력칸이 든 열(관리·선택)은 줄이지 않는다
@@ -605,6 +606,8 @@
         // 폭 맞춤: 열을 바꿨을 때(refit), 또는 숨긴 열이 있는 표에 데이터가 처음 그려졌을 때 한 번
         // 그 뒤 페이지 넘김·정렬·다시 그리기는 폭을 그대로 둔다(넘길 때마다 열 폭이 흔들리지 않게)
         if (!global.TwTable) return;
+        // 표가 스스로 열 폭을 맞추는 경우(data-tw-fit-self): 공통 폭 맞춤은 하지 않고, 사용자가 열을 숨기거나 보였을 때 tw-columns-change 이벤트만 알린다
+        if (table.hasAttribute('data-tw-fit-self')) { if (refit) table.dispatchEvent(new CustomEvent('tw-columns-change')); return; }
         if (refit || over || (st.hidden.size && !st.fitted && hasData(table))) {
             // 사용자가 열을 바꾼 게 아니라 넘쳐서 맞추는 경우만 '억지로 줄이지 않기'(20% 넘게 줄여야 하면 가로 스크롤 유지)
             var auto = over && !refit && !st.hidden.size && !st.touched;
