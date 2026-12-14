@@ -1537,7 +1537,7 @@
  *   모든 표의 td·th 에서 글자가 잘려 '…' 로 보이는 요소(칸 자체 또는 칸 안 말줄임 요소)에
  *   마우스를 올리면 지연 없이 전체 글자를 말풍선으로 보여 준다. 안 잘린 칸은 아무것도 안 함.
  *   - 잘린 요소나 그 위(칸까지)에 title 이 있으면 그 글자를 쓰고, 올려 둔 동안만 title 을 떼어 브라우저 기본 말풍선이 겹치지 않게 함
- *   - 입력칸·Bootstrap 말풍선(data-bs-toggle="tooltip")이 걸린 칸, data-tw-notip 을 단 표·칸은 제외
+ *   - 입력칸·Bootstrap 말풍선(data-bs-toggle="tooltip")이 걸린 칸, 불러오는 중·빈 상태 행(.tw-state-row), data-tw-notip 을 단 표·칸은 제외
  */
 (function (global) {
     if (global.__twCellTip) return;
@@ -1579,7 +1579,7 @@
     document.addEventListener('mouseover', function (e) {
         var t = e.target;
         var cell = t.closest && t.closest('td, th');
-        if (!cell || !cell.closest('table') || cell.closest('[data-tw-notip]')
+        if (!cell || !cell.closest('table') || cell.closest('[data-tw-notip], .tw-state-row')
             || t.closest('input, textarea, select, [data-bs-toggle="tooltip"]')) { if (curCell) hide(); return; }
         var el = clippedIn(t, cell);
         if (el === curEl) return;
