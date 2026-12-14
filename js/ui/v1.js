@@ -701,12 +701,6 @@
         var r = (cell || th).getBoundingClientRect();
         openMenu(table, cell ? r.left : e.clientX, cell ? r.bottom + 2 : e.clientY);
     });
-    // 폭을 맞춘 표에서 '…' 로 잘린 칸은 마우스를 올리면 전체 글자를 보여 준다(이미 title·말풍선이 있는 칸은 그대로)
-    document.addEventListener('mouseover', function (e) {
-        var cell = e.target.closest && e.target.closest('table[data-tw-fit] td, table[data-tw-fit] th');
-        if (!cell || cell.hasAttribute('title') || cell.querySelector('[title], [data-bs-toggle="tooltip"], .copyable-cell-tooltip')) return;
-        if (cell.scrollWidth > cell.clientWidth + 1) cell.setAttribute('title', (cell.textContent || '').replace(/\s+/g, ' ').trim());
-    });
     document.addEventListener('mousedown', function (e) { if (menu && !menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu && !menu.hidden) closeMenu(); });
     window.addEventListener('resize', closeMenu);
@@ -1534,4 +1528,61 @@
     else syncAll();
 
     global.TwCheckMenu = { sync: sync, syncAll: syncAll, values: values };
+})(window);
+
+/* 표 칸 '…' 즉시 툴팁 (2026-12-14 사용자 결정, 전 서비스 공통)
+ *   모든 표의 td·th 에서 글자가 잘려 '…' 로 보이는 요소(칸 자체 또는 칸 안 말줄임 요소)에
+ *   마우스를 올리면 지연 없이 전체 글자를 말풍선으로 보여 준다. 안 잘린 칸은 아무것도 안 함.
+ *   - 잘린 요소에 title 이 있으면 그 글자를 쓰고, 올려 둔 동안만 title 을 떼어 브라우저 기본 말풍선이 겹치지 않게 함
+ *   - 입력칸·Bootstrap 말풍선(data-bs-toggle="tooltip")이 걸린 칸, data-tw-notip 을 단 표·칸은 제외
+ */
+(function (global) {
+    if (global.__twCellTip) return;
+    global.__twCellTip = true;
+    var tip = null, curCell = null, curEl = null;
+
+    function clippedIn(target, cell) {
+        for (var el = target; el && el.nodeType === 1 && cell.contains(el); el = el.parentElement) {
+            if (el.scrollWidth > el.clientWidth + 1 && /^(hidden|clip)$/.test(getComputedStyle(el).overflowX)) return el;
+        }
+        return null;
+    }
+    function hide() {
+        if (tip) tip.hidden = true;
+        if (curEl && curEl.hasAttribute('data-tw-tip-title')) {
+            curEl.setAttribute('title', curEl.getAttribute('data-tw-tip-title'));
+            curEl.removeAttribute('data-tw-tip-title');
+        }
+        curCell = curEl = null;
+    }
+    function show(cell, el) {
+        var text = el.getAttribute('title') || (el.innerText || el.textContent || '');
+        text = text.replace(/[ \t]+/g, ' ').trim();
+        if (!text) return;
+        if (el.hasAttribute('title')) { el.setAttribute('data-tw-tip-title', el.getAttribute('title')); el.removeAttribute('title'); }
+        if (!tip) { tip = document.createElement('div'); tip.className = 'tw-cell-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
+        curCell = cell; curEl = el;
+        tip.textContent = text;
+        tip.hidden = false;
+        var r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
+        var top = r.bottom + 6;
+        if (top + t.height > window.innerHeight - 4) top = Math.max(4, r.top - t.height - 6);
+        tip.style.top = top + 'px';
+        tip.style.left = Math.max(8, Math.min(r.left, window.innerWidth - t.width - 8)) + 'px';
+    }
+    document.addEventListener('mouseover', function (e) {
+        var t = e.target;
+        var cell = t.closest && t.closest('td, th');
+        if (!cell || !cell.closest('table') || cell.closest('[data-tw-notip]')
+            || t.closest('input, textarea, select, [data-bs-toggle="tooltip"]')) { if (curCell) hide(); return; }
+        var el = clippedIn(t, cell);
+        if (el === curEl) return;
+        hide();
+        if (el) show(cell, el);
+    });
+    document.addEventListener('mouseout', function (e) {
+        if (curCell && !(e.relatedTarget && curCell.contains(e.relatedTarget))) hide();
+    });
+    window.addEventListener('scroll', function () { if (curCell) hide(); }, true);
+    window.addEventListener('blur', function () { if (curCell) hide(); });
 })(window);
