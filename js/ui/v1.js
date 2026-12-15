@@ -1496,27 +1496,41 @@
  *   버튼 글자: 0개 = data-empty(기본 '전체') · 전부 = data-all(있을 때만) · 1개 = 그 항목 글자 · 여러 개 = 'N개 선택'
  *   체크를 바꾸면 글자를 저절로 맞춘다. JS 로 체크를 바꾼 뒤(TwFilterStore 복원·초기화)는 TwCheckMenu.sync(el) 또는 syncAll()
  *   TwCheckMenu.values(el) → 체크된 value 배열. 저장은 TwFilterStore 가 checkbox name+value 로 한다
+ *
+ *   선택지가 5개를 넘으면(2026-12-16 사용자 결정 D안) 목록 위에 저절로 붙음 — 서비스 코드 변경 없음
+ *     글자 입력칸(친 글자로 항목 거름) · '전체 N / 선택됨 M' 탭 · 'N개 중 M개 선택 · 전체 선택 · 해제' 줄
+ *     - 전체 선택·해제는 지금 보이는(걸러진) 항목만, change 는 한 번만 보냄(항목마다 조회가 돌지 않게)
+ *     - 열 때 고른 항목을 위로 올림(원래 순서는 data-tw-ord 로 기억), 닫으면 입력·탭을 처음으로
+ *     - 서비스가 목록을 다시 그려도(innerHTML) 감시해 다시 붙임. 입력칸은 id·name 이 없어 필터 기억(TwFilterStore)에 안 들어감
  */
 (function (global) {
     'use strict';
     if (global.TwCheckMenu) return;
+    var LIMIT = 5;   // 이 개수를 넘으면 검색·탭·전체 선택 줄
 
     function root(el) {
         if (typeof el === 'string') el = document.querySelector(el);
         return el && el.closest ? (el.classList.contains('tw-check-menu') ? el : el.closest('.tw-check-menu')) : null;
     }
-    function boxes(r) { return Array.prototype.slice.call(r.querySelectorAll('input[type="checkbox"]')); }
+    function boxes(r) {
+        return Array.prototype.slice.call(r.querySelectorAll('input[type="checkbox"]'))
+            .filter(function (b) { return !b.closest('.tw-cm-head'); });
+    }
+    function itemOf(b) { return b.closest('li') || b.closest('label') || b; }
+    function labelOf(b) { return ((b.closest('label') || b).textContent || '').trim() || b.value; }
 
     function sync(el) {
         var r = root(el);
         if (!r) return;
         var all = boxes(r), on = all.filter(function (b) { return b.checked; });
         var t = r.querySelector('.tw-check-text');
-        if (!t) return;
-        if (!on.length) t.textContent = r.getAttribute('data-empty') || '전체';
-        else if (on.length === all.length && r.hasAttribute('data-all')) t.textContent = r.getAttribute('data-all');
-        else if (on.length === 1) t.textContent = (on[0].closest('label') || on[0]).textContent.trim() || on[0].value;
-        else t.textContent = on.length + '개 선택';
+        if (t) {
+            if (!on.length) t.textContent = r.getAttribute('data-empty') || '전체';
+            else if (on.length === all.length && r.hasAttribute('data-all')) t.textContent = r.getAttribute('data-all');
+            else if (on.length === 1) t.textContent = labelOf(on[0]);
+            else t.textContent = on.length + '개 선택';
+        }
+        if (r._twCm) refresh(r);
     }
     function syncAll() { Array.prototype.forEach.call(document.querySelectorAll('.tw-check-menu'), sync); }
     function values(el) {
@@ -1524,11 +1538,166 @@
         return r ? boxes(r).filter(function (b) { return b.checked; }).map(function (b) { return b.value; }) : [];
     }
 
-    document.addEventListener('change', function (e) {
-        if (e.target && e.target.type === 'checkbox' && e.target.closest('.tw-check-menu')) sync(e.target);
+    /* ── 5개 초과: 검색·탭·전체 선택 줄 ── */
+    function menuOf(r) { return r.querySelector('.dropdown-menu'); }
+
+    function ensure(r) {
+        var menu = menuOf(r);
+        if (!menu) return;
+        var all = boxes(r);
+        var head = menu.querySelector(':scope > .tw-cm-head');
+        if (all.length <= LIMIT) {
+            if (head) { head.remove(); menu.classList.remove('tw-cm-big'); }
+            var em0 = menu.querySelector(':scope > .tw-cm-empty');
+            if (em0) em0.remove();
+            all.forEach(function (b) { itemOf(b).classList.remove('tw-cm-hide'); });
+            r._twCm = null;
+            return;
+        }
+        all.forEach(function (b, i) { var it = itemOf(b); if (!it.hasAttribute('data-tw-ord')) it.setAttribute('data-tw-ord', String(i)); });
+        if (!r._twCm) r._twCm = { q: '', tab: 'all' };
+        if (!head) {
+            head = document.createElement(menu.tagName === 'UL' ? 'li' : 'div');
+            head.className = 'tw-cm-head';
+            head.innerHTML =
+                '<div class="tw-cm-search"><i class="bi bi-search"></i>' +
+                '<input type="text" class="form-control form-control-sm" autocomplete="off" placeholder="검색"></div>' +
+                '<div class="tw-cm-tabs"><button type="button" data-tw-tab="all" class="on"></button><button type="button" data-tw-tab="sel"></button></div>' +
+                '<div class="tw-cm-bar"><span class="tw-cm-count"></span>' +
+                '<span><button type="button" data-tw-act="all">전체 선택</button> · <button type="button" data-tw-act="none">해제</button></span></div>';
+            menu.insertBefore(head, menu.firstChild);
+            menu.classList.add('tw-cm-big');
+            var inp = head.querySelector('input');
+            // 입력칸의 input·change 가 필터 줄(서비스 조회·필터 기억)로 번지지 않게
+            ['input', 'change', 'keyup'].forEach(function (ev) {
+                inp.addEventListener(ev, function (e) {
+                    e.stopPropagation();
+                    if (ev === 'input') { r._twCm.q = inp.value.trim(); refresh(r); }
+                });
+            });
+            inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+            head.addEventListener('click', function (e) {
+                var btn = e.target.closest('button');
+                if (!btn) return;
+                e.preventDefault();
+                if (btn.hasAttribute('data-tw-tab')) { r._twCm.tab = btn.getAttribute('data-tw-tab'); refresh(r); return; }
+                var on = btn.getAttribute('data-tw-act') === 'all', last = null;
+                visible(r).forEach(function (b) { if (b.checked !== on) { b.checked = on; last = b; } });
+                if (last) last.dispatchEvent(new Event('change', { bubbles: true }));   // 한 번만 — 서비스 조회가 항목 수만큼 돌지 않게
+                else refresh(r);
+            });
+        }
+        var ph = r.getAttribute('data-search-placeholder');
+        if (!ph) {
+            var lab = r.parentElement && r.parentElement.querySelector(':scope > label');
+            ph = lab ? lab.textContent.trim() + ' 검색' : '검색';
+        }
+        head.querySelector('input').placeholder = ph;
+        refresh(r);
+    }
+
+    function matches(r, b) {
+        var st = r._twCm;
+        if (st.tab === 'sel' && !b.checked) return false;
+        return !st.q || labelOf(b).toLowerCase().indexOf(st.q.toLowerCase()) >= 0;
+    }
+    function visible(r) { return boxes(r).filter(function (b) { return matches(r, b); }); }
+
+    function refresh(r) {
+        var st = r._twCm, menu = menuOf(r);
+        if (!st || !menu) return;
+        var all = boxes(r), shown = 0, on = 0;
+        all.forEach(function (b) {
+            var ok = matches(r, b);
+            itemOf(b).classList.toggle('tw-cm-hide', !ok);
+            if (ok) shown++;
+            if (b.checked) on++;
+        });
+        var head = menu.querySelector(':scope > .tw-cm-head');
+        if (head) {
+            var tabs = head.querySelectorAll('[data-tw-tab]');
+            tabs[0].textContent = '전체 ' + all.length;
+            tabs[1].textContent = '선택됨 ' + on;
+            Array.prototype.forEach.call(tabs, function (t) { t.classList.toggle('on', t.getAttribute('data-tw-tab') === st.tab); });
+            head.querySelector('.tw-cm-count').textContent = (st.q || st.tab === 'sel') ? shown + ' / ' + all.length + '개' : all.length + '개 중 ' + on + '개 선택';
+        }
+        var em = menu.querySelector(':scope > .tw-cm-empty');
+        if (!shown) {
+            if (!em) {
+                em = document.createElement(menu.tagName === 'UL' ? 'li' : 'div');
+                em.className = 'tw-cm-empty';
+                menu.appendChild(em);
+            }
+            em.textContent = st.tab === 'sel' && !st.q ? '고른 항목이 없습니다' : '맞는 항목이 없습니다';
+        } else if (em) em.remove();
+    }
+
+    // 열 때: 고른 항목을 위로(그 안·나머지는 원래 순서) + 입력칸에 바로 입력
+    function lift(r) {
+        var all = boxes(r);
+        if (!all.length) return;
+        var parent = itemOf(all[0]).parentNode;
+        var items = all.map(function (b) { return { el: itemOf(b), on: b.checked, ord: +(itemOf(b).getAttribute('data-tw-ord') || 0) }; })
+            .filter(function (x) { return x.el.parentNode === parent; });
+        items.sort(function (a, b) { return (b.on - a.on) || (a.ord - b.ord); });
+        r._twCmMoving = true;
+        items.forEach(function (x) { parent.appendChild(x.el); });
+        var em = parent.querySelector(':scope > .tw-cm-empty');
+        if (em) parent.appendChild(em);
+        setTimeout(function () { r._twCmMoving = false; }, 0);   // 감시 콜백(마이크로태스크)이 지난 뒤 풂
+    }
+    document.addEventListener('shown.bs.dropdown', function (e) {
+        var r = root(e.target);
+        if (!r || !r._twCm) return;
+        lift(r);
+        var inp = r.querySelector('.tw-cm-head input');
+        if (inp) inp.focus();
     });
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncAll);
-    else syncAll();
+    document.addEventListener('hidden.bs.dropdown', function (e) {
+        var r = root(e.target);
+        if (!r || !r._twCm) return;
+        r._twCm.q = ''; r._twCm.tab = 'all';
+        var inp = r.querySelector('.tw-cm-head input');
+        if (inp) inp.value = '';
+        refresh(r);
+    });
+
+    document.addEventListener('change', function (e) {
+        if (e.target && e.target.type === 'checkbox' && e.target.closest('.tw-check-menu') && !e.target.closest('.tw-cm-head')) sync(e.target);
+    });
+
+    // 처음 + 서비스가 항목을 그리거나 다시 그릴 때(데이터로 만드는 목록) 붙이기
+    var pending = false;
+    function scan() {
+        pending = false;
+        Array.prototype.forEach.call(document.querySelectorAll('.tw-check-menu'), function (r) { ensure(r); sync(r); });
+    }
+    function start() {
+        scan();
+        new MutationObserver(function (list) {
+            if (pending) return;
+            for (var i = 0; i < list.length; i++) {
+                var m = list[i], t = m.target;
+                if (!(t.closest && t.closest('.tw-check-menu'))) {
+                    // 체크 드롭다운이 통째로 새로 생긴 경우
+                    var added = Array.prototype.some.call(m.addedNodes, function (n) { return n.nodeType === 1 && (n.matches('.tw-check-menu, .tw-check-menu *') || n.querySelector('.tw-check-menu')); });
+                    if (!added) continue;
+                } else {
+                    var r = root(t);
+                    if (r && r._twCmMoving) continue;
+                    // 항목(요소)이 들어오거나 빠진 경우만 — 글자 바뀜(버튼 글자·탭 숫자)과 우리가 붙인 머리·빈 줄은 무시(무한 반복 방지)
+                    var isItem = function (n) { return n.nodeType === 1 && !n.classList.contains('tw-cm-head') && !n.classList.contains('tw-cm-empty') && !(n.closest && n.closest('.tw-cm-head')); };
+                    if (t.closest('.tw-cm-head') ||
+                        !(Array.prototype.some.call(m.addedNodes, isItem) || Array.prototype.some.call(m.removedNodes, isItem))) continue;
+                }
+                pending = true;
+                (global.queueMicrotask || setTimeout)(scan);
+                return;
+            }
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
 
     global.TwCheckMenu = { sync: sync, syncAll: syncAll, values: values };
 })(window);
