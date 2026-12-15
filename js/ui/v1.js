@@ -1592,3 +1592,204 @@
     window.addEventListener('scroll', function () { if (curCell) hide(); }, true);
     window.addEventListener('blur', function () { if (curCell) hide(); });
 })(window);
+
+/* 조직도 부서 필터 TwDeptPicker (2026-12-15 사용자 선택 B안, 전 서비스 공통)
+ *   다른 입력칸과 같은 모양의 선택 칸 → 드롭다운(검색칸 + '전체 부서' + 조직도 트리). 단일 선택, 고른 부서의 하위 부서까지 포함
+ *   검색하면 트리 대신 상위 경로가 붙은 부서 목록. 선택 칸의 × 는 '전체 부서'로 되돌림
+ *
+ *   var dp = TwDeptPicker.create({
+ *       el: 'deptPicker',            // 선택 칸을 그릴 빈 요소(id 또는 요소)
+ *       input: 'filterDept',         // 값을 담는 숨은 입력칸(id 또는 요소) — TwFilterStore 가 이 칸으로 기억
+ *       valueBy: 'seq',              // 숨은 칸에 넣을 값: 'seq'(DeptSeq, 기본) | 'name'(DeptName)
+ *       load: '/api/departments',    // 주소(응답 배열 또는 {departments:[]}) 또는 Promise 를 돌려주는 함수
+ *                                    //   부서: {DeptSeq, DeptName, UppDeptSeq, DispSeq} 평면 목록 또는 children 을 가진 트리
+ *       defaultSeq: 70,              // (선택) 숨은 칸이 비었고 복원값도 없을 때 처음 고를 부서
+ *       allLabel: '전체 부서',        // (선택)
+ *       width: 220,                  // (선택) 선택 칸 폭(px)
+ *       onChange: function (dp) {}   // 사용자가 고르거나 해제했을 때
+ *   });
+ *   dp.selected()  → {seq, name, path:[상위..이름]} | null(전체)
+ *   dp.seqs()      → 고른 부서 + 하위 전체 DeptSeq Set | null(전체)
+ *   dp.names()     → 고른 부서 + 하위 전체 부서명 배열 | null(전체)
+ *   dp.sync()      → 숨은 칸 값으로 다시 맞춤(TwFilterStore 복원 뒤 onRestore 에서 호출)
+ *   dp.set(seq) / dp.clear()  → 코드로 고르기·해제(onChange 는 부르지 않음)
+ *   dp.ready       → 조직도를 받은 뒤 끝나는 Promise
+ *   ★ 검색칸은 id·name 이 없어 TwFilterStore 가 저장하지 않음. 검색 중에는 목록만 다시 그려 한글 입력이 깨지지 않음
+ */
+(function (global) {
+    if (global.TwDeptPicker) return;
+    function $(x) { return typeof x === 'string' ? document.getElementById(x) : x; }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function hl(s, q) {
+        if (!q) return esc(s);
+        var i = String(s).toLowerCase().indexOf(q.toLowerCase());
+        if (i < 0) return esc(s);
+        return esc(s.slice(0, i)) + '<mark class="tw-dp-mark">' + esc(s.slice(i, i + q.length)) + '</mark>' + esc(s.slice(i + q.length));
+    }
+
+    function create(opts) {
+        var box = $(opts.el), hidden = $(opts.input);
+        if (!box) return null;
+        var byName = opts.valueBy === 'name';
+        var allLabel = opts.allLabel || '전체 부서';
+        var nodes = {}, roots = [], sel = null, open = false, q = '', exp = {}, loaded = false, restored = false;
+
+        box.classList.add('tw-dp');
+        box.innerHTML =
+            '<button type="button" class="tw-dp-btn" aria-haspopup="true" aria-expanded="false"' + (opts.width ? ' style="width:' + (+opts.width) + 'px"' : '') + '></button>' +
+            '<div class="tw-dp-menu" hidden>' +
+            '<div class="tw-dp-search"><i class="bi bi-search"></i><input type="text" class="form-control" placeholder="부서명 검색" autocomplete="off"></div>' +
+            '<div class="tw-dp-body"></div>' +
+            '<div class="tw-dp-foot"><span>고른 부서의 하위 부서까지 포함</span><span class="tw-dp-count"></span></div>' +
+            '</div>';
+        var btn = box.querySelector('.tw-dp-btn'), menu = box.querySelector('.tw-dp-menu'),
+            search = box.querySelector('.tw-dp-search input'), body = box.querySelector('.tw-dp-body');
+
+        function build(list) {
+            nodes = {}; roots = [];
+            var flat = [];
+            (function walk(arr, parent) {
+                (arr || []).forEach(function (d) {
+                    if (d == null || d.DeptSeq == null) return;
+                    flat.push({ d: d, p: parent });
+                    if (d.children && d.children.length) walk(d.children, d.DeptSeq);
+                });
+            })(list, null);
+            flat.forEach(function (x) {
+                var d = x.d;
+                nodes[d.DeptSeq] = { seq: d.DeptSeq, name: d.DeptName, disp: +d.DispSeq || 0, up: x.p != null ? x.p : d.UppDeptSeq, kids: [] };
+            });
+            Object.keys(nodes).forEach(function (k) {
+                var n = nodes[k], p = n.up != null ? nodes[n.up] : null;
+                if (p && p !== n) { p.kids.push(n); n.parent = p; } else roots.push(n);
+            });
+            var sort = function (a, b) { return a.disp - b.disp || String(a.name).localeCompare(b.name); };
+            roots.sort(sort);
+            Object.keys(nodes).forEach(function (k) { nodes[k].kids.sort(sort); });
+            (function depth(arr, lv) { arr.forEach(function (n) { n.lv = lv; if (lv < 2) exp[n.seq] = true; depth(n.kids, lv + 1); }); })(roots, 0);
+        }
+        function pathOf(n) { var p = []; for (var x = n; x; x = x.parent) p.unshift(x.name); return p; }
+        function count(n) { return n.kids.reduce(function (s, k) { return s + 1 + count(k); }, 0); }
+        function desc(n, out) { out.push(n); n.kids.forEach(function (k) { desc(k, out); }); return out; }
+        function findByValue(v) {
+            if (v == null || v === '') return null;
+            if (!byName) return nodes[v] || nodes[+v] || null;
+            for (var k in nodes) if (nodes[k].name === v) return nodes[k];
+            return null;
+        }
+
+        function drawBtn() {
+            btn.innerHTML = '<span class="tw-dp-name' + (sel ? '' : ' is-all') + '">' + esc(sel ? sel.name : (hidden && hidden.value && !loaded ? hidden.value : allLabel)) + '</span>' +
+                (sel && sel.kids.length ? '<span class="tw-dp-sub">하위 포함</span>' : '') +
+                (sel ? '<i class="bi bi-x-circle-fill tw-dp-x" title="' + esc(allLabel) + '로"></i>' : '') +
+                '<i class="bi bi-chevron-down tw-dp-ar"></i>';
+            btn.title = sel ? pathOf(sel).join(' › ') : '';
+            btn.classList.toggle('is-open', open);
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        function treeHtml() {
+            var html = '';
+            (function rec(arr) {
+                arr.forEach(function (n) {
+                    var has = n.kids.length > 0, ex = !!exp[n.seq];
+                    html += '<div class="tw-dp-node' + (sel === n ? ' is-sel' : '') + (has && ex ? ' is-exp' : '') + '" data-seq="' + esc(n.seq) + '">' +
+                        '<span class="tw-dp-tg"' + (has ? ' data-tg="1"' : '') + '>' + (has ? '<i class="bi bi-chevron-right"></i>' : '') + '</span>' +
+                        '<span class="tw-dp-nm">' + esc(n.name) + '</span>' + (has ? '<span class="tw-dp-cnt">' + count(n) + '</span>' : '') + '</div>';
+                    if (has && ex) { html += '<div class="tw-dp-kids">'; rec(n.kids); html += '</div>'; }
+                });
+            })(roots);
+            return html;
+        }
+        function drawBody() {
+            if (!loaded) { body.innerHTML = '<div class="tw-dp-empty">조직도를 불러오는 중…</div>'; return; }
+            var html = '';
+            if (q) {
+                var ql = q.toLowerCase();
+                Object.keys(nodes).map(function (k) { return nodes[k]; })
+                    .filter(function (n) { return String(n.name).toLowerCase().indexOf(ql) >= 0; })
+                    .sort(function (a, b) { return a.lv - b.lv || a.disp - b.disp; })
+                    .forEach(function (n) {
+                        var up = pathOf(n).slice(0, -1);
+                        html += '<div class="tw-dp-hit' + (sel === n ? ' is-sel' : '') + '" data-seq="' + esc(n.seq) + '"><div class="tw-dp-hn">' + hl(n.name, q) + '</div>' +
+                            '<div class="tw-dp-hp">' + (up.length ? esc(up.join(' › ')) : '최상위') + '</div></div>';
+                    });
+                body.innerHTML = html || '<div class="tw-dp-empty">일치하는 부서 없음</div>';
+                return;
+            }
+            if (sel && sel.parent) html += '<div class="tw-dp-path">' + esc(pathOf(sel).slice(0, -1).join(' › ')) + ' › <b>' + esc(sel.name) + '</b></div>';
+            html += '<div class="tw-dp-all' + (sel ? '' : ' is-sel') + '" data-all="1"><i class="bi bi-diagram-3"></i> ' + esc(allLabel) + '</div>';
+            html += '<div class="tw-dp-tree">' + (roots.length ? treeHtml() : '<div class="tw-dp-empty">부서 정보 없음</div>') + '</div>';
+            body.innerHTML = html;
+            var cur = body.querySelector('.tw-dp-node.is-sel');
+            if (cur) { var t = body.querySelector('.tw-dp-tree'); if (t) t.scrollTop = cur.offsetTop - t.offsetTop - 60; }
+        }
+        function setOpen(v) {
+            open = v; menu.hidden = !v; q = ''; search.value = '';
+            if (v) {
+                if (sel) for (var x = sel.parent; x; x = x.parent) exp[x.seq] = true;   // 고른 부서가 보이게 상위를 펼침
+                drawBody(); search.focus();
+            }
+            drawBtn();
+        }
+        function writeHidden() {
+            if (!hidden) return;
+            hidden.value = sel ? String(byName ? sel.name : sel.seq) : '';
+            hidden.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        function pick(n, user) {
+            sel = n || null;
+            writeHidden();
+            setOpen(false);
+            if (user && opts.onChange) opts.onChange(api);
+        }
+
+        btn.addEventListener('click', function (e) {
+            if (e.target.closest('.tw-dp-x')) { e.stopPropagation(); pick(null, true); return; }
+            setOpen(!open);
+        });
+        search.addEventListener('input', function () { q = search.value.trim(); drawBody(); });
+        search.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); var f = body.querySelector('[data-seq]'); if (q && f) pick(nodes[f.dataset.seq], true); }
+        });
+        body.addEventListener('click', function (e) {
+            var tg = e.target.closest('[data-tg]');
+            if (tg) { var s = tg.parentElement.dataset.seq; exp[s] = !exp[s]; drawBody(); return; }
+            if (e.target.closest('[data-all]')) { pick(null, true); return; }
+            var it = e.target.closest('[data-seq]');
+            if (it) pick(nodes[it.dataset.seq], true);
+        });
+        document.addEventListener('mousedown', function (e) { if (open && !box.contains(e.target)) setOpen(false); });
+        document.addEventListener('keydown', function (e) { if (open && e.key === 'Escape') { setOpen(false); btn.focus(); } });
+
+        var api = {
+            selected: function () { return sel ? { seq: sel.seq, name: sel.name, path: pathOf(sel) } : null; },
+            seqs: function () { return sel ? new Set(desc(sel, []).map(function (n) { return n.seq; })) : null; },
+            names: function () { return sel ? desc(sel, []).map(function (n) { return n.name; }) : null; },
+            sync: function () { restored = true; if (loaded) { sel = findByValue(hidden && hidden.value); if (hidden && hidden.value && !sel) hidden.value = ''; } drawBtn(); },
+            set: function (seq) { sel = nodes[seq] || null; writeHidden(); drawBtn(); },
+            clear: function () { sel = null; writeHidden(); drawBtn(); }
+        };
+
+        drawBtn();
+        var src = typeof opts.load === 'function' ? opts.load() : fetch(opts.load, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+        api.ready = Promise.resolve(src).then(function (data) {
+            build(Array.isArray(data) ? data : (data && (data.departments || data.data)) || []);
+            loaded = true;
+            box.querySelector('.tw-dp-count').textContent = Object.keys(nodes).length + '개 부서';
+            var v = hidden ? hidden.value : '';
+            sel = findByValue(v);
+            if (v && !sel && hidden) hidden.value = '';                       // 없어진 부서(조직개편)는 버림
+            if (!sel && !v && !restored && opts.defaultSeq != null && nodes[opts.defaultSeq]) { sel = nodes[opts.defaultSeq]; writeHidden(); }
+            drawBtn(); if (open) drawBody();
+            return api;
+        }).catch(function (err) {
+            loaded = true; drawBtn();
+            body.innerHTML = '<div class="tw-dp-empty">조직도를 불러오지 못했습니다.</div>';
+            if (global.TwToast) TwToast.error('조직도를 불러오지 못했습니다.');
+            throw err;
+        });
+        api.ready.catch(function () {});
+        return api;
+    }
+    global.TwDeptPicker = { create: create };
+})(window);
