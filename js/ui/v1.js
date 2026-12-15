@@ -1512,11 +1512,12 @@
         if (typeof el === 'string') el = document.querySelector(el);
         return el && el.closest ? (el.classList.contains('tw-check-menu') ? el : el.closest('.tw-check-menu')) : null;
     }
+    // 항목 = 메뉴 안 checkbox. 서비스가 숨긴 항목(hidden·d-none — 다른 대상용 등)은 세지도 고르지도 않음
+    function itemOf(b) { return b.closest('li') || b.closest('label') || b; }
     function boxes(r) {
         return Array.prototype.slice.call(r.querySelectorAll('input[type="checkbox"]'))
-            .filter(function (b) { return !b.closest('.tw-cm-head'); });
+            .filter(function (b) { var it = itemOf(b); return !b.closest('.tw-cm-head') && !it.hidden && !it.classList.contains('d-none'); });
     }
-    function itemOf(b) { return b.closest('li') || b.closest('label') || b; }
     function labelOf(b) { return ((b.closest('label') || b).textContent || '').trim() || b.value; }
 
     function sync(el) {
@@ -1582,15 +1583,17 @@
                 e.preventDefault();
                 if (btn.hasAttribute('data-tw-tab')) { r._twCm.tab = btn.getAttribute('data-tw-tab'); refresh(r); return; }
                 var on = btn.getAttribute('data-tw-act') === 'all', last = null;
-                visible(r).forEach(function (b) { if (b.checked !== on) { b.checked = on; last = b; } });
+                visible(r).forEach(function (b) { if (!b.disabled && b.checked !== on) { b.checked = on; last = b; } });   // 막힌(disabled) 항목은 그대로
                 if (last) last.dispatchEvent(new Event('change', { bubbles: true }));   // 한 번만 — 서비스 조회가 항목 수만큼 돌지 않게
                 else refresh(r);
             });
         }
+        // 안내 글자: data-search-placeholder > 위 이름표 + ' 검색' > 버튼 기본 글자(data-empty, '전체' 아니면) + ' 검색' > '검색'
         var ph = r.getAttribute('data-search-placeholder');
         if (!ph) {
             var lab = r.parentElement && r.parentElement.querySelector(':scope > label');
-            ph = lab ? lab.textContent.trim() + ' 검색' : '검색';
+            var emp = r.getAttribute('data-empty');
+            ph = lab ? lab.textContent.trim() + ' 검색' : (emp && emp !== '전체' ? emp + ' 검색' : '검색');
         }
         head.querySelector('input').placeholder = ph;
         refresh(r);
