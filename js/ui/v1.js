@@ -1194,7 +1194,7 @@
         function fields() {
             return Array.prototype.filter.call(root.querySelectorAll('input, select, textarea'), function (f) {
                 if (SKIP_TYPES[f.type] || !fieldKey(f)) return false;
-                if (!opts.keepDates && DATE_TYPES[f.type]) return false;
+                if (!opts.keepDates && (DATE_TYPES[f.type] || f.hasAttribute('data-tw-date'))) return false;   // 공통 달력(TwDate)으로 바뀐 날짜 칸도 날짜
                 if (opts.exclude && f.matches(opts.exclude)) return false;
                 return true;
             });
@@ -1793,4 +1793,115 @@
         return api;
     }
     global.TwDeptPicker = { create: create };
+})(window);
+
+/* 날짜 칸 공통 달력 TwDate (2026-12-15 사용자 선택 A안, 전 서비스 공통)
+ *   화면의 모든 <input type="date"> 를 자동으로 flatpickr(한국어) 달력으로 바꾼다. 서비스 코드는 바꿀 것 없음
+ *   - 값은 그대로 'YYYY-MM-DD'. input.value 읽기·쓰기, change 이벤트, min·max 속성(나중에 바꿔도) 그대로 동작
+ *   - 칸에 직접 입력 가능: 20261201 · 2026.12.01 · 2026-12-01 · 2026/12/1 모두 인식
+ *   - 일요일 빨강·토요일 파랑, 오늘 테두리, 아래 '오늘'·'지우기'(required 칸은 '오늘'만)
+ *   - 바뀐 칸은 type="text" + data-tw-date. TwFilterStore 는 이 칸도 날짜로 보고 저장하지 않음
+ *   - 제외: data-tw-native 를 단 칸(브라우저 기본 달력 유지)
+ *   - 나중에 생기는 날짜 칸(표 편집·모달 등)도 자동으로 바꿈. 라이브러리는 처음 쓸 때 CDN 에서 불러옴
+ */
+(function (global) {
+    if (global.TwDate) return;
+    var FP = 'https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/';
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    var ymd = function (d) { return d ? d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) : ''; };
+    function parse(s) {
+        var m = /^\s*(\d{4})[-.\/ ]?(\d{1,2})[-.\/ ]?(\d{1,2})\s*$/.exec(s || '');
+        if (!m) return null;
+        var d = new Date(+m[1], +m[2] - 1, +m[3]);
+        return d.getMonth() === +m[2] - 1 ? d : null;
+    }
+    var loading = null;
+    function load() {
+        if (global.flatpickr && global.flatpickr.l10ns && global.flatpickr.l10ns.ko) return Promise.resolve();
+        if (loading) return loading;
+        var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = FP + 'flatpickr.min.css';
+        document.head.insertBefore(css, document.head.firstChild);   // 공통 ui v1.css 다듬기가 뒤에서 이기도록 맨 앞
+        var js = function (src) { return new Promise(function (ok, ng) { var t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = ng; document.head.appendChild(t); }); };
+        loading = (global.flatpickr ? Promise.resolve() : js(FP + 'flatpickr.min.js')).then(function () { return js(FP + 'l10n/ko.js'); });
+        return loading;
+    }
+    var valueDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+
+    function enhance(input) {
+        if (input._twDate || input.hasAttribute('data-tw-native') || input.type !== 'date') return;
+        input._twDate = true;
+        var v = input.value;
+        input.type = 'text';
+        input.setAttribute('data-tw-date', '');
+        input.setAttribute('autocomplete', 'off');
+        if (!input.placeholder) input.placeholder = 'YYYY-MM-DD';
+        valueDesc.set.call(input, v);
+        var fp = global.flatpickr(input, {
+            locale: 'ko', dateFormat: 'Y-m-d', allowInput: true, disableMobile: true, monthSelectorType: 'static',
+            defaultDate: parse(v) || null,
+            minDate: parse(input.min) || null, maxDate: parse(input.max) || null,
+            parseDate: function (s) { return parse(s); },
+            onDayCreate: function (a, b, f, el) { var w = el.dateObj.getDay(); if (w === 0) el.classList.add('tw-sun'); if (w === 6) el.classList.add('tw-sat'); },
+            onOpen: function (a, b, f) { var d = parse(valueDesc.get.call(input)); if (d) f.setDate(d, false); else f.clear(false); },
+            onClose: function (a, b, f) {   // 직접 입력한 글자 확정(틀린 글자는 원래 값으로)
+                var raw = valueDesc.get.call(input), d = parse(raw);
+                if (raw && !d) valueDesc.set.call(input, ymd(f.selectedDates[0]));
+                else if (d && ymd(d) !== ymd(f.selectedDates[0])) f.setDate(d, true);
+            },
+            onReady: function (a, b, f) {
+                var foot = document.createElement('div');
+                foot.className = 'tw-date-foot';
+                foot.innerHTML = '<button type="button" data-k="t">오늘</button>' + (input.required ? '' : '<button type="button" data-k="c">지우기</button>');
+                foot.addEventListener('click', function (e) {
+                    var k = e.target.getAttribute('data-k'); if (!k) return;
+                    if (k === 't') f.setDate(new Date(), true); else f.clear(true);
+                    f.close();
+                });
+                f.calendarContainer.appendChild(foot);
+            }
+        });
+        input._twFp = fp;
+        var syncing = false;
+        // 코드가 input.value = '...' 로 넣어도 달력이 따라가게(달력이 스스로 넣는 값은 같으므로 건너뜀)
+        Object.defineProperty(input, 'value', {
+            configurable: true,
+            get: function () { return valueDesc.get.call(this); },
+            set: function (nv) {
+                valueDesc.set.call(this, nv);
+                if (syncing) return;            // 달력이 스스로 값을 넣는 중(clear 등)이면 되돌려 부르지 않음
+                var d = parse(nv);
+                if (ymd(d) === ymd(fp.selectedDates[0])) return;
+                syncing = true;
+                try { if (d) fp.setDate(d, false); else if (!nv) fp.clear(false); } finally { syncing = false; }
+            }
+        });
+        // min·max 를 나중에 바꿔도 반영(예: 시작일을 고르면 종료일 min 을 맞추는 화면)
+        new MutationObserver(function () {
+            fp.set('minDate', parse(input.min) || null);
+            fp.set('maxDate', parse(input.max) || null);
+        }).observe(input, { attributes: true, attributeFilter: ['min', 'max'] });
+    }
+
+    function scan(root) {
+        var list = (root.querySelectorAll ? root.querySelectorAll('input[type="date"]:not([data-tw-native])') : []);
+        if (root.matches && root.matches('input[type="date"]')) list = [root];
+        if (!list.length) return;
+        load().then(function () { Array.prototype.forEach.call(list, enhance); }).catch(function () { /* 불러오기 실패면 브라우저 기본 달력 그대로 */ });
+    }
+    // 직접 입력 후 Enter 면 달력과 브라우저가 change 를 잇달아 한 번씩 보냄 → 같은 값으로 곧바로 온 두 번째 change 는 막아 조회가 두 번 돌지 않게
+    document.addEventListener('change', function (e) {
+        var t = e.target;
+        if (!t || !t._twDate) return;
+        var v = valueDesc.get.call(t), now = Date.now();
+        if (v === t._twChg && now - t._twChgAt < 300) { e.stopImmediatePropagation(); return; }
+        t._twChg = v; t._twChgAt = now;
+    }, true);
+    function start() {
+        scan(document);
+        new MutationObserver(function (ms) {
+            ms.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) scan(n); }); });
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+    global.TwDate = { scan: scan };
 })(window);

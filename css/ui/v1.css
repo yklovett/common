@@ -795,3 +795,44 @@ html[data-tw-theme="dark"] .tw-dp-hit.is-sel .tw-dp-hn, html[data-tw-theme="dark
 html[data-tw-theme="dark"] .tw-dp-tree, html[data-tw-theme="dark"] .tw-dp-foot { border-color: rgba(255, 255, 255, .08); }
 html[data-tw-theme="dark"] .tw-dp-kids { border-color: rgba(255, 255, 255, .1); }
 html[data-tw-theme="dark"] .tw-dp-mark { background: rgba(253, 176, 34, .35); }
+
+/* 날짜 칸 공통 달력 TwDate (2026-12-15 A안) — flatpickr 를 공통 색·크기로 다듬음 */
+input[data-tw-date] { font-variant-numeric: tabular-nums; cursor: pointer; }
+.flatpickr-calendar { font-family: inherit; border-radius: 12px; border: 1px solid #e4e7ec; box-shadow: 0 12px 32px rgba(16, 24, 40, .16); }
+.flatpickr-calendar.arrowTop::before, .flatpickr-calendar.arrowTop::after,
+.flatpickr-calendar.arrowBottom::before, .flatpickr-calendar.arrowBottom::after { display: none; }
+.flatpickr-months .flatpickr-month { height: 40px; }
+.flatpickr-current-month { font-size: 14px; font-weight: 700; padding-top: 10px; }
+/* 달 제목을 '2026년 12월' 순서로 */
+.flatpickr-current-month { display: flex; flex-direction: row-reverse; justify-content: center; align-items: center; gap: 4px; left: 0; width: 100%; }
+.flatpickr-current-month span.cur-month { margin: 0; font-weight: 700; }
+.flatpickr-current-month .numInputWrapper { width: auto; display: inline-flex; align-items: center; }
+.flatpickr-current-month input.cur-year { width: 4ch; padding: 0; font-weight: 700; text-align: right; }
+.flatpickr-current-month .numInputWrapper::after { content: '년'; font-size: 14px; font-weight: 700; }
+.flatpickr-current-month .numInputWrapper span.arrowUp, .flatpickr-current-month .numInputWrapper span.arrowDown { display: none; }
+span.flatpickr-weekday { font-size: 12px; color: #667085; font-weight: 600; }
+span.flatpickr-weekday:first-child { color: #d92d20; }
+span.flatpickr-weekday:last-child { color: #1570ef; }
+.flatpickr-day { border-radius: 8px; font-size: 13px; height: 36px; line-height: 36px; }
+.flatpickr-day:hover { background: #f2f4f7; border-color: #f2f4f7; }
+.flatpickr-day.today { border-color: #84adff; }
+.flatpickr-day.tw-sun:not(.selected) { color: #d92d20; }
+.flatpickr-day.tw-sat:not(.selected) { color: #1570ef; }
+.flatpickr-day.prevMonthDay, .flatpickr-day.nextMonthDay { opacity: .4; }
+.flatpickr-day.selected, .flatpickr-day.selected:hover { background: #1570ef; border-color: #1570ef; color: #fff; font-weight: 600; }
+.flatpickr-day.flatpickr-disabled, .flatpickr-day.flatpickr-disabled:hover { color: #d0d5dd !important; background: none; border-color: transparent; }
+.tw-date-foot { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid #f2f4f7; }
+.tw-date-foot button { font-size: 12px; padding: 3px 10px; border: 1px solid #d0d5dd; background: #fff; border-radius: 6px; color: #344054; }
+.tw-date-foot button:hover { background: #f2f4f7; }
+html[data-tw-theme="dark"] .flatpickr-calendar { background: #1d2226; border-color: rgba(255, 255, 255, .1); box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
+html[data-tw-theme="dark"] .flatpickr-months .flatpickr-month, html[data-tw-theme="dark"] .flatpickr-current-month input.cur-year,
+html[data-tw-theme="dark"] .flatpickr-current-month .flatpickr-monthDropdown-months, html[data-tw-theme="dark"] .flatpickr-day { color: #d0d5dd; fill: #d0d5dd; }
+html[data-tw-theme="dark"] .flatpickr-months .flatpickr-prev-month svg, html[data-tw-theme="dark"] .flatpickr-months .flatpickr-next-month svg { fill: #d0d5dd; }
+html[data-tw-theme="dark"] .flatpickr-day:hover { background: rgba(255, 255, 255, .08); border-color: transparent; }
+html[data-tw-theme="dark"] .flatpickr-day.selected { background: #2e6be6; border-color: #2e6be6; color: #fff; }
+html[data-tw-theme="dark"] .flatpickr-day.tw-sun:not(.selected) { color: #f97066; }
+html[data-tw-theme="dark"] .flatpickr-day.tw-sat:not(.selected) { color: #84adff; }
+html[data-tw-theme="dark"] .flatpickr-day.flatpickr-disabled { color: #475467 !important; }
+html[data-tw-theme="dark"] .tw-date-foot { border-color: rgba(255, 255, 255, .08); }
+html[data-tw-theme="dark"] .tw-date-foot button { background: transparent; border-color: rgba(255, 255, 255, .16); color: #d0d5dd; }
+html[data-tw-theme="dark"] .tw-date-foot button:hover { background: rgba(255, 255, 255, .08); }
