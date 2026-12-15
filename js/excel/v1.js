@@ -19,6 +19,13 @@
  *   열 너비: 글자당 전각 1.8·그 외 1.1, 머리글 *1.1+3, max(최대+2, 6), 100 초과는 100 고정+줄바꿈.
  *   줄바꿈 없음(2026-12-15): 시트에 noWrap: true 면 100 상한 없이 늘 한 줄(목록이 긴 열을 한 줄로 봐야 하는 화면)
  *     TwExcel.downloadSheets('a.xlsx', [{name, headers, rows, noWrap: true}]) / TwExcel.download(파일명, 시트명, headers, rows, groups, { noWrap: true })
+ * 파일명(2026-12-15 전 서비스 통일): TwExcel.filename(화면이름, 조건...) → '{화면이름}[_{조건}]_{YYYYMMDD_HHMM}.xlsx'
+ *   화면이름 = 메뉴에 보이는 한글 이름(공백은 지움), 조건 = 결과를 가르는 것만(기간은 '20261201-20261231'), 빈 값은 건너뜀
+ *   시각 = 만든 때 KST. 파일명에 못 쓰는 글자(/\:*?"<>|)는 '-' 로. 개인 식별값(계정 ID 등)은 넣지 않는다
+ *     TwExcel.download(TwExcel.filename('상용버전'), '상용 버전', headers, rows)   → 상용버전_20261215_1540.xlsx
+ *     TwExcel.filename('커널취약점', 'CVE-2026-31431', '전체버전')                  → 커널취약점_CVE-2026-31431_전체버전_20261215_1540.xlsx
+ *   기간 조각: TwExcel.period('2026-12-01', '2026-12-31') → '20261201-20261231' (둘 다 비면 '' → 건너뜀)
+ *   양식 파일처럼 시각이 없어야 하면 TwExcel.filename('상용장비_업로드양식', { stamp: false })
  * 한계: xlsx-js-style 1.2.0 은 틀 고정(freeze panes)을 지원하지 않아 헤더 고정은 적용하지 않는다.
  */
 (function (global) {
@@ -149,7 +156,29 @@
     global.XLSX.writeFile(wb, filename);
   }
 
+  function part(v) {
+    return String(v == null ? '' : v).trim().replace(/\s+/g, '').replace(/[\\/:*?"<>|]+/g, '-');
+  }
+
+  function filename() {
+    var args = Array.prototype.slice.call(arguments), opts = {};
+    if (args.length && args[args.length - 1] && typeof args[args.length - 1] === 'object') opts = args.pop();
+    var parts = args.map(part).filter(function (x) { return x; });
+    if (opts.stamp !== false) {
+      var k = new Date(Date.now() + 9 * 3600 * 1000).toISOString();   // KST
+      parts.push(k.slice(0, 4) + k.slice(5, 7) + k.slice(8, 10) + '_' + k.slice(11, 13) + k.slice(14, 16));
+    }
+    return parts.join('_') + '.xlsx';
+  }
+
+  function period(start, end) {
+    var a = String(start || '').replace(/\D/g, ''), b = String(end || '').replace(/\D/g, '');
+    return a || b ? a + '-' + b : '';
+  }
+
   global.TwExcel = {
+    filename: filename,
+    period: period,
     download: function (filename, sheetName, headers, rows, groups, opts) {
       downloadSheets(filename, [{ name: sheetName, headers: headers, rows: rows, groups: groups, noWrap: !!(opts && opts.noWrap) }]);
     },
