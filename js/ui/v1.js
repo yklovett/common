@@ -1611,7 +1611,8 @@
  *   dp.selected()  → {seq, name, path:[상위..이름]} | null(전체)
  *   dp.seqs()      → 고른 부서 + 하위 전체 DeptSeq Set | null(전체)
  *   dp.names()     → 고른 부서 + 하위 전체 부서명 배열 | null(전체)
- *   dp.sync()      → 숨은 칸 값으로 다시 맞춤(TwFilterStore 복원 뒤 onRestore 에서 호출)
+ *   dp.sync()      → 숨은 칸 값으로 다시 맞춤(TwFilterStore 복원 뒤 onRestore 에서 호출). 호출하면 '복원값 있음'으로 보아 defaultSeq 를 쓰지 않으므로
+ *                    defaultSeq 를 쓰는 화면은 onRestore(saved) 의 saved 에 숨은 칸 키(#id)가 있을 때만 부를 것
  *   dp.set(seq) / dp.clear()  → 코드로 고르기·해제(onChange 는 부르지 않음)
  *   dp.ready       → 조직도를 받은 뒤 끝나는 Promise
  *   ★ 검색칸은 id·name 이 없어 TwFilterStore 가 저장하지 않음. 검색 중에는 목록만 다시 그려 한글 입력이 깨지지 않음
