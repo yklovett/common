@@ -17,6 +17,8 @@
  * 스타일: 헤더 맑은 고딕 10 굵게 #1D4ED8 / 배경 #EEF4FF / 아래 medium #2F6FED, 전체 thin #D0D5DD,
  *   숫자 오른쪽 #,##0, 글자 가운데, 비고·메모·설명 열 왼쪽+줄바꿈, 상태 글자색, 자동필터.
  *   열 너비: 글자당 전각 1.8·그 외 1.1, 머리글 *1.1+3, max(최대+2, 6), 100 초과는 100 고정+줄바꿈.
+ *   줄바꿈 없음(2026-12-15): 시트에 noWrap: true 면 100 상한 없이 늘 한 줄(목록이 긴 열을 한 줄로 봐야 하는 화면)
+ *     TwExcel.downloadSheets('a.xlsx', [{name, headers, rows, noWrap: true}]) / TwExcel.download(파일명, 시트명, headers, rows, groups, { noWrap: true })
  * 한계: xlsx-js-style 1.2.0 은 틀 고정(freeze panes)을 지원하지 않아 헤더 고정은 적용하지 않는다.
  */
 (function (global) {
@@ -46,7 +48,7 @@
     return v == null ? '' : String(v);
   }
 
-  function buildSheet(headers, rows, groups) {
+  function buildSheet(headers, rows, groups, noWrap) {
     var X = global.XLSX;
     var two = Array.isArray(groups) && groups.some(function (g) { return g; });
     var hdr = two ? 2 : 1;   // 머리글 줄 수
@@ -85,7 +87,7 @@
     var wrapCol = {};
     ws['!cols'] = widths.map(function (w, c) {
       var wch = Math.max(w + 2, 6);
-      if (wch > 100) { wch = 100; wrapCol[c] = true; }
+      if (wch > 100 && !noWrap) { wch = 100; wrapCol[c] = true; }
       return { wch: wch };
     });
     ws['!rows'] = two ? [{ hpt: 22 }, { hpt: 22 }] : [{ hpt: 24 }];
@@ -141,15 +143,15 @@
     if (!global.XLSX) throw new Error('xlsx-js-style 이 로드되지 않았습니다');
     var wb = global.XLSX.utils.book_new();
     sheets.forEach(function (sh) {
-      global.XLSX.utils.book_append_sheet(wb, buildSheet(sh.headers, sh.rows, sh.groups), String(sh.name).slice(0, 31));
+      global.XLSX.utils.book_append_sheet(wb, buildSheet(sh.headers, sh.rows, sh.groups, !!sh.noWrap), String(sh.name).slice(0, 31));
     });
     if (!/\.xlsx$/i.test(filename)) filename += '.xlsx';
     global.XLSX.writeFile(wb, filename);
   }
 
   global.TwExcel = {
-    download: function (filename, sheetName, headers, rows, groups) {
-      downloadSheets(filename, [{ name: sheetName, headers: headers, rows: rows, groups: groups }]);
+    download: function (filename, sheetName, headers, rows, groups, opts) {
+      downloadSheets(filename, [{ name: sheetName, headers: headers, rows: rows, groups: groups, noWrap: !!(opts && opts.noWrap) }]);
     },
     downloadSheets: downloadSheets
   };
