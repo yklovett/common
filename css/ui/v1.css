@@ -813,7 +813,7 @@ input[data-tw-date] { font-variant-numeric: tabular-nums; cursor: pointer; }
 span.flatpickr-weekday { font-size: 12px; color: #667085; font-weight: 600; }
 span.flatpickr-weekday:first-child { color: #d92d20; }
 span.flatpickr-weekday:last-child { color: #1570ef; }
-.flatpickr-day { border-radius: 8px; font-size: 13px; height: 36px; line-height: 36px; }
+.flatpickr-day { border-radius: 8px; font-size: 13px; height: 36px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }   /* 테두리 포함 높이라 line-height 로 맞추면 글자가 1px 내려감 → flex 로 가운데 */
 .flatpickr-day:hover { background: #f2f4f7; border-color: #f2f4f7; }
 .flatpickr-day.today { border-color: #84adff; }
 .flatpickr-day.tw-sun:not(.selected) { color: #d92d20; }
