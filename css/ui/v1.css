@@ -797,7 +797,7 @@ html[data-tw-theme="dark"] .tw-dp-kids { border-color: rgba(255, 255, 255, .1); 
 html[data-tw-theme="dark"] .tw-dp-mark { background: rgba(253, 176, 34, .35); }
 
 /* 날짜 칸 공통 달력 TwDate (2026-12-15 A안) — flatpickr 를 공통 색·크기로 다듬음 */
-input[data-tw-date] { font-variant-numeric: tabular-nums; cursor: pointer; }
+input[data-tw-date] { font-variant-numeric: tabular-nums; cursor: pointer; text-align: center; }   /* 날짜는 칸 가운데(A안 샘플과 같게) */
 .flatpickr-calendar { font-family: inherit; border-radius: 12px; border: 1px solid #e4e7ec; box-shadow: 0 12px 32px rgba(16, 24, 40, .16); }
 .flatpickr-calendar.arrowTop::before, .flatpickr-calendar.arrowTop::after,
 .flatpickr-calendar.arrowBottom::before, .flatpickr-calendar.arrowBottom::after { display: none; }
