@@ -1502,6 +1502,8 @@
  *     - 전체 선택·해제는 지금 보이는(걸러진) 항목만, change 는 한 번만 보냄(항목마다 조회가 돌지 않게)
  *     - 열 때 고른 항목을 위로 올림(원래 순서는 data-tw-ord 로 기억), 닫으면 입력·탭을 처음으로
  *     - 서비스가 목록을 다시 그려도(innerHTML) 감시해 다시 붙임. 입력칸은 id·name 이 없어 필터 기억(TwFilterStore)에 안 들어감
+ *   키보드(2026-12-16, 모든 체크 드롭다운): 입력칸·버튼에서 ↓ = 첫 항목, 항목에서 ↑↓ = 이동(맨 위에서 ↑ = 입력칸),
+ *     스페이스 = 체크/해제(브라우저 기본), 엔터 = 완료(메뉴 닫고 버튼으로), Esc = 닫기(Bootstrap)
  */
 (function (global) {
     'use strict';
@@ -1668,6 +1670,38 @@
     document.addEventListener('change', function (e) {
         if (e.target && e.target.type === 'checkbox' && e.target.closest('.tw-check-menu') && !e.target.closest('.tw-cm-head')) sync(e.target);
     });
+
+    // 키보드 — 화살표로 항목 이동, 스페이스로 체크(기본 동작), 엔터로 완료
+    function focusBox(b) {
+        b.focus({ preventScroll: true });
+        itemOf(b).scrollIntoView({ block: 'nearest' });   // 위 검색 머리에 가리지 않게 scroll-margin-top(css)
+    }
+    // window 캡처 — Bootstrap 은 드롭다운 버튼의 ↑↓ 를 document 캡처 단계에서 받아 전파를 끊으므로 그보다 먼저 받는다
+    global.addEventListener('keydown', function (e) {
+        var r = root(e.target);
+        if (!r) return;
+        var menu = menuOf(r);
+        if (!menu || !menu.classList.contains('show')) return;
+        var t = e.target, k = e.key;
+        var toggle = r.querySelector('[data-bs-toggle="dropdown"]');
+        var inp = menu.querySelector('.tw-cm-head input');
+        var list = boxes(r).filter(function (b) { return !b.disabled && !itemOf(b).classList.contains('tw-cm-hide'); });
+        var isBox = t.type === 'checkbox' && list.indexOf(t) >= 0;
+        var isTop = t === inp || t === toggle;
+        if (k === 'ArrowDown' || k === 'ArrowUp') {
+            if (!isBox && !isTop) return;
+            e.preventDefault();
+            if (!list.length) return;
+            var i = isBox ? list.indexOf(t) : -1;
+            var ni = k === 'ArrowDown' ? Math.min(i + 1, list.length - 1) : i - 1;
+            if (ni < 0) { if (isBox) (inp || toggle).focus(); return; }
+            focusBox(list[ni]);
+        } else if (k === 'Enter' && (isBox || t === inp)) {
+            e.preventDefault();
+            if (global.bootstrap && toggle) global.bootstrap.Dropdown.getOrCreateInstance(toggle).hide();
+            if (toggle) toggle.focus();
+        }
+    }, true);
 
     // 처음 + 서비스가 항목을 그리거나 다시 그릴 때(데이터로 만드는 목록) 붙이기
     var pending = false;
