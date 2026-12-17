@@ -464,6 +464,7 @@
  *
  *   따로 부를 것 없음. 화면의 Bootstrap 표(class="table", thead 있음) 중 열이 5개 이상인 표에 자동으로 붙는다
  *   - 대상 아님: 모달·드롭다운·오프캔버스 안 표, 다른 표 칸 안의 표, 편집기 본문 표, data-tw-columns="off" 를 붙인 표
+ *   - 열이 5개보다 적은 표도 data-tw-columns="on" 을 붙이면 대상(2026-12-17)
  *   - 머리글을 우클릭하면 열 목록(체크) 메뉴. 모든 열을 숨길 수 있되, 머리글이 사라져 다시 못 여는 일을 막으려고 마지막 한 열은 남긴다
  *   - 숨긴 열은 화면(URL 경로)·표(id, 없으면 화면 안 순번)별로 머리글 글자로 저장(TwStore — localStorage + admin 서버 사본) → 새로고침·캐시 삭제해도 유지
  *   - 표가 표 묶음보다 넓어 가로 스크롤이 생기면 데이터가 처음 그려질 때·창을 줄일 때 열 폭을 표 묶음에 맞춘다(2026-12-08)
@@ -562,7 +563,8 @@
     function attach(table) {
         if (state.has(table) || !eligible(table)) return;
         var info = leafInfo(table);
-        if (!info || info.leaves.length < MIN_COLS) return;
+        // 열이 5개보다 적어도 표에 data-tw-columns="on" 을 미리 붙이면 켠다(2026-12-17 registry 계정 현황 4열)
+        if (!info || (info.leaves.length < MIN_COLS && table.getAttribute('data-tw-columns') !== 'on')) return;
         var st = { leaves: info.leaves, labels: info.labels, hidden: new Set(), key: storeKey(table), touched: false };
         load(st.key).forEach(function (name) {
             var i = st.labels.indexOf(name);
