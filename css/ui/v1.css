@@ -361,6 +361,9 @@ html[data-tw-theme="dark"] .searchable-dropdown { background: #1f2427; box-shado
     color: var(--tw-muted, #667085); opacity: 0; transition: opacity .15s; vertical-align: 1px;
 }
 [data-tw-copy]:hover::after { opacity: 1; }
+/* 선택: 복사 아이콘을 늘 보이게(복사되는 값임을 알려야 하는 곳) — <code data-tw-copy class="tw-copy-show">값</code> */
+[data-tw-copy].tw-copy-show::after { opacity: .75; }
+[data-tw-copy].tw-copy-show:hover::after { opacity: 1; }
 [data-tw-copy].tw-copied::after { content: "\F26E"; color: var(--tw-c-green, #067647); opacity: 1; }
 /* 표 칸은 글자가 '…' 로 잘려도 아이콘이 보이게 칸 오른쪽 안쪽에 띄운다(position 은 명시도 0 — 서비스 sticky 등이 이김) */
 :where(td[data-tw-copy], th[data-tw-copy]) { position: relative; }
