@@ -735,3 +735,12 @@ html[data-tw-theme="dark"] .tw-picker-split:hover::before,
 html[data-tw-theme="dark"] .tw-picker-split.tw-picker-drag::before { background: #6b9bff; }
 html[data-tw-theme="dark"] .tw-picker-item:hover { background: rgba(240, 68, 56, .12); }
 html[data-tw-theme="dark"] .tw-picker-empty i { color: #475467; }
+/* 일반 모달 .tw-modal (ui v1, 2026-12-18) — 다크 */
+html[data-tw-theme="dark"] .modal.tw-modal .tw-modal-ico { background: var(--tw-c-blue-soft); color: var(--tw-c-blue); }
+html[data-tw-theme="dark"] .modal.tw-modal .tw-modal-ico.danger { background: var(--tw-c-red-soft); color: var(--tw-c-red); }
+html[data-tw-theme="dark"] .tw-msec { border-color: var(--tw-border); }
+html[data-tw-theme="dark"] .tw-msec.danger { border-color: var(--tw-c-red-line); background: rgba(224, 163, 155, .05); }
+html[data-tw-theme="dark"] .tw-msec.danger > h6 > i { color: var(--tw-c-red); }
+html[data-tw-theme="dark"] .tw-mtarget { color: #c4ccd6; }
+html[data-tw-theme="dark"] .tw-mauto { border-color: var(--tw-c-blue-line); background: var(--tw-c-blue-soft); color: var(--tw-c-blue); }
+html[data-tw-theme="dark"] .tw-mauto.warn { border-color: var(--tw-c-amber-line); background: var(--tw-c-amber-soft); color: var(--tw-c-amber); }

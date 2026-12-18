@@ -13,12 +13,18 @@
  *     [data-rl-mode="summary|detail"]    요약/상세 전환
  *     [data-rl-copy]                     로그 복사
  *   [data-rl-box]                        로그 상자
+ *   [data-rl-cancel]                     (선택) 실행 취소 버튼 — 실행 중에만 보임(btn-outline-danger me-auto)
+ *   [data-rl-close]                      (선택) 닫기 버튼·머리 X — 실행 중 잠김, 끝나면 풀림(바닥 닫기는 btn-primary 로)
+ *                                        모달에 data-bs-backdrop="static" data-bs-keyboard="false" 를 같이 두면
+ *                                        실행 중 바깥 클릭·Esc 로도 닫히지 않는다(2026-12-18 일반 모달 .tw-modal 2-A안)
  *
  * const rl = TwRunLog.create(modalEl);                    // IP 없는 로그는 TwRunLog.create(el, { ip: false })
  *                                                          // 요약 보기에서 메시지를 한 줄로 자르기(…), 상세는 전체: { clamp: true }
  * rl.reset({ total }); rl.push('[12:00:01] [10.0.0.1] ✅ 성공 - ok');   // 서버가 보내는 문자열 그대로
  * rl.add({ time, ip, kind: 'ok'|'fail'|'run'|'warn'|'err'|'sys', msg }); // 이미 나뉜 값
  * rl.progress({ done, total, ok, fail }); rl.finish('done'|'fail'|'cancel', '문구');
+ * reset() 은 [data-rl-cancel] 보임·[data-rl-close] 잠금, finish() 는 취소 숨김·닫기 풀림(성공·실패·취소 모두)
+ * rl.lock(false) 로 직접 풀 수도 있다(시작 전에 실패해 finish 를 부르지 않을 때)
  */
 (function () {
     const BADGE = {
@@ -144,6 +150,24 @@
             el.hidden = false;
         }
         const set = (sel, v) => { const el = q(sel); if (el) el.textContent = v; };
+        const LOCK_TIP = '실행 중에는 닫을 수 없음 — 실행 취소 또는 끝난 뒤 닫기';
+        /** 실행 중(true): 실행 취소 보임·닫기 잠김 / 끝(false): 실행 취소 숨김·닫기 풀림(바닥 닫기 = 주 버튼) */
+        function lock(running) {
+            root.querySelectorAll('[data-rl-cancel]').forEach(b => { b.hidden = !running; b.disabled = false; });
+            root.querySelectorAll('[data-rl-close]').forEach(b => {
+                b.disabled = running;
+                if (b.classList.contains('btn-close')) return;
+                if (running) {
+                    if (!b.dataset.rlTip) b.dataset.rlTip = b.getAttribute('title') || '';
+                    b.title = LOCK_TIP;
+                    b.classList.replace('btn-primary', 'btn-outline-secondary');
+                } else {
+                    if (b.dataset.rlTip) b.title = b.dataset.rlTip; else b.removeAttribute('title');
+                    delete b.dataset.rlTip;
+                    b.classList.replace('btn-outline-secondary', 'btn-primary');
+                }
+            });
+        }
 
         const api = {
             reset({ total = 0 } = {}) {
@@ -155,6 +179,7 @@
                 setState('tw-badge-info tw-badge-run', '실행 중');
                 const bar = q('.rl-bar'); if (bar) bar.classList.remove('done');
                 api.progress({ done: 0, total, ok: 0, fail: 0 });
+                lock(true);
             },
             /** 서버 로그 문자열 한 줄 */
             push(raw) { const l = parse(raw); if (l) api.add(l); return l; },
@@ -192,7 +217,9 @@
                 const [cls, def] = map[state] || map.done;
                 setState(cls, text || def);
                 const bar = q('.rl-bar'); if (bar) bar.classList.toggle('done', state !== 'fail');
+                lock(false);
             },
+            lock,
             get lines() { return st.lines; }
         };
         return api;

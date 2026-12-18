@@ -3,6 +3,7 @@
  * <link rel="stylesheet" href="https://yklovett.github.io/common/css/ui/v1.css">
  * ★ 정렬 화살표 표준: 정렬 가능한 th 에 .sortable, 정렬 중인 th 에 .sort-asc / .sort-desc
  * ★ 숫자 칸은 .num (오른쪽 정렬 + 고정폭 숫자)
+ * ★ 일반 모달 .modal.tw-modal(머리 아이콘 원+부제, .tw-msec 구역) · 도움말 모달 .modal.tw-help — 모달 절(2026-12-18)
  * ★ OS 구분 .tw-os(TwFmt.os) · 구분 글자 바탕 .tw-kind · 대상 고르기 .tw-picker*(TwPicker) — 맨 아래 절(2026-12-18)
  */
 
@@ -586,18 +587,18 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
  *     <div class="modal-footer"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">닫기</button></div>
  * 표·코드·그림은 섹션 안에 그대로 둔다(표는 연한 머리글로 맞춰 줌)
  */
-.modal.tw-help .modal-content {
+.modal:is(.tw-help, .tw-modal) .modal-content {
     border: 0;
     border-radius: 16px;
     box-shadow: 0 24px 60px -12px rgba(16, 24, 40, .28), 0 0 0 1px rgba(16, 24, 40, .06);
 }
-.modal.tw-help .modal-header {
+.modal:is(.tw-help, .tw-modal) .modal-header {
     background: transparent;
     border-bottom: 1px solid var(--tw-line);
     padding: 18px 22px;
     border-radius: 16px 16px 0 0;
 }
-.modal.tw-help .modal-title {
+.modal:is(.tw-help, .tw-modal) .modal-title {
     display: flex;
     gap: 12px;
     align-items: center;
@@ -614,7 +615,8 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
     color: #6941c6;
     font-size: 17px;
 }
-.modal.tw-help .tw-help-sub {
+.modal.tw-help .tw-help-sub,
+.modal.tw-modal .tw-modal-sub {
     display: block;
     margin-top: 2px;
     font-size: 12px;
@@ -625,7 +627,7 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
     padding: 18px 22px 22px;
     line-height: 1.7;
 }
-.modal.tw-help .modal-footer {
+.modal:is(.tw-help, .tw-modal) .modal-footer {
     background: transparent;
     border-top: 1px solid var(--tw-line);
     padding: 10px 22px;
@@ -744,6 +746,155 @@ html[data-tw-theme="dark"] .modal.tw-help .tw-help-lead {
 }
 html[data-tw-theme="dark"] .modal.tw-help code {
     color: #f99fc0;
+}
+
+/* ── 일반 모달 .modal.tw-modal (2026-12-18 사용자 결정, 시안 1번·진행 2-A) ─────────────
+ * 틀(둥근 16px·그림자·흰 머리·머리/바닥 선)은 위 도움말 .tw-help 와 같은 규칙을 함께 쓴다. 입력·결과·진행 모달용
+ *   <div class="modal fade tw-modal" ...><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+ *     <div class="modal-header">
+ *       <h5 class="modal-title"><span class="tw-modal-ico"><i class="bi bi-key"></i></span>   (위험 동작은 .tw-modal-ico.danger)
+ *         <span>제목<span class="tw-modal-sub">한 줄 부제(선택)</span></span></h5>
+ *       <button class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button></div>
+ *     <div class="modal-body">
+ *       <div class="tw-mtarget"><i class="bi bi-hdd-stack"></i>변경 대상 <b>12대</b> …</div>       대상 요약 줄
+ *       <section class="tw-msec"><h6><i class="bi bi-layers"></i>소제목</h6> … </section>         입력 구역(색 머리 카드 대신)
+ *       <section class="tw-msec danger"> …                                                           위험 구역(연한 빨강)
+ *       <div class="tw-mgrid"> 구역 2열 </div>  ·  <div class="tw-mnote"><i class="bi bi-info-circle"></i>안내</div>
+ *       <div class="tw-mauto"><i class="bi bi-shield-check"></i>자동 값 설명<span class="ms-auto"><a …>링크</a></span></div>
+ *     <div class="modal-footer">
+ *       [위험·취소성 동작 btn-outline-danger me-auto] [보조 btn-outline-secondary] [주 btn-primary 하나]
+ * 진행·로그 모달(2-A)은 같은 틀 + 공통 runlog(css|js/runlog/v1) — 머리 제목 뒤 [data-rl-state] 배지,
+ *   바닥 [data-rl-cancel](실행 취소, btn-outline-danger me-auto) … [data-rl-close](닫기). 잠김·풀림은 TwRunLog 가 처리
+ */
+.modal.tw-modal .modal-title {
+    font-size: 16px;
+    font-weight: 700;
+}
+.modal.tw-modal .tw-modal-ico {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    background: var(--tw-primary-soft);
+    color: var(--tw-primary);
+    font-size: 17px;
+}
+.modal.tw-modal .tw-modal-ico.danger {
+    background: var(--tw-c-red-soft);
+    color: #d92d20;
+}
+.modal.tw-modal .tw-modal-sub {
+    font-weight: 500;
+}
+.modal.tw-modal .modal-header {
+    gap: 12px;
+}
+.modal.tw-modal .modal-header .btn-close {
+    margin-left: auto;
+}
+.modal.tw-modal .modal-header [data-rl-state] {
+    margin-left: 0;
+}
+.modal.tw-modal .modal-body {
+    padding: 18px 22px;
+}
+.modal.tw-modal .modal-footer {
+    padding: 12px 22px;
+    gap: 8px;
+}
+.modal.tw-modal .modal-footer > * {
+    margin: 0;
+}
+.modal.tw-modal .form-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+/* 모달 안 표 머리 = 연한 머리(도움말 표와 같음). 예전 thead.table-dark 도 밝게 */
+.modal.tw-modal .table > thead {
+    --bs-table-bg: var(--tw-surface-2);
+    --bs-table-color: var(--tw-muted);
+}
+.modal.tw-modal .table > thead th {
+    font-weight: 600;
+}
+.tw-msec {
+    border: 1px solid var(--tw-line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+}
+.tw-msec > h6,
+.modal .tw-msec > h6 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    margin: 0 0 10px;
+}
+.tw-msec > h6 > i {
+    color: var(--tw-muted);
+}
+.tw-msec.danger {
+    border-color: var(--tw-c-red-line);
+    background: #fffbfa;
+}
+.tw-msec.danger > h6 > i {
+    color: #d92d20;
+}
+.tw-mgrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.tw-mgrid > .tw-msec {
+    margin-bottom: 0;
+}
+@media (max-width: 767.98px) {
+    .tw-mgrid { grid-template-columns: 1fr; }
+}
+.tw-mnote {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--tw-muted);
+}
+.tw-mtarget {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--tw-c-gray);
+    background: var(--tw-surface-2);
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+}
+.tw-mauto {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 0 10px;
+    border: 1px dashed #b9cdfa;
+    border-radius: 8px;
+    background: #f5f8ff;
+    font-size: 12.5px;
+    color: var(--tw-c-blue);
+}
+.tw-mauto a {
+    font-size: 12px;
+}
+.tw-mauto.warn {
+    border-color: var(--tw-c-amber-line);
+    background: var(--tw-c-amber-soft);
+    color: var(--tw-c-amber);
 }
 
 /* ── 체크 드롭다운(복수 선택 필터) TwCheckMenu (2026-12-13) — 모양은 pkg 빌드 이력·상용 버전 필터와 같다 ── */
