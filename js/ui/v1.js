@@ -795,14 +795,25 @@
     'use strict';
     if (global.TwDropdown) return;
 
+    // 입력칸 아래에 펼치되, 아래 공간이 목록 높이보다 모자라고 위가 더 넓으면 위로 펼친다
+    //   (화면 아래쪽 입력칸 — 예: 대상 고르기 오른쪽 칸 아래 실행 영역). 목록이 보이는 상태(show)에서 불러야 높이를 잰다.
     function positionDropdown(input, dropdown, minWidth, maxHeight) {
         var rect = input.getBoundingClientRect();
-        dropdown.style.top = rect.bottom + 'px';
+        var below = global.innerHeight - rect.bottom - 12, above = rect.top - 12;
         if (dropdown.classList.contains('sd-two-line')) {
-            var avail = global.innerHeight - rect.bottom - 12;
-            dropdown.style.maxHeight = Math.max(240, Math.min(maxHeight || 520, avail)) + 'px';
+            dropdown.style.maxHeight = Math.max(240, Math.min(maxHeight || 520, Math.max(below, above))) + 'px';
         } else {
             dropdown.style.maxHeight = '';
+        }
+        var want = Math.min(dropdown.scrollHeight, parseFloat(global.getComputedStyle(dropdown).maxHeight) || 240);
+        var up = below < want && above > below;
+        if (up) {
+            var h = Math.min(want, above);
+            dropdown.style.maxHeight = h + 'px';
+            dropdown.style.top = (rect.top - h - 2) + 'px';
+        } else {
+            if (want > below && below > 0 && !dropdown.classList.contains('sd-two-line')) dropdown.style.maxHeight = Math.max(120, below) + 'px';
+            dropdown.style.top = rect.bottom + 'px';
         }
         var width = Math.max(rect.width, minWidth || 0);
         dropdown.style.width = width + 'px';
@@ -882,8 +893,8 @@
                     dropdown.appendChild(item);
                 });
             }
-            positionDropdown(input, dropdown, opts.minWidth, opts.maxHeight);
             dropdown.classList.add('show');
+            positionDropdown(input, dropdown, opts.minWidth, opts.maxHeight);
             if (highlightedIndex > 0) updateHighlight(highlightedIndex);   // 고른 항목이 보이게 스크롤
         }
 

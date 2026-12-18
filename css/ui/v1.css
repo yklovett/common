@@ -1124,7 +1124,9 @@ select[data-tw-os]:has(> option.tw-os-etc:checked) { color: #475467; }
 .tw-picker-split:hover::before, .tw-picker-split.tw-picker-drag::before { background: #2f6fed; height: 72px; margin-top: -36px; }
 body.tw-picker-resizing { cursor: col-resize; user-select: none; }
 /* 끄는 동안: 두 칸의 다시 그리기를 칸 안으로 가두고(contain), 마우스 반응·hover 효과를 꺼 그리기 부담을 줄임 */
-.tw-picker-list, .tw-picker-cart { contain: layout; }   /* paint 는 넣지 않음 — jhelper 오른쪽 칸 드롭다운이 칸 밖으로 펼쳐짐 */
+/* ★ contain 은 끄는 동안에만 — 늘 걸어 두면 칸이 position:fixed 의 기준 상자가 되어, 칸 안 검색형 드롭다운
+     (setupSearchableDropdown, fixed 로 띄움)이 화면 밖으로 밀려난다(2026-12-18 jhelper 노드 관리 '적용 대상 Credential') */
+.tw-picker.tw-picker-dragging .tw-picker-list, .tw-picker.tw-picker-dragging .tw-picker-cart { contain: layout; }   /* paint 는 넣지 않음 */
 .tw-picker.tw-picker-dragging .tw-picker-list, .tw-picker.tw-picker-dragging .tw-picker-cart { pointer-events: none; }
 .tw-picker.tw-picker-dragging tbody tr > td { transition: none; }
 /* 오른쪽 대상 칸 */
@@ -1144,9 +1146,9 @@ body.tw-picker-resizing { cursor: col-resize; user-select: none; }
 .tw-picker-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12.5px; color: #475467; }
 .tw-picker-sum-item b { font-weight: 600; color: #101828; }
 .tw-picker-sum-sep { color: #d0d5dd; }
-/* 오른쪽 칸 아래(실행 버튼 위)에 검색형 드롭다운 등 입력칸을 둘 때 — 목록이 칸 밖으로 위로 펼쳐지게(칸은 자르지 않음) */
+/* 오른쪽 칸 아래(실행 버튼 위)에 검색형 드롭다운 등 입력칸을 둘 때 — 칸은 자르지 않음.
+   위로 펼치기는 setupSearchableDropdown(positionDropdown)이 아래 공간을 재서 정한다(목록은 position:fixed) */
 .tw-picker-cart { overflow: visible; }
-.tw-picker-foot .searchable-dropdown { top: auto; bottom: 100%; margin-bottom: 2px; }
 /* 좁은 화면: 위아래로 */
 @media (max-width: 991.98px) {
     .tw-picker { grid-template-columns: 1fr; height: auto; }
