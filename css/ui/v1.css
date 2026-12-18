@@ -915,8 +915,9 @@ html[data-tw-theme="dark"] .tw-date-foot button:hover { background: rgba(255, 25
 .tw-os-etc { color: #475467; }
 /* 드롭다운의 OS 구분(12-18) — 체크 드롭다운 .tw-check-menu[data-tw-os](JS 가 항목을 .tw-os 로 꾸밈), <select data-tw-os>(option 글자색 + 고른 값 색)
  *   :has 를 모르는 브라우저는 select 글자색만 기본색(규칙을 따로 둬 위 .tw-os-* 는 그대로) */
-.tw-check-menu[data-tw-os] .tw-check-text { display: inline-block; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+:is(.tw-check-menu[data-tw-os], .tw-check-menu[data-tw-fmt]) .tw-check-text { display: inline-block; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
 .tw-check-menu[data-tw-os] .tw-check-text .tw-os { vertical-align: -1px; }
+.tw-check-menu .tw-fmt-out > * { vertical-align: -1px; }   /* data-tw-fmt 꾸밈(서비스 함수 결과) */
 select[data-tw-os] > option:not([class*="tw-os-"]) { color: var(--bs-body-color); font-weight: 400; }
 select[data-tw-os] > option[class*="tw-os-"] { font-weight: 600; }
 select[data-tw-os]:has(> option.tw-os-linux:checked) { color: #067647; }

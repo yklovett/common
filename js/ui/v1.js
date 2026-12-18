@@ -1529,6 +1529,7 @@
  *     - 서비스가 목록을 다시 그려도(innerHTML) 감시해 다시 붙임. 입력칸은 id·name 이 없어 필터 기억(TwFilterStore)에 안 들어감
  *   OS 구분(2026-12-18): 루트에 data-tw-os 를 붙이면 항목 글자를 TwFmt.os 모양(아이콘+글자 색)으로 꾸밈 — 서비스 코드 변경 없음
  *     <div class="dropdown tw-check-menu" data-empty="OS 구분" data-tw-os> … <li><label class="dropdown-item-text"><input type="checkbox" value="Linux">Linux</label></li>
+ *   서비스 표시 함수로 꾸미기(12-18): data-tw-fmt="전역함수이름" — 값 글자를 받아 HTML 을 돌려주는 함수(예: server divisionPill → 형상 구분 아이콘+색)
  *     - 나중에 그린 항목(innerHTML·appendChild)도 저절로 꾸밈. value·체크·필터 기억·검색은 그대로(검색은 꾸민 표시 글자 기준)
  *     - 버튼 글자: 1~2개 = 고른 항목을 같은 모양으로 쉼표 연결, 3개 이상 = 'N개 선택', 0개·전부(data-all)는 위 규칙 그대로
  *   키보드(2026-12-16, 모든 체크 드롭다운): 입력칸·버튼에서 ↓ = 첫 항목, 항목에서 ↑↓ = 이동(맨 위에서 ↑ = 입력칸),
@@ -1551,18 +1552,23 @@
     }
     function labelOf(b) { return ((b.closest('label') || b).textContent || '').trim() || b.value; }
 
-    // OS 구분(data-tw-os): 항목 글자를 TwFmt.os 모양으로 — 이미 꾸민 항목은 건너뜀
-    function osOn(r) { return r.hasAttribute('data-tw-os') && global.TwFmt && typeof global.TwFmt.os === 'function'; }
+    // 항목 꾸미기 — data-tw-os(=TwFmt.os) 또는 data-tw-fmt="전역 함수 이름"(예: divisionPill, 값 → HTML). 이미 꾸민 항목은 건너뜀
+    function fmtOf(r) {
+        if (r.hasAttribute('data-tw-os')) return global.TwFmt && typeof global.TwFmt.os === 'function' ? global.TwFmt.os : null;
+        var n = r.getAttribute('data-tw-fmt'), f = n && global[n];
+        return typeof f === 'function' ? f : null;
+    }
     function decorate(r) {
-        if (!osOn(r)) return;
+        var f = fmtOf(r);
+        if (!f) return;
         boxes(r).forEach(function (b) {
             var lab = b.closest('label');
-            if (!lab || lab.querySelector('.tw-os')) return;
+            if (!lab || lab.querySelector('.tw-fmt-out')) return;
             var nodes = Array.prototype.filter.call(lab.childNodes, function (n) { return n !== b && !(n.nodeType === 1 && n.querySelector('input')); });
             var txt = nodes.map(function (n) { return n.textContent; }).join('').trim() || b.value;
             if (!txt) return;
             nodes.forEach(function (n) { lab.removeChild(n); });
-            lab.insertAdjacentHTML('beforeend', global.TwFmt.os(txt));
+            lab.insertAdjacentHTML('beforeend', '<span class="tw-fmt-out">' + f(txt) + '</span>');
         });
     }
 
@@ -1572,10 +1578,10 @@
         var all = boxes(r), on = all.filter(function (b) { return b.checked; });
         var t = r.querySelector('.tw-check-text');
         if (t) {
-            var html = null;   // OS 구분(data-tw-os) 1~2개는 아이콘+색 모양
+            var html = null, fmt = fmtOf(r);   // 꾸미기(data-tw-os·data-tw-fmt) 1~2개는 같은 모양
             if (!on.length) t.textContent = r.getAttribute('data-empty') || '전체';
             else if (on.length === all.length && r.hasAttribute('data-all')) t.textContent = r.getAttribute('data-all');
-            else if (osOn(r) && on.length <= 2) html = on.map(function (b) { return global.TwFmt.os(labelOf(b)); }).join(', ');
+            else if (fmt && on.length <= 2) html = '<span class="tw-fmt-out">' + on.map(function (b) { return fmt(labelOf(b)); }).join(', ') + '</span>';
             else if (on.length === 1) t.textContent = labelOf(on[0]);
             else t.textContent = on.length + '개 선택';
             if (html !== null && t.innerHTML !== html) t.innerHTML = html;   // 같으면 건드리지 않음(감시 반복 방지)
@@ -1771,7 +1777,7 @@
                     if (r && r._twCmMoving) continue;
                     // 항목(요소)이 들어오거나 빠진 경우만 — 글자 바뀜(버튼 글자·탭 숫자)과 우리가 붙인 머리·빈 줄은 무시(무한 반복 방지)
                     // OS 구분 꾸밈(.tw-os)·버튼 글자(.tw-check-text) 안 바뀜도 무시
-                    var isItem = function (n) { return n.nodeType === 1 && !n.classList.contains('tw-cm-head') && !n.classList.contains('tw-cm-empty') && !n.classList.contains('tw-os') && !(n.closest && n.closest('.tw-cm-head')); };
+                    var isItem = function (n) { return n.nodeType === 1 && !n.classList.contains('tw-cm-head') && !n.classList.contains('tw-cm-empty') && !n.classList.contains('tw-os') && !n.classList.contains('tw-fmt-out') && !(n.closest && n.closest('.tw-cm-head, .tw-fmt-out')); };
                     if (t.closest('.tw-cm-head') || t.closest('.tw-check-text') ||
                         !(Array.prototype.some.call(m.addedNodes, isItem) || Array.prototype.some.call(m.removedNodes, isItem))) continue;
                 }
