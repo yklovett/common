@@ -313,8 +313,10 @@ table[data-tw-columns="on"] > thead { user-select: none; }
  * =================================================================================================== */
 
 /* ── 상태 배지 ──────────────────────────────────────────────────────────────
- *   <span class="tw-badge tw-badge-ok">완료</span>   ok(초록) · info(파랑) · warn(노랑) · fail(빨강) · (없음=회색)
- *   tw-badge-run  → 앞 점이 깜박임(진행 중) · tw-badge-plain → 앞 점 없음 */
+ *   <span class="tw-badge tw-badge-ok">완료</span>   ok(초록) · info(파랑) · warn(노랑) · fail(빨강) · (없음=회색) · dim(연한 회색)
+ *   tw-badge-run  → 앞 점이 깜박임(진행 중) · tw-badge-plain → 앞 점 없음
+ *   표의 상태 열은 정상 값까지 모두 배지(12-18 결정). 색 뜻: ok=정상·완료·사용·ON·Active, info+run=진행 중, warn=주의·승인 대기·Holding·일부 실패,
+ *   fail=실패·위험·거부, 회색=작업 대기·꺼짐·종료·미사용·OFF·Finish·취소, dim=폐기. 비활성·미사용에 빨강 금지. 상태 아닌 구분은 plain */
 .tw-badge {
     --tw-bc: var(--tw-c-gray, #475467); --tw-bs: var(--tw-c-gray-soft, #f2f4f7); --tw-bl: var(--tw-c-gray-line, #d0d5dd);
     display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px;
@@ -327,6 +329,7 @@ table[data-tw-columns="on"] > thead { user-select: none; }
 .tw-badge-info { --tw-bc: var(--tw-c-blue);  --tw-bs: var(--tw-c-blue-soft);  --tw-bl: var(--tw-c-blue-line); }
 .tw-badge-warn { --tw-bc: var(--tw-c-amber); --tw-bs: var(--tw-c-amber-soft); --tw-bl: var(--tw-c-amber-line); }
 .tw-badge-fail { --tw-bc: var(--tw-c-red);   --tw-bs: var(--tw-c-red-soft);   --tw-bl: var(--tw-c-red-line); }
+.tw-badge-dim  { --tw-bc: var(--tw-c-dim);   --tw-bs: var(--tw-c-dim-soft);   --tw-bl: var(--tw-c-dim-line); }
 .tw-badge-run::before { animation: tw-badge-pulse 1.2s ease-in-out infinite; }
 @keyframes tw-badge-pulse { 50% { opacity: .25; } }
 

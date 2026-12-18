@@ -41,6 +41,7 @@
     --tw-c-red: #b42318;   --tw-c-red-soft: #fef3f2;   --tw-c-red-line: #fecdca;
     --tw-c-sky: #026aa2;   --tw-c-sky-soft: #f0f9ff;   --tw-c-sky-line: #b9e6fe;
     --tw-c-gray: #475467;  --tw-c-gray-soft: #f2f4f7;  --tw-c-gray-line: #d0d5dd;
+    --tw-c-dim: #98a2b3;   --tw-c-dim-soft: #f9fafb;   --tw-c-dim-line: #eaecf0;   /* 연한 회색(12-18) — 폐기처럼 회색보다 한 단계 물러난 값 */
 }
 
 body {
