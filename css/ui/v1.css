@@ -457,6 +457,19 @@ button.tw-stat.active { box-shadow: inset 0 0 0 2px var(--tw-primary, #2f6fed); 
 .tw-progress.is-fail .tw-progress-bar > span { background: var(--tw-c-red); }
 .tw-progress-num { color: var(--tw-muted, #667085); font-variant-numeric: tabular-nums; }
 
+/* ── 비율·진행률 .tw-rate (2026-12-18 사용자 선택 — areport Bitbucket 전략 준수율 모양을 공통으로)
+ *   숫자 + 얇은 막대. 구간 색: 0~25 빨강 · 26~50 주황 · 51~75 파랑 · 76~100 초록(r0~r3)
+ *   JS: TwFmt.rate(45) / TwFmt.rate('45.2%') / TwFmt.rate(v, {invert:true})  ← 높을수록 나쁜 값(사용률·오류율)은 invert
+ *   <span class="tw-rate r2"><b>45%</b><span class="tw-rate-bar"><i style="width:45%"></i></span></span> */
+.tw-rate { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; white-space: nowrap; vertical-align: middle; }
+.tw-rate > b { font-weight: 600; min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+.tw-rate-bar { width: 64px; height: 6px; border-radius: 3px; background: #eaecf0; overflow: hidden; flex: none; }
+.tw-rate-bar > i { display: block; height: 100%; border-radius: 3px; background: #98a2b3; }
+.tw-rate.r0 .tw-rate-bar > i { background: #f04438; }
+.tw-rate.r1 .tw-rate-bar > i { background: #f79009; }
+.tw-rate.r2 .tw-rate-bar > i { background: #2e90fa; }
+.tw-rate.r3 .tw-rate-bar > i { background: #17b26a; }
+
 /* ── IP 표시 .tw-ip (2026-12-14 사용자 선택 A안) — 전 서비스의 IP 는 고정폭 글꼴 + 청록 글자
  *   <span class="tw-ip">10.10.1.1</span>  또는 JS 로 TwFmt.ip(v)(값 없으면 '-')
  *   굵기는 공통 굵게(600) — 기준 열이 아니어도 IP 는 늘 굵게(2026-12-14 사용자 결정) */

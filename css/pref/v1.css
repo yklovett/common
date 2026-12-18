@@ -702,3 +702,6 @@ html[data-tw-theme="dark"] .tw-pager .tw-pager-pages button:disabled {
 html[data-tw-theme="dark"] .tw-tip { background: #e8f1f6; color: #101314; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
 html[data-tw-theme="dark"] .tw-tip::after { border-top-color: #e8f1f6; }
 html[data-tw-theme="dark"] .tw-tip.tw-tip-below::after { border-top-color: transparent; border-bottom-color: #e8f1f6; }
+
+/* 비율 막대 .tw-rate 바탕(12-18) */
+:where(html[data-tw-theme="dark"]) .tw-rate-bar { background: rgba(255, 255, 255, .12); }
