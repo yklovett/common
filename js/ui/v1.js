@@ -1717,18 +1717,14 @@
         setTimeout(function () { r._twCmMoving = false; }, 0);   // 감시 콜백(마이크로태스크)이 지난 뒤 풂
     }
     // 모달 안 체크 드롭다운 — 목록을 화면 기준(fixed)으로 띄워 모달 본문 스크롤 영역(.modal-dialog-scrollable)에
-    //   잘리지 않게 한다. Bootstrap 은 첫 클릭 때 드롭다운을 만들며 data-bs-popper-config 를 읽으므로
-    //   그보다 먼저 도는 캡처 단계에서 속성을 심는다(서비스 코드 변경 없음)
-    document.addEventListener('click', function (e) {
-        var t = e.target.closest && e.target.closest('.tw-check-menu [data-bs-toggle="dropdown"]');
-        if (t && t.closest('.modal') && !t.hasAttribute('data-bs-popper-config')) {
-            t.setAttribute('data-bs-popper-config', '{"strategy":"fixed"}');
-        }
-    }, true);
-    // fixed 로 띄우면 공통 CSS 의 min-width:100% 가 화면 폭이 되므로 버튼 폭으로 맞춘다
+    //   잘리지 않게 한다. 드롭다운 인스턴스가 이미 만들어진 뒤일 수 있어(data-bs-popper-config 는 생성 때만 읽힘)
+    //   열기 직전(show — Bootstrap 은 이 이벤트 뒤에 Popper 를 새로 만든다) 인스턴스 설정의 popperConfig 를 바꾼다.
+    //   fixed 면 공통 CSS 의 min-width:100% 가 화면 폭이 되므로 버튼 폭으로 맞춘다(서비스 코드 변경 없음)
     document.addEventListener('show.bs.dropdown', function (e) {
         var t = e.target;
         if (!t || !t.closest || !t.closest('.modal') || !t.closest('.tw-check-menu')) return;
+        var inst = global.bootstrap && global.bootstrap.Dropdown && global.bootstrap.Dropdown.getInstance(t);
+        if (inst && inst._config) inst._config.popperConfig = { strategy: 'fixed' };
         var m = t.parentNode.querySelector('.dropdown-menu');
         if (m) m.style.minWidth = Math.max(t.getBoundingClientRect().width, m.classList.contains('tw-cm-big') ? 240 : 0) + 'px';
     });
