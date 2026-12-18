@@ -29,6 +29,9 @@
  * OS 구분 표시(2026-12-18, 맨 아래 절)
  *   TwFmt.os(v)     → 아이콘 + 글자 색(.tw-os, 배경·테두리 없음). Linux·Windows·Unix·Solaris·HP-UX·AIX·기타, 별칭·대소문자 너그럽게. 값 없으면 '-'
  *   TwFmt.osName(v) → 같은 종류로 묶을 때 쓰는 표시 글자('LINUX' → 'Linux')
+ *   TwFmt.osKind(v) → 색 클래스 꼬리('linux'·'windows'·'unix'·'solaris'·'hpux'·'aix'·'etc') — .tw-os-<꼬리>
+ *   드롭다운(12-18): 체크 드롭다운 <div class="dropdown tw-check-menu" data-tw-os> → 항목·버튼 글자를 TwFmt.os 모양으로(TwCheckMenu 절)
+ *                    <select data-tw-os> → option 글자색 + 고른 값의 select 글자색(아이콘은 option 에 못 넣음)
  *
  * 대상 고르기(2026-12-18, 맨 아래 절)
  *   TwPicker.create({root, rows, all, id, render, cartItem, summaryKey, summaryLabel, onChange})
@@ -1524,6 +1527,10 @@
  *     - 전체 선택·해제는 지금 보이는(걸러진) 항목만, change 는 한 번만 보냄(항목마다 조회가 돌지 않게)
  *     - 열 때 고른 항목을 위로 올림(원래 순서는 data-tw-ord 로 기억), 닫으면 입력·탭을 처음으로
  *     - 서비스가 목록을 다시 그려도(innerHTML) 감시해 다시 붙임. 입력칸은 id·name 이 없어 필터 기억(TwFilterStore)에 안 들어감
+ *   OS 구분(2026-12-18): 루트에 data-tw-os 를 붙이면 항목 글자를 TwFmt.os 모양(아이콘+글자 색)으로 꾸밈 — 서비스 코드 변경 없음
+ *     <div class="dropdown tw-check-menu" data-empty="OS 구분" data-tw-os> … <li><label class="dropdown-item-text"><input type="checkbox" value="Linux">Linux</label></li>
+ *     - 나중에 그린 항목(innerHTML·appendChild)도 저절로 꾸밈. value·체크·필터 기억·검색은 그대로(검색은 꾸민 표시 글자 기준)
+ *     - 버튼 글자: 1~2개 = 고른 항목을 같은 모양으로 쉼표 연결, 3개 이상 = 'N개 선택', 0개·전부(data-all)는 위 규칙 그대로
  *   키보드(2026-12-16, 모든 체크 드롭다운): 입력칸·버튼에서 ↓ = 첫 항목, 항목에서 ↑↓ = 이동(맨 위에서 ↑ = 입력칸),
  *     스페이스 = 체크/해제(브라우저 기본), 엔터 = 완료(메뉴 닫고 버튼으로), Esc = 닫기(Bootstrap)
  */
@@ -1544,16 +1551,34 @@
     }
     function labelOf(b) { return ((b.closest('label') || b).textContent || '').trim() || b.value; }
 
+    // OS 구분(data-tw-os): 항목 글자를 TwFmt.os 모양으로 — 이미 꾸민 항목은 건너뜀
+    function osOn(r) { return r.hasAttribute('data-tw-os') && global.TwFmt && typeof global.TwFmt.os === 'function'; }
+    function decorate(r) {
+        if (!osOn(r)) return;
+        boxes(r).forEach(function (b) {
+            var lab = b.closest('label');
+            if (!lab || lab.querySelector('.tw-os')) return;
+            var nodes = Array.prototype.filter.call(lab.childNodes, function (n) { return n !== b && !(n.nodeType === 1 && n.querySelector('input')); });
+            var txt = nodes.map(function (n) { return n.textContent; }).join('').trim() || b.value;
+            if (!txt) return;
+            nodes.forEach(function (n) { lab.removeChild(n); });
+            lab.insertAdjacentHTML('beforeend', global.TwFmt.os(txt));
+        });
+    }
+
     function sync(el) {
         var r = root(el);
         if (!r) return;
         var all = boxes(r), on = all.filter(function (b) { return b.checked; });
         var t = r.querySelector('.tw-check-text');
         if (t) {
+            var html = null;   // OS 구분(data-tw-os) 1~2개는 아이콘+색 모양
             if (!on.length) t.textContent = r.getAttribute('data-empty') || '전체';
             else if (on.length === all.length && r.hasAttribute('data-all')) t.textContent = r.getAttribute('data-all');
+            else if (osOn(r) && on.length <= 2) html = on.map(function (b) { return global.TwFmt.os(labelOf(b)); }).join(', ');
             else if (on.length === 1) t.textContent = labelOf(on[0]);
             else t.textContent = on.length + '개 선택';
+            if (html !== null && t.innerHTML !== html) t.innerHTML = html;   // 같으면 건드리지 않음(감시 반복 방지)
         }
         if (r._twCm) refresh(r);
     }
@@ -1729,7 +1754,7 @@
     var pending = false;
     function scan() {
         pending = false;
-        Array.prototype.forEach.call(document.querySelectorAll('.tw-check-menu'), function (r) { ensure(r); sync(r); });
+        Array.prototype.forEach.call(document.querySelectorAll('.tw-check-menu'), function (r) { decorate(r); ensure(r); sync(r); });
     }
     function start() {
         scan();
@@ -1745,8 +1770,9 @@
                     var r = root(t);
                     if (r && r._twCmMoving) continue;
                     // 항목(요소)이 들어오거나 빠진 경우만 — 글자 바뀜(버튼 글자·탭 숫자)과 우리가 붙인 머리·빈 줄은 무시(무한 반복 방지)
-                    var isItem = function (n) { return n.nodeType === 1 && !n.classList.contains('tw-cm-head') && !n.classList.contains('tw-cm-empty') && !(n.closest && n.closest('.tw-cm-head')); };
-                    if (t.closest('.tw-cm-head') ||
+                    // OS 구분 꾸밈(.tw-os)·버튼 글자(.tw-check-text) 안 바뀜도 무시
+                    var isItem = function (n) { return n.nodeType === 1 && !n.classList.contains('tw-cm-head') && !n.classList.contains('tw-cm-empty') && !n.classList.contains('tw-os') && !(n.closest && n.closest('.tw-cm-head')); };
+                    if (t.closest('.tw-cm-head') || t.closest('.tw-check-text') ||
                         !(Array.prototype.some.call(m.addedNodes, isItem) || Array.prototype.some.call(m.removedNodes, isItem))) continue;
                 }
                 pending = true;
@@ -2161,7 +2187,7 @@
         aix: ['AIX', 'aix', 'aix'],
         '기타': ['기타', 'etc', 'bi-hdd']
     };
-    var DISTRO = /^(rhel|redhat|centos|rocky|ubuntu|debian|suse|sles|oracle ?linux|alma|fedora|amazon ?linux)/i;
+    var DISTRO = /^(rhel|redhat|centos|rocky|ubuntu|debian|suse|sles|oracle ?linux|alma|fedora|amazon ?linux|amzn|hpe ?linux)/i;
     var esc = global.TwFmt.esc;
 
     function sprite() {
@@ -2192,6 +2218,33 @@
     };
     // 같은 종류끼리 묶을 때(요약·집계) 쓰는 표시 글자 — 'LINUX'·'linux' → 'Linux'
     global.TwFmt.osName = function (v) { return global.TwFmt.isNone(v) ? '' : style(v)[0]; };
+    // 색 클래스 꼬리 — .tw-os-<꼬리>
+    global.TwFmt.osKind = function (v) { return global.TwFmt.isNone(v) ? '' : style(v)[1]; };
+
+    /* <select data-tw-os> (2026-12-18) — option 에는 아이콘을 못 넣으므로 글자색만
+     *   값 있는 option 에 .tw-os-<꼬리>, 고른 값의 색은 css 가 :has(option:checked) 로 select 에 칠함(JS 로 value 를 바꿔도 따라감)
+     *   나중에 그린 select·option 도 감시해 칠함 */
+    function paint(sel) {
+        Array.prototype.forEach.call(sel.options, function (o) {
+            if (!o.value || /(^|\s)tw-os-/.test(o.className)) return;
+            o.classList.add('tw-os-' + style(o.value)[1]);
+        });
+    }
+    function paintIn(root) {
+        if (root.matches && root.matches('select[data-tw-os]')) paint(root);
+        else if (root.closest && root.closest('select[data-tw-os]')) paint(root.closest('select[data-tw-os]'));
+        if (root.querySelectorAll) Array.prototype.forEach.call(root.querySelectorAll('select[data-tw-os]'), paint);
+    }
+    function startSelect() {
+        paintIn(document);
+        new MutationObserver(function (ms) {
+            ms.forEach(function (m) {
+                if (m.target.nodeName === 'SELECT' && m.target.hasAttribute('data-tw-os')) { paint(m.target); return; }
+                Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1 && (n.nodeName === 'SELECT' || n.nodeName === 'OPTION' || n.querySelector('select'))) paintIn(n); });
+            });
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startSelect); else startSelect();
 })(window);
 
 /* 대상 고르기 TwPicker (2026-12-18 사용자 승인 시안) — [목록 표] [끌기 막대] [오른쪽 대상 칸]
@@ -2278,7 +2331,7 @@
             var box = $('[data-tw-picker-items]');
             if (box) box.innerHTML = n ? list.map(function (r) {
                 return '<div class="tw-picker-item" data-tw-id="' + esc(idOf(r)) + '" title="눌러서 빼기">' + o.cartItem(r) + '<i class="bi bi-x-lg tw-picker-x" aria-hidden="true"></i></div>';
-            }).join('') : '<div class="tw-picker-empty"><i class="bi bi-hand-index" aria-hidden="true"></i>' + (o.cartEmpty || '왼쪽 목록에서 행을 누르면<br>여기에 쌓임') + '</div>';
+            }).join('') : '<div class="tw-picker-empty"><i class="bi bi-hand-index" aria-hidden="true"></i>' + (o.cartEmpty || '왼쪽 목록에서 대상 선택') + '</div>';
             var sum = $('[data-tw-picker-summary]');
             if (sum) {
                 if (!o.summaryKey || !n) { sum.hidden = true; sum.innerHTML = ''; }

@@ -913,6 +913,19 @@ html[data-tw-theme="dark"] .tw-date-foot button:hover { background: rgba(255, 25
 .tw-os-hpux { color: #0e7490; }
 .tw-os-aix { color: #1e3a8a; }
 .tw-os-etc { color: #475467; }
+/* 드롭다운의 OS 구분(12-18) — 체크 드롭다운 .tw-check-menu[data-tw-os](JS 가 항목을 .tw-os 로 꾸밈), <select data-tw-os>(option 글자색 + 고른 값 색)
+ *   :has 를 모르는 브라우저는 select 글자색만 기본색(규칙을 따로 둬 위 .tw-os-* 는 그대로) */
+.tw-check-menu[data-tw-os] .tw-check-text { display: inline-block; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.tw-check-menu[data-tw-os] .tw-check-text .tw-os { vertical-align: -1px; }
+select[data-tw-os] > option:not([class*="tw-os-"]) { color: var(--bs-body-color); font-weight: 400; }
+select[data-tw-os] > option[class*="tw-os-"] { font-weight: 600; }
+select[data-tw-os]:has(> option.tw-os-linux:checked) { color: #067647; }
+select[data-tw-os]:has(> option.tw-os-windows:checked) { color: #175cd3; }
+select[data-tw-os]:has(> option.tw-os-unix:checked) { color: #6d28d9; }
+select[data-tw-os]:has(> option.tw-os-solaris:checked) { color: #b54708; }
+select[data-tw-os]:has(> option.tw-os-hpux:checked) { color: #0e7490; }
+select[data-tw-os]:has(> option.tw-os-aix:checked) { color: #1e3a8a; }
+select[data-tw-os]:has(> option.tw-os-etc:checked) { color: #475467; }
 
 /* ── 구분(종류) 글자 .tw-kind (2026-12-18) — 아이콘 + 글자, 배경·테두리 없음. 색·아이콘은 서비스가 정함
  *   <span class="tw-kind 서비스색클래스"><i class="bi …"></i>KVM HOST</span>  (아이콘 자리에 13px svg 도 됨) */
