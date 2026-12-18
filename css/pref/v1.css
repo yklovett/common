@@ -705,3 +705,26 @@ html[data-tw-theme="dark"] .tw-tip.tw-tip-below::after { border-top-color: trans
 
 /* 비율 막대 .tw-rate 바탕(12-18) */
 :where(html[data-tw-theme="dark"]) .tw-rate-bar { background: rgba(255, 255, 255, .12); }
+
+/* OS 구분 .tw-os·대상 고르기 TwPicker 다크(12-18) — 글자 색은 밝게 */
+html[data-tw-theme="dark"] .tw-os-linux { color: #75e0a7; }
+html[data-tw-theme="dark"] .tw-os-windows { color: #84caff; }
+html[data-tw-theme="dark"] .tw-os-unix { color: #c4b5fd; }
+html[data-tw-theme="dark"] .tw-os-solaris { color: #fdb022; }
+html[data-tw-theme="dark"] .tw-os-hpux { color: #67e8f9; }
+html[data-tw-theme="dark"] .tw-os-aix { color: #a4bcfd; }
+html[data-tw-theme="dark"] .tw-os-etc { color: #c4ccd6; }
+html[data-tw-theme="dark"] .tw-picker-list,
+html[data-tw-theme="dark"] .tw-picker-cart { background: var(--tw-surface, #1a1f22); border-color: var(--tw-border, #2b3136); }
+html[data-tw-theme="dark"] .tw-picker tbody tr.tw-picker-on > td { --bs-table-bg-state: rgba(96, 141, 255, .16); background-color: rgba(96, 141, 255, .16); }
+html[data-tw-theme="dark"] .tw-picker tbody tr.tw-picker-on > td:first-child { box-shadow: inset 3px 0 0 #6b9bff; }
+html[data-tw-theme="dark"] .tw-picker-status { background: rgba(255, 255, 255, .02); color: #c4ccd6; }
+html[data-tw-theme="dark"] .tw-picker-status b,
+html[data-tw-theme="dark"] .tw-picker-sum-item b { color: var(--tw-text, #e8f1f6); }
+html[data-tw-theme="dark"] .tw-picker-sum { color: #c4ccd6; }
+html[data-tw-theme="dark"] .tw-picker-hint kbd { background: transparent; color: #c4ccd6; border-color: #475467; }
+html[data-tw-theme="dark"] .tw-picker-split::before { background: #475467; }
+html[data-tw-theme="dark"] .tw-picker-split:hover::before,
+html[data-tw-theme="dark"] .tw-picker-split.tw-picker-drag::before { background: #6b9bff; }
+html[data-tw-theme="dark"] .tw-picker-item:hover { background: rgba(240, 68, 56, .12); }
+html[data-tw-theme="dark"] .tw-picker-empty i { color: #475467; }

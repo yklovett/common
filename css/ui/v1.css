@@ -3,6 +3,7 @@
  * <link rel="stylesheet" href="https://yklovett.github.io/common/css/ui/v1.css">
  * ★ 정렬 화살표 표준: 정렬 가능한 th 에 .sortable, 정렬 중인 th 에 .sort-asc / .sort-desc
  * ★ 숫자 칸은 .num (오른쪽 정렬 + 고정폭 숫자)
+ * ★ OS 구분 .tw-os(TwFmt.os) · 구분 글자 바탕 .tw-kind · 대상 고르기 .tw-picker*(TwPicker) — 맨 아래 절(2026-12-18)
  */
 
 /* 표 상태 행: 조회 중·0건·실패 */
@@ -898,3 +899,89 @@ html[data-tw-theme="dark"] .flatpickr-day.flatpickr-disabled { color: #475467 !i
 html[data-tw-theme="dark"] .tw-date-foot { border-color: rgba(255, 255, 255, .08); }
 html[data-tw-theme="dark"] .tw-date-foot button { background: transparent; border-color: rgba(255, 255, 255, .16); color: #d0d5dd; }
 html[data-tw-theme="dark"] .tw-date-foot button:hover { background: rgba(255, 255, 255, .08); }
+
+/* ── OS 구분 .tw-os (2026-12-18 사용자 선택 A안) — 아이콘 + 글자 색, 배경·테두리 없음, 굵게
+ *   JS 로 TwFmt.os(v). 색: Linux 초록 · Windows 파랑 · Unix 보라 · Solaris 호박 · HP-UX 청록 · AIX 남색 · 기타 회색
+ *   다크 색은 pref v1.css */
+.tw-os { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; white-space: nowrap; vertical-align: middle; }
+.tw-os > i { font-size: 13px; line-height: 1; }
+.tw-os > .tw-os-i { width: 13px; height: 13px; flex: none; fill: currentColor; }
+.tw-os-linux { color: #067647; }
+.tw-os-windows { color: #175cd3; }
+.tw-os-unix { color: #6d28d9; }
+.tw-os-solaris { color: #b54708; }
+.tw-os-hpux { color: #0e7490; }
+.tw-os-aix { color: #1e3a8a; }
+.tw-os-etc { color: #475467; }
+
+/* ── 구분(종류) 글자 .tw-kind (2026-12-18) — 아이콘 + 글자, 배경·테두리 없음. 색·아이콘은 서비스가 정함
+ *   <span class="tw-kind 서비스색클래스"><i class="bi …"></i>KVM HOST</span>  (아이콘 자리에 13px svg 도 됨) */
+.tw-kind { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; white-space: nowrap; vertical-align: middle; }
+.tw-kind > i { font-size: 13px; line-height: 1; }
+.tw-kind > svg { width: 13px; height: 13px; flex: none; }
+
+/* ── 대상 고르기 TwPicker (2026-12-18 사용자 승인 시안) — [목록] [끌기 막대] [오른쪽 대상 칸]
+ *   오른쪽 폭 --tw-picker-rw(기본 340, JS 가 260~화면 60% 로 맞춤), 왼쪽 최소 420. 높이는 화면이 .tw-picker 에 줌(기본 창 높이에 맞춤)
+ *   마크업은 js/ui/v1.js TwPicker 절 머리 주석 */
+.tw-picker {
+    display: grid;
+    grid-template-columns: minmax(420px, 1fr) 8px var(--tw-picker-rw, 340px);
+    gap: 4px;
+    height: var(--tw-picker-h, calc(100vh - 120px));
+    min-height: 420px;
+}
+.tw-picker-list, .tw-picker-cart {
+    display: flex; flex-direction: column; min-width: 0; min-height: 0;
+    background: var(--bs-body-bg, #fff); border: 1px solid var(--bs-border-color, #e4e7ec); border-radius: 12px; overflow: hidden;
+}
+.tw-picker-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--bs-border-color, #eaecf0); min-height: 52px; }
+.tw-picker-head h4 { font-size: 15px; font-weight: 700; margin: 0; white-space: nowrap; }
+.tw-picker-head .tw-picker-tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.tw-picker-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 10px 14px; border-bottom: 1px solid var(--bs-border-color, #f2f4f7); }
+.tw-picker-scroll { flex: 1; min-height: 0; overflow: auto; }
+.tw-picker-scroll > table { margin: 0; }
+.tw-picker-scroll thead th { position: sticky; top: 0; z-index: 2; white-space: nowrap; }
+.tw-picker-scroll tbody { user-select: none; -webkit-user-select: none; }   /* Shift+클릭 범위 때 글자 선택(파란 칠) 막음 */
+.tw-picker-scroll tbody tr[data-tw-id] { cursor: pointer; }
+.tw-picker th.tw-picker-check, .tw-picker td.tw-picker-check { width: 40px; text-align: center; padding-left: 0; padding-right: 0; }
+.tw-picker td.tw-picker-check .form-check-input, .tw-picker th.tw-picker-check .form-check-input { margin: 0; float: none; pointer-events: none; }
+.tw-picker th.tw-picker-check .form-check-input { pointer-events: auto; cursor: pointer; }
+/* 고른 행: 연한 파랑 + 왼쪽 파란 줄 (Bootstrap 표 칸 색은 --bs-table-bg-state 로) */
+.tw-picker tbody tr.tw-picker-on > td { --bs-table-bg-state: #eaf1ff; background-color: #eaf1ff; }
+.tw-picker tbody tr.tw-picker-on > td:first-child { box-shadow: inset 3px 0 0 #2f6fed; }
+.tw-picker-status { display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-top: 1px solid var(--bs-border-color, #eaecf0); font-size: 12.5px; color: #475467; background: #fcfcfd; }
+.tw-picker-status b { color: #101828; }
+.tw-picker-hint { margin-left: auto; color: #98a2b3; white-space: nowrap; }
+.tw-picker-hint kbd { font-size: 11px; font-family: inherit; color: #475467; background: #fff; border: 1px solid #d0d5dd; border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; box-shadow: none; }
+/* 끌기 막대 — 보이는 선 2px, 잡는 영역 8px(투명), 올리면 파랗게 */
+.tw-picker-split { position: relative; cursor: col-resize; user-select: none; touch-action: none; }
+.tw-picker-split::before { content: ""; position: absolute; left: 50%; top: 50%; width: 2px; height: 44px; margin: -22px 0 0 -1px; border-radius: 1px; background: #d0d5dd; transition: background .15s, height .15s, margin .15s; }
+.tw-picker-split:hover::before, .tw-picker-split.tw-picker-drag::before { background: #2f6fed; height: 72px; margin-top: -36px; }
+body.tw-picker-resizing { cursor: col-resize; user-select: none; }
+/* 오른쪽 대상 칸 */
+.tw-picker-items { flex: 1; min-height: 0; overflow: auto; padding: 8px 10px; }
+.tw-picker-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: 12.5px; cursor: pointer; }
+.tw-picker-item:hover { background: #fef3f2; }
+.tw-picker-item .tw-ip { min-width: 108px; }
+.tw-picker-item .tw-kind { font-size: 11.5px; min-width: 88px; }
+.tw-picker-sub { flex: 1; min-width: 0; color: #667085; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tw-picker-x { margin-left: auto; color: #98a2b3; font-size: 12px; }
+.tw-picker-item:hover .tw-picker-x { color: #d92d20; }
+.tw-picker-empty { text-align: center; color: #98a2b3; font-size: 12.5px; padding: 48px 16px; }
+.tw-picker-empty i { display: block; font-size: 28px; margin-bottom: 8px; color: #d0d5dd; }
+.tw-picker-foot { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--bs-border-color, #eaecf0); }
+.tw-picker-foot > .btn { width: 100%; }
+.tw-picker-foot > .btn-primary { font-weight: 600; }
+.tw-picker-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12.5px; color: #475467; }
+.tw-picker-sum-item b { font-weight: 600; color: #101828; }
+.tw-picker-sum-sep { color: #d0d5dd; }
+/* 오른쪽 칸 아래(실행 버튼 위)에 검색형 드롭다운 등 입력칸을 둘 때 — 목록이 칸 밖으로 위로 펼쳐지게(칸은 자르지 않음) */
+.tw-picker-cart { overflow: visible; }
+.tw-picker-foot .searchable-dropdown { top: auto; bottom: 100%; margin-bottom: 2px; }
+/* 좁은 화면: 위아래로 */
+@media (max-width: 991.98px) {
+    .tw-picker { grid-template-columns: 1fr; height: auto; }
+    .tw-picker-split { display: none; }
+    .tw-picker-scroll { max-height: 60vh; }
+    .tw-picker-items { max-height: 40vh; }
+}

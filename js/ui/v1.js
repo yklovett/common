@@ -25,6 +25,14 @@
  *   TwFmt.ip(v)         → IP 표시(.tw-ip 고정폭 청록). 값이 없으면 '-', 쉼표로 여러 개면 각각 감쌈
  *   TwFmt.rate(v, o)    → 비율·진행률(.tw-rate 숫자+얇은 막대, 구간 색). v=숫자 또는 '45%'. o.invert=높을수록 나쁨, o.text=숫자 대신 표시 글자. 값 없으면 '-'
  *   ★ 내용이 '-' 뿐인 td·dd 에는 자동으로 .tw-none(연한 회색)이 붙는다(나중에 그려진 행 포함)
+ *
+ * OS 구분 표시(2026-12-18, 맨 아래 절)
+ *   TwFmt.os(v)     → 아이콘 + 글자 색(.tw-os, 배경·테두리 없음). Linux·Windows·Unix·Solaris·HP-UX·AIX·기타, 별칭·대소문자 너그럽게. 값 없으면 '-'
+ *   TwFmt.osName(v) → 같은 종류로 묶을 때 쓰는 표시 글자('LINUX' → 'Linux')
+ *
+ * 대상 고르기(2026-12-18, 맨 아래 절)
+ *   TwPicker.create({root, rows, all, id, render, cartItem, summaryKey, summaryLabel, onChange})
+ *   → [목록 표][끌기 막대][오른쪽 대상 칸]. 행 클릭 고르기·Shift 범위·보이는 행 전체·'선택한 것만'·폭 기억. 자세한 마크업은 절 머리 주석
  */
 (function (global) {
     'use strict';
@@ -2124,4 +2132,293 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     global.TwDate = { scan: scan };
+})(window);
+
+/* OS 구분 표시 TwFmt.os (2026-12-18 사용자 선택 A안) — 아이콘 + 글자 색, 배경·테두리 없음(css .tw-os)
+ *   TwFmt.os('Linux') → '<span class="tw-os tw-os-linux"><svg …/>Linux</span>'
+ *   - 종류: Linux(초록·Tux) · Windows(파랑) · Unix(보라) · Solaris(호박·Oracle) · HP-UX(청록·HP) · AIX(남색·IBM) · 기타(회색)
+ *   - 대소문자·별칭 너그럽게: linux/LINUX → Linux, hp-ux/HPUX → HP-UX, sunos → Solaris, win → Windows
+ *     RHEL·CentOS·Rocky·Ubuntu 같은 배포판 이름은 Linux 모양 + 원래 글자, 모르는 값은 회색 + 원래 글자
+ *   - 값이 없으면 '-'(TwFmt.none). 로고 SVG 는 문서에 한 번만 심고(<symbol>) 칸마다 <use> 로 가리킨다
+ */
+(function (global) {
+    'use strict';
+    if (!global.TwFmt || global.TwFmt.os) return;
+
+    // Simple Icons(CC0) — Linux Tux · Oracle · HP · IBM
+    var PATHS = {
+        linux: "<path d=\"M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 00-.11.135c-.26.268-.45.6-.663.839-.199.199-.485.267-.797.4-.313.136-.658.269-.864.68-.09.189-.136.394-.132.602 0 .199.027.4.055.536.058.399.116.728.04.97-.249.68-.28 1.145-.106 1.484.174.334.535.47.94.601.81.2 1.91.135 2.774.6.926.466 1.866.67 2.616.47.526-.116.97-.464 1.208-.946.587-.003 1.23-.269 2.26-.334.699-.058 1.574.267 2.577.2.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071.771-.06 1.592-.536 2.257-1.306.631-.765 1.683-1.084 2.378-1.503.348-.199.629-.469.649-.853.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.357.357 0 00-.19-.064c.431-1.278.264-2.55-.173-3.694-.533-1.41-1.465-2.638-2.175-3.483-.796-1.005-1.576-1.957-1.56-3.368.026-2.152.236-6.133-3.544-6.139zm.529 3.405h.013c.213 0 .396.062.584.198.19.135.33.332.438.533.105.259.158.459.166.724 0-.02.006-.04.006-.06v.105a.086.086 0 01-.004-.021l-.004-.024a1.807 1.807 0 01-.15.706.953.953 0 01-.213.335.71.71 0 00-.088-.042c-.104-.045-.198-.064-.284-.133a1.312 1.312 0 00-.22-.066c.05-.06.146-.133.183-.198.053-.128.082-.264.088-.402v-.02a1.21 1.21 0 00-.061-.4c-.045-.134-.101-.2-.183-.333-.084-.066-.167-.132-.267-.132h-.016c-.093 0-.176.03-.262.132a.8.8 0 00-.205.334 1.18 1.18 0 00-.09.4v.019c.002.089.008.179.02.267-.193-.067-.438-.135-.607-.202a1.635 1.635 0 01-.018-.2v-.02a1.772 1.772 0 01.15-.768c.082-.22.232-.406.43-.533a.985.985 0 01.594-.2zm-2.962.059h.036c.142 0 .27.048.399.135.146.129.264.288.344.465.09.199.14.4.153.667v.004c.007.134.006.2-.002.266v.08c-.03.007-.056.018-.083.024-.152.055-.274.135-.393.2.012-.09.013-.18.003-.267v-.015c-.012-.133-.04-.2-.082-.333a.613.613 0 00-.166-.267.248.248 0 00-.183-.064h-.021c-.071.006-.13.04-.186.132a.552.552 0 00-.12.27.944.944 0 00-.023.33v.015c.012.135.037.2.08.334.046.134.098.2.166.268.01.009.02.018.034.024-.07.057-.117.07-.176.136a.304.304 0 01-.131.068 2.62 2.62 0 01-.275-.402 1.772 1.772 0 01-.155-.667 1.759 1.759 0 01.08-.668 1.43 1.43 0 01.283-.535c.128-.133.26-.2.418-.2zm1.37 1.706c.332 0 .733.065 1.216.399.293.2.523.269 1.052.468h.003c.255.136.405.266.478.399v-.131a.571.571 0 01.016.47c-.123.31-.516.643-1.063.842v.002c-.268.135-.501.333-.775.465-.276.135-.588.292-1.012.267a1.139 1.139 0 01-.448-.067 3.566 3.566 0 01-.322-.198c-.195-.135-.363-.332-.612-.465v-.005h-.005c-.4-.246-.616-.512-.686-.71-.07-.268-.005-.47.193-.6.224-.135.38-.271.483-.336.104-.074.143-.102.176-.131h.002v-.003c.169-.202.436-.47.839-.601.139-.036.294-.065.466-.065zm2.8 2.142c.358 1.417 1.196 3.475 1.735 4.473.286.534.855 1.659 1.102 3.024.156-.005.33.018.513.064.646-1.671-.546-3.467-1.089-3.966-.22-.2-.232-.335-.123-.335.59.534 1.365 1.572 1.646 2.757.13.535.16 1.104.021 1.67.067.028.135.06.205.067 1.032.534 1.413.938 1.23 1.537v-.043c-.06-.003-.12 0-.18 0h-.016c.151-.467-.182-.825-1.065-1.224-.915-.4-1.646-.336-1.77.465-.008.043-.013.066-.018.135-.068.023-.139.053-.209.064-.43.268-.662.669-.793 1.187-.13.533-.17 1.156-.205 1.869v.003c-.02.334-.17.838-.319 1.35-1.5 1.072-3.58 1.538-5.348.334a2.645 2.645 0 00-.402-.533 1.45 1.45 0 00-.275-.333c.182 0 .338-.03.465-.067a.615.615 0 00.314-.334c.108-.267 0-.697-.345-1.163-.345-.467-.931-.995-1.788-1.521-.63-.4-.986-.87-1.15-1.396-.165-.534-.143-1.085-.015-1.645.245-1.07.873-2.11 1.274-2.763.107-.065.037.135-.408.974-.396.751-1.14 2.497-.122 3.854a8.123 8.123 0 01.647-2.876c.564-1.278 1.743-3.504 1.836-5.268.048.036.217.135.289.202.218.133.38.333.59.465.21.201.477.335.876.335.039.003.075.006.11.006.412 0 .73-.134.997-.268.29-.134.52-.334.74-.4h.005c.467-.135.835-.402 1.044-.7zm2.185 8.958c.037.6.343 1.245.882 1.377.588.134 1.434-.333 1.791-.765l.211-.01c.315-.007.577.01.847.268l.003.003c.208.199.305.53.391.876.085.4.154.78.409 1.066.486.527.645.906.636 1.14l.003-.007v.018l-.003-.012c-.015.262-.185.396-.498.595-.63.401-1.746.712-2.457 1.57-.618.737-1.37 1.14-2.036 1.191-.664.053-1.237-.2-1.574-.898l-.005-.003c-.21-.4-.12-1.025.056-1.69.176-.668.428-1.344.463-1.897.037-.714.076-1.335.195-1.814.12-.465.308-.797.641-.984l.045-.022zm-10.814.049h.01c.053 0 .105.005.157.014.376.055.706.333 1.023.752l.91 1.664.003.003c.243.533.754 1.064 1.189 1.637.434.598.77 1.131.729 1.57v.006c-.057.744-.48 1.148-1.125 1.294-.645.135-1.52.002-2.395-.464-.968-.536-2.118-.469-2.857-.602-.369-.066-.61-.2-.723-.4-.11-.2-.113-.602.123-1.23v-.004l.002-.003c.117-.334.03-.752-.027-1.118-.055-.401-.083-.71.043-.94.16-.334.396-.4.69-.533.294-.135.64-.202.915-.47h.002v-.002c.256-.268.445-.601.668-.838.19-.201.38-.336.663-.336zm7.159-9.074c-.435.201-.945.535-1.488.535-.542 0-.97-.267-1.28-.466-.154-.134-.28-.268-.373-.335-.164-.134-.144-.333-.074-.333.109.016.129.134.199.2.096.066.215.2.36.333.292.2.68.467 1.167.467.485 0 1.053-.267 1.398-.466.195-.135.445-.334.648-.467.156-.136.149-.267.279-.267.128.016.034.134-.147.332a8.097 8.097 0 01-.69.468zm-1.082-1.583V5.64c-.006-.02.013-.042.029-.05.074-.043.18-.027.26.004.063 0 .16.067.15.135-.006.049-.085.066-.135.066-.055 0-.092-.043-.141-.068-.052-.018-.146-.008-.163-.065zm-.551 0c-.02.058-.113.049-.166.066-.047.025-.086.068-.14.068-.05 0-.13-.02-.136-.068-.01-.066.088-.133.15-.133.08-.031.184-.047.259-.005.019.009.036.03.03.05v.02h.003z\"/>",
+        solaris: "<path d=\"M16.412 4.412h-8.82a7.588 7.588 0 0 0-.008 15.176h8.828a7.588 7.588 0 0 0 0-15.176zm-.193 12.502H7.786a4.915 4.915 0 0 1 0-9.828h8.433a4.914 4.914 0 1 1 0 9.828z\"/>",
+        hpux: "<path d=\"M12.0069 24h-.3572l2.459-6.7453h3.3796c.5907 0 1.2364-.4533 1.4424-1.0166l2.6652-7.3085c.4396-1.1952-.2473-2.1706-1.525-2.1706h-4.6983l-3.929 10.798-2.2255 6.127C3.929 22.434 0 17.6806 0 12.007 0 6.498 3.7092 1.8546 8.7647.4396L6.4705 6.759 2.6514 17.2547h2.5415L8.4488 8.339h1.9095l-3.2558 8.9158H9.644l3.0223-8.3251c.4396-1.1952-.2473-2.1706-1.525-2.1706h-2.143l2.459-6.7453C11.636 0 11.8145 0 11.9931 0 18.6285 0 24 5.3715 24 12.007c.0137 6.6216-5.3578 11.993-11.9931 11.993zM19.2742 8.325h-1.9096l-2.6789 7.336h1.9096l2.6789-7.336z\"/>",
+        aix: "<path d=\"M23.544 15.993c.038 0 .06-.017.06-.053v-.036c0-.035-.022-.052-.06-.052h-.09v.14zm-.09.262h-.121v-.498h.225c.112 0 .169.066.169.157 0 .079-.036.129-.09.15l.111.19h-.133l-.092-.17h-.07zm.434-.222v-.062c0-.2-.157-.357-.363-.357a.355.355 0 00-.363.357v.062c0 .2.156.358.363.358a.355.355 0 00.363-.358zm-.838-.03c0-.28.212-.492.475-.492.264 0 .475.213.475.491 0 .279-.211.491-.475.491a.477.477 0 01-.475-.49zM16.21 8.13l-.216-.624h-3.56v.624zm.413 1.19l-.216-.623h-3.973v.624zm2.65 7.147h3.107v-.624h-3.108zm0-1.192h3.107v-.623h-3.108zm0-1.19h1.864v-.624h-1.865zm0-1.191h1.864v-.624h-1.865zm0-1.191h1.864v-.624h-3.555l-.175.504-.175-.504h-3.555v.624h1.865v-.574l.2.574h3.33l.2-.574zm1.864-1.815h-3.142l-.217.624h3.359zm-7.46 3.006h1.865v-.624h-1.865zm0 1.19h1.865v-.623h-1.865zm-1.243 1.191h3.108v-.623h-3.108zm0 1.192h3.108v-.624h-3.108zm6.386-8.961l-.216.624h3.776v-.624zm-.629 1.815h4.19v-.624h-3.974zm-4.514 1.19h3.359l-.216-.623h-3.143zm2.482 2.383h2.496l.218-.624h-2.932zm.417 1.19h1.662l.218-.623h-2.098zm.416 1.191h.83l.218-.623h-1.266zm.414 1.192l.217-.624h-.432zm-12.433-.006l4.578.006c.622 0 1.18-.237 1.602-.624h-6.18zm4.86-3v.624h2.092c0-.216-.03-.425-.083-.624zm-3.616.624h1.865v-.624H6.217zm3.617-3.573h2.008c.053-.199.083-.408.083-.624H9.834zm-3.617 0h1.865v-.624H6.217zM9.55 7.507H4.973v.624h6.18a2.36 2.36 0 00-1.602-.624zm2.056 1.191H4.973v.624h6.884a2.382 2.382 0 00-.25-.624zm-5.39 2.382v.624h4.87c.207-.176.382-.387.519-.624zm4.87 1.191h-4.87v.624h5.389a2.39 2.39 0 00-.519-.624zm-6.114 3.006h6.634c.11-.193.196-.402.25-.624H4.973zM0 8.13h4.352v-.624H0zm0 1.191h4.352v-.624H0zm1.243 1.191h1.865v-.624H1.243zm0 1.191h1.865v-.624H1.243zm0 1.19h1.865v-.623H1.243zm0 1.192h1.865v-.624H1.243zM0 15.276h4.352v-.623H0zm0 1.192h4.352v-.624H0Z\"/>"
+    };
+    var STYLE = {   // 정규화 키 → [표시 글자, 클래스, 아이콘(PATHS 키 또는 bi-*)]
+        linux: ['Linux', 'linux', 'linux'],
+        windows: ['Windows', 'windows', 'bi-windows'], win: ['Windows', 'windows', 'bi-windows'],
+        unix: ['Unix', 'unix', 'bi-terminal'],
+        solaris: ['Solaris', 'solaris', 'solaris'], sunos: ['Solaris', 'solaris', 'solaris'],
+        hpux: ['HP-UX', 'hpux', 'hpux'],
+        aix: ['AIX', 'aix', 'aix'],
+        '기타': ['기타', 'etc', 'bi-hdd']
+    };
+    var DISTRO = /^(rhel|redhat|centos|rocky|ubuntu|debian|suse|sles|oracle ?linux|alma|fedora|amazon ?linux)/i;
+    var esc = global.TwFmt.esc;
+
+    function sprite() {
+        if (document.getElementById('tw-os-sprite') || !document.body) return;
+        var html = '<svg id="tw-os-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">';
+        Object.keys(PATHS).forEach(function (k) { html += '<symbol id="tw-os-' + k + '" viewBox="0 0 24 24">' + PATHS[k] + '</symbol>'; });
+        document.body.insertAdjacentHTML('afterbegin', html + '</svg>');
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sprite); else sprite();
+
+    function style(v) {
+        var raw = String(v).trim();
+        var key = raw.toLowerCase().replace(/[^a-z가-힣]/g, '');
+        if (STYLE[key]) return STYLE[key];
+        if (DISTRO.test(raw)) return [raw, 'linux', 'linux'];
+        return [raw, 'etc', 'bi-hdd'];
+    }
+    function icon(name) {
+        if (name.indexOf('bi-') === 0) return '<i class="bi ' + name + '" aria-hidden="true"></i>';
+        sprite();
+        return '<svg class="tw-os-i" aria-hidden="true"><use href="#tw-os-' + name + '"></use></svg>';
+    }
+
+    global.TwFmt.os = function (v) {
+        if (global.TwFmt.isNone(v)) return global.TwFmt.none(v);
+        var s = style(v);
+        return '<span class="tw-os tw-os-' + s[1] + '">' + icon(s[2]) + esc(s[0]) + '</span>';
+    };
+    // 같은 종류끼리 묶을 때(요약·집계) 쓰는 표시 글자 — 'LINUX'·'linux' → 'Linux'
+    global.TwFmt.osName = function (v) { return global.TwFmt.isNone(v) ? '' : style(v)[0]; };
+})(window);
+
+/* 대상 고르기 TwPicker (2026-12-18 사용자 승인 시안) — [목록 표] [끌기 막대] [오른쪽 대상 칸]
+ *   행을 누르면 바로 대상에 들어감(이동 버튼 없음) · Shift+클릭 범위 · 머리 체크칸 = 지금 보이는(필터된) 행 전체
+ *   필터를 바꿔도 고른 것은 유지 · '선택한 것만' 보기 · 오른쪽은 마지막에 고른 것이 위로, 줄을 누르면 빠짐
+ *
+ * 마크업(화면이 씀 — 머리 제목·필터·실행 버튼은 화면 몫, 끌기 막대는 JS 가 끼움)
+ *   <div class="tw-picker" id="…">
+ *     <section class="tw-picker-list">
+ *       <div class="tw-picker-head"><h4>…</h4> … <button data-tw-picker-only>선택한 것만</button> …</div>
+ *       <div class="tw-picker-filters">… 필터 줄(-sm) …</div>
+ *       <div class="tw-picker-scroll"><table class="table table-sm">
+ *         <thead><tr><th class="tw-picker-check"><input type="checkbox" class="form-check-input" data-tw-picker-all></th> …</tr></thead>
+ *         <tbody></tbody></table></div>
+ *       <div class="tw-picker-status" data-tw-picker-status></div>
+ *     </section>
+ *     <aside class="tw-picker-cart">
+ *       <div class="tw-picker-head"><h4>변경 대상</h4><span class="tw-badge tw-badge-info" data-tw-picker-count>0대</span>
+ *         <button class="btn btn-sm btn-outline-secondary ms-auto" data-tw-picker-clear title="대상 비우기"><i class="bi bi-x-lg"></i> 비우기</button></div>
+ *       <div class="tw-picker-items" data-tw-picker-items></div>
+ *       <div class="tw-picker-foot"><div class="tw-picker-sum" data-tw-picker-summary></div>
+ *         <button class="btn btn-primary" data-tw-picker-need>실행<span data-tw-picker-n></span></button></div>
+ *     </aside>
+ *   </div>
+ *
+ * const picker = TwPicker.create({
+ *     root,                      // .tw-picker 요소(또는 id)
+ *     rows: () => 보이는 행 배열,   // 화면의 필터·정렬을 마친 순서 그대로
+ *     all: () => 전체 행 배열,     // 다시 불러온 뒤 고른 행을 새 값으로 바꿀 때(없으면 rows)
+ *     id: r => r.id,
+ *     render: r => '<td>…</td>…',  // 체크칸 뒤 칸들
+ *     cartItem: r => html,         // 오른쪽 한 줄 내용
+ *     summaryKey: r => 묶을 값, summaryLabel: k => html(기본 글자),   // 오른쪽 아래 구성 요약(없으면 숨김)
+ *     unit: '대', emptyText: '조건에 맞는 항목이 없습니다',
+ *     onChange: rows => {},        // 고른 것이 바뀔 때마다(고른 순서)
+ *     storeKey,                    // 오른쪽 폭 기억 키(기본 화면 경로) — TwStore, 없으면 localStorage
+ *     fit                          // false 면 높이를 창에 맞추지 않음(기본: 창 아래 끝까지)
+ * })
+ *   .selected() 고른 행(고른 순서) · .ids() · .has(id) · .clear() · .set(행 또는 id 배열) · .refresh()(데이터·필터·정렬 바뀐 뒤)
+ *   - [data-tw-picker-need] 버튼은 대상 0개면 비활성, [data-tw-picker-n] 에 ' (N대)'
+ *   - set 에 행 객체를 주면 목록에 없는 행도 대상에 둠(저장된 작업의 대상 불러오기 등)
+ */
+(function (global) {
+    'use strict';
+    if (global.TwPicker) return;
+    var esc = function (s) { return global.TwFmt ? global.TwFmt.esc(s) : String(s); };
+    var store = global.TwStore || { get: function (k) { return localStorage.getItem(k); }, set: function (k, v) { localStorage.setItem(k, v); }, remove: function (k) { localStorage.removeItem(k); } };
+    var RW_DEF = 340, RW_MIN = 260, LEFT_MIN = 420;
+
+    function create(o) {
+        var root = typeof o.root === 'string' ? document.getElementById(o.root) : o.root;
+        if (!root) return null;
+        var $ = function (sel) { return root.querySelector(sel); };
+        var table = o.table ? (typeof o.table === 'string' ? document.getElementById(o.table) : o.table) : $('.tw-picker-list table');
+        var tbody = table.tBodies[0] || table.appendChild(document.createElement('tbody'));
+        var headAll = table.querySelector('[data-tw-picker-all]');
+        var unit = o.unit || '대';
+        var idOf = function (r) { return String(o.id(r)); };
+        var all = o.all || o.rows;
+        var sel = new Map();          // id → 행(고른 순서 = 넣은 순서)
+        var onlySel = false, last = null;
+
+        function visible() {
+            var v = o.rows() || [];
+            return onlySel ? v.filter(function (r) { return sel.has(idOf(r)); }) : v;
+        }
+        function changed() { draw(); if (o.onChange) o.onChange(api.selected()); }
+
+        function drawList(v) {
+            var cols = table.tHead ? table.tHead.rows[0].cells.length : 1;
+            if (!v.length) {
+                if (global.TwState) global.TwState.empty(tbody, cols, onlySel ? '고른 항목이 없습니다' : (o.emptyText || '조건에 맞는 항목이 없습니다'));
+                else tbody.innerHTML = '<tr><td colspan="' + cols + '">' + esc(o.emptyText || '조건에 맞는 항목이 없습니다') + '</td></tr>';
+                return;
+            }
+            tbody.innerHTML = v.map(function (r) {
+                var id = idOf(r), on = sel.has(id);
+                return '<tr data-tw-id="' + esc(id) + '"' + (on ? ' class="tw-picker-on"' : '') + '><td class="tw-picker-check"><input type="checkbox" class="form-check-input" tabindex="-1"' + (on ? ' checked' : '') + '></td>' + o.render(r) + '</tr>';
+            }).join('');
+        }
+        function drawCart() {
+            var list = api.selected().reverse(), n = list.length;
+            var cnt = $('[data-tw-picker-count]'); if (cnt) cnt.textContent = n + unit;
+            var box = $('[data-tw-picker-items]');
+            if (box) box.innerHTML = n ? list.map(function (r) {
+                return '<div class="tw-picker-item" data-tw-id="' + esc(idOf(r)) + '" title="눌러서 빼기">' + o.cartItem(r) + '<i class="bi bi-x-lg tw-picker-x" aria-hidden="true"></i></div>';
+            }).join('') : '<div class="tw-picker-empty"><i class="bi bi-hand-index" aria-hidden="true"></i>' + (o.cartEmpty || '왼쪽 목록에서 행을 누르면<br>여기에 쌓임') + '</div>';
+            var sum = $('[data-tw-picker-summary]');
+            if (sum) {
+                if (!o.summaryKey || !n) { sum.hidden = true; sum.innerHTML = ''; }
+                else {
+                    var by = new Map();
+                    api.selected().forEach(function (r) { var k = o.summaryKey(r); k = k == null || k === '' ? '-' : String(k); by.set(k, (by.get(k) || 0) + 1); });
+                    sum.hidden = false;
+                    sum.innerHTML = Array.from(by).map(function (e) {
+                        return '<span class="tw-picker-sum-item">' + (o.summaryLabel ? o.summaryLabel(e[0]) : esc(e[0])) + ' <b>' + e[1] + '</b></span>';
+                    }).join('<span class="tw-picker-sum-sep">·</span>');
+                }
+            }
+            root.querySelectorAll('[data-tw-picker-need]').forEach(function (b) { b.disabled = !n; });
+            root.querySelectorAll('[data-tw-picker-n]').forEach(function (s) { s.textContent = n ? ' (' + n + unit + ')' : ''; });
+        }
+        function draw() {
+            var v = visible();
+            drawList(v);
+            var vs = v.filter(function (r) { return sel.has(idOf(r)); }).length;
+            if (headAll) { headAll.checked = v.length > 0 && vs === v.length; headAll.indeterminate = vs > 0 && vs < v.length; }
+            var st = $('[data-tw-picker-status]');
+            if (st) st.innerHTML = '<span>보이는 ' + v.length + unit + ' 중 <b>' + vs + unit + '</b> 선택 · 전체 선택 <b>' + sel.size + unit + '</b></span><span class="tw-picker-hint"><kbd>Shift</kbd>+클릭 범위 선택</span>';
+            var ob = $('[data-tw-picker-only]'); if (ob) { ob.classList.toggle('active', onlySel); ob.setAttribute('aria-pressed', onlySel ? 'true' : 'false'); }
+            drawCart();
+        }
+        function rowById(id) {
+            var v = o.rows() || [];
+            for (var i = 0; i < v.length; i++) if (idOf(v[i]) === id) return v[i];
+            return null;
+        }
+        function toggle(id, on) {
+            if (on) { var r = rowById(id); if (r && !sel.has(id)) sel.set(id, r); }
+            else sel.delete(id);
+        }
+
+        // 목록: 행 클릭 = 고르기/빼기, Shift = 범위(브라우저 글자 선택 막음)
+        tbody.addEventListener('mousedown', function (e) { if (e.shiftKey) e.preventDefault(); });
+        tbody.addEventListener('click', function (e) {
+            var tr = e.target.closest('tr[data-tw-id]');
+            if (!tr || !tbody.contains(tr) || e.target.closest('[data-tw-picker-skip]')) return;
+            var id = tr.dataset.twId, on = !sel.has(id);
+            if (e.shiftKey && last !== null) {
+                var ids = visible().map(idOf), a = ids.indexOf(last), b = ids.indexOf(id);
+                if (a < 0) a = b;
+                ids.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(function (x) { toggle(x, on); });
+            } else toggle(id, on);
+            last = id;
+            changed();
+        });
+        if (headAll) headAll.addEventListener('change', function () {
+            var on = headAll.checked;
+            visible().forEach(function (r) { toggle(idOf(r), on); });
+            last = null;
+            changed();
+        });
+        var items = $('[data-tw-picker-items]');
+        if (items) items.addEventListener('click', function (e) {
+            var it = e.target.closest('.tw-picker-item');
+            if (it) { sel.delete(it.dataset.twId); changed(); }
+        });
+        var clr = $('[data-tw-picker-clear]');
+        if (clr) clr.addEventListener('click', function () { sel.clear(); last = null; changed(); });
+        var only = $('[data-tw-picker-only]');
+        if (only) only.addEventListener('click', function () { onlySel = !onlySel; last = null; draw(); });
+
+        // 끌기 막대 — 오른쪽 폭 260px ~ 화면 60%(왼쪽 최소 420px), 두 번 누르면 기본 340px, 화면별 기억
+        var KEY = 'twPicker:rw:' + (o.storeKey || location.pathname);
+        var cart = $('.tw-picker-cart');
+        var split = $('.tw-picker-split');
+        if (!split && cart) {
+            split = document.createElement('div');
+            split.className = 'tw-picker-split';
+            split.title = '끌어서 폭 조절 · 두 번 눌러 기본 폭';
+            split.setAttribute('role', 'separator');
+            cart.parentNode.insertBefore(split, cart);
+        }
+        function clamp(w) {
+            var max = Math.min(Math.round(root.clientWidth * 0.6), root.clientWidth - LEFT_MIN - 12);
+            return Math.max(RW_MIN, Math.min(w, max));
+        }
+        function setW(w) { root.style.setProperty('--tw-picker-rw', clamp(w) + 'px'); }
+        function curW() { return parseInt(getComputedStyle(root).getPropertyValue('--tw-picker-rw'), 10) || RW_DEF; }
+        var saved = parseInt(store.get(KEY), 10);
+        if (saved) setW(saved);
+        if (split) {
+            split.addEventListener('pointerdown', function (e) {
+                e.preventDefault();
+                split.setPointerCapture(e.pointerId);
+                split.classList.add('tw-picker-drag');
+                document.body.classList.add('tw-picker-resizing');
+                var right = root.getBoundingClientRect().right;
+                var move = function (ev) { setW(right - ev.clientX - split.offsetWidth / 2); };
+                var up = function () {
+                    split.classList.remove('tw-picker-drag');
+                    document.body.classList.remove('tw-picker-resizing');
+                    split.removeEventListener('pointermove', move);
+                    store.set(KEY, String(curW()));
+                };
+                split.addEventListener('pointermove', move);
+                split.addEventListener('pointerup', up, { once: true });
+                split.addEventListener('pointercancel', up, { once: true });
+            });
+            split.addEventListener('dblclick', function () { root.style.removeProperty('--tw-picker-rw'); store.remove(KEY); });
+        }
+        // 높이: 창 아래 끝까지(16px 여백, 최소 420) — o.fit === false 면 CSS(--tw-picker-h) 그대로
+        function fitH() {
+            if (o.fit === false) return;
+            var top = root.getBoundingClientRect().top + global.scrollY;
+            root.style.setProperty('--tw-picker-h', Math.max(420, global.innerHeight - top - 16) + 'px');
+        }
+        fitH();
+        global.addEventListener('resize', function () { fitH(); if (root.style.getPropertyValue('--tw-picker-rw')) setW(curW()); });
+
+        var api = {
+            el: root,
+            selected: function () { return Array.from(sel.values()); },
+            ids: function () { return Array.from(sel.keys()); },
+            has: function (id) { return sel.has(String(id)); },
+            clear: function () { sel.clear(); last = null; changed(); },
+            // 행 객체 또는 id 배열로 대상을 통째로 바꿈 — id 는 전체 목록(all)에서 찾고, 없으면 뺌
+            set: function (list) {
+                var src = all() || [], byId = new Map(src.map(function (r) { return [idOf(r), r]; }));
+                sel.clear();
+                (list || []).forEach(function (x) {
+                    if (x != null && typeof x === 'object') sel.set(idOf(x), byId.get(idOf(x)) || x);
+                    else if (byId.has(String(x))) sel.set(String(x), byId.get(String(x)));
+                });
+                last = null;
+                changed();
+            },
+            // 다시 불러온 뒤: 고른 행을 새 값으로 바꾸고(목록에 없으면 그대로 둠) 다시 그림
+            refresh: function () {
+                var byId = new Map((all() || []).map(function (r) { return [idOf(r), r]; }));
+                sel.forEach(function (r, id) { if (byId.has(id)) sel.set(id, byId.get(id)); });
+                draw();
+            }
+        };
+        draw();
+        return api;
+    }
+
+    global.TwPicker = { create: create };
 })(window);
