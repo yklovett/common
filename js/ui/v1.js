@@ -204,11 +204,54 @@
     };
 })(window);
 
+/* 잡지 않은 실패 알림 (2026-12-18) — 서버 요청 실패가 화면에 아무 표시 없이 끝나지 않게
+ *   TwErrorToast(e)  : 실패를 TwToast.error 로 한 번 보여 준다. e.handled 가 참이면(이미 화면에 알림) 건너뛰고, 보여 준 뒤 e.handled = true
+ *                      한글이 든 e.message 는 그대로, 그 밖(Failed to fetch·JSON 파싱 오류 등)은 공통 문구. 같은 문구는 10초 안에 한 번만
+ *   window 'unhandledrejection' : .catch 없이 버려진 Promise 실패도 같은 방식으로 알림(AbortError 제외)
+ *   TwBusy(btn, fn) : fn 이 던진 실패도 같은 방식으로 알림(예외는 그대로 다시 던짐)
+ */
+(function (global) {
+    'use strict';
+    if (global.TwErrorToast) return;
+    var GENERIC = '요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+    var last = {};
+    // 화면 코드가 자기 catch 에서 이미 오류·경고 토스트를 띄우고 다시 던진 경우 두 번 뜨지 않게 — 마지막 오류·경고 토스트 시각 기록
+    var lastWarnAt = 0;
+    function wrapToast() {
+        var t = global.TwToast;
+        if (!t || t.__twErrWrapped) return;
+        ['error', 'warning'].forEach(function (k) {
+            var orig = t[k];
+            if (typeof orig === 'function') t[k] = function () { lastWarnAt = Date.now(); return orig.apply(t, arguments); };
+        });
+        t.__twErrWrapped = true;
+    }
+    wrapToast();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wrapToast);
+    global.TwErrorToast = function (e) {
+        if (e && typeof e === 'object') {
+            if (e.handled || e.name === 'AbortError') return;
+            try { e.handled = true; } catch (x) { /* 고정 객체 */ }
+        }
+        wrapToast();
+        if (Date.now() - lastWarnAt < 1500) return;
+        var raw = e && (e.message || (typeof e === 'string' ? e : ''));
+        var msg = raw && /[가-힣]/.test(raw) ? raw : GENERIC;
+        var now = Date.now();
+        if (last[msg] && now - last[msg] < 10000) return;
+        last[msg] = now;
+        if (global.TwToast) global.TwToast.error(msg);
+    };
+    global.addEventListener('unhandledrejection', function (ev) {
+        global.TwErrorToast(ev.reason);
+    });
+})(window);
+
 /* 처리 중 버튼·바뀐 행 강조·입력 모달 닫기 보호 (2026-12-06)
  *
  *   await TwBusy(btn, async () => { ... fetch ... })
  *     처리 중에는 버튼 비활성 + 아이콘 자리에 스피너(문구 유지). 이미 처리 중이면 아무것도 안 함(중복 클릭 방지)
- *     fn 의 결과를 그대로 돌려주고, 예외도 그대로 던진다(끝나면 버튼은 항상 원래대로)
+ *     fn 의 결과를 그대로 돌려주고, 예외도 그대로 던진다(끝나면 버튼은 항상 원래대로). fn 이 잡지 않은 실패는 TwErrorToast 로 알림(2026-12-18)
  *   TwBusy.track(btn, loadData())  — 첫 화면 로딩처럼 사용자가 누르지 않은 조회에도 같은 스피너. 건너뛰지 않고 항상 실행
  *
  *   TwFlash(tr)  — 저장·수정 직후 바뀐 행(또는 요소)을 연한 파랑으로 1.4초 강조
@@ -241,6 +284,10 @@
         }
         try {
             return await fn();
+        } catch (e) {
+            // fn 안에서 잡지 않은 실패(네트워크 단절·502 HTML 등)는 조용히 끝나지 않게 토스트 — 예외는 그대로 던진다
+            global.TwErrorToast(e);
+            throw e;
         } finally {
             if (icon) spin.replaceWith(icon); else spin.remove();
             btn.disabled = wasDisabled;
