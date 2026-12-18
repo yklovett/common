@@ -1550,7 +1550,7 @@
         return Array.prototype.slice.call(r.querySelectorAll('input[type="checkbox"]'))
             .filter(function (b) { var it = itemOf(b); return !b.closest('.tw-cm-head') && !it.hidden && !it.classList.contains('d-none'); });
     }
-    function labelOf(b) { return ((b.closest('label') || b).textContent || '').trim() || b.value; }
+    function labelOf(b) { return ((b.closest('label') || b).textContent || '').replace(/\s+/g, ' ').trim() || b.value; }
 
     // 항목 꾸미기 — data-tw-os(=TwFmt.os) 또는 data-tw-fmt="전역 함수 이름"(예: divisionPill, 값 → HTML). 이미 꾸민 항목은 건너뜀
     function fmtOf(r) {
@@ -1565,7 +1565,7 @@
             var lab = b.closest('label');
             if (!lab || lab.querySelector('.tw-fmt-out')) return;
             var nodes = Array.prototype.filter.call(lab.childNodes, function (n) { return n !== b && !(n.nodeType === 1 && n.querySelector('input')); });
-            var txt = nodes.map(function (n) { return n.textContent; }).join('').trim() || b.value;
+            var txt = nodes.map(function (n) { return n.textContent; }).join('').replace(/\s+/g, ' ').trim() || b.value;   // 템플릿 줄바꿈 공백 정리('VNF\n  VM')
             if (!txt) return;
             nodes.forEach(function (n) { lab.removeChild(n); });
             lab.insertAdjacentHTML('beforeend', '<span class="tw-fmt-out">' + f(txt) + '</span>');
