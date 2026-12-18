@@ -1,0 +1,76 @@
+/* 사내 서비스 공통 코드블록 v1 (js/code/v1.js) — 2026-12-18 사용자 결정: 전부 어두운 배경·용도별 윗줄·구문 자동 색(highlight.js)
+ * 마크업: <pre class="tw-code" data-lang="bash|shell|yaml|json|python|sql|log|text…" data-title="파일·로그 이름" data-host="실행할 곳" data-lines>내용</pre>
+ *   shell = 터미널에 입력할 명령: "$ " 로 시작하는 줄=명령, "# " 로 시작=주석, 나머지=출력. data-user="root" 면 프롬프트 #
+ *   bash  = 셸 스크립트 파일 내용(프롬프트 없음, 전체 복사). data-lines 면 줄 번호(복사 제외)
+ *   log   = 로그·실행 결과(시각 흐리게·완료/실패/주의 색, 줄바꿈 버튼)
+ *   data-head="none" 이면 윗줄 없이 마우스 올릴 때 오른쪽 위 복사
+ * 문장 속 코드: <code class="tw-icode">값</code> */
+
+.tw-code-box {
+    --c-bg: #0c111d; --c-head: #161b26; --c-line: #283040; --c-fg: #e4e7ec; --c-dim: #94969c; --c-mute: #61656c;
+    position: relative; border: 1px solid var(--c-bg); border-radius: 8px; background: var(--c-bg); overflow: hidden; margin: 0 0 12px;
+}
+.tw-code-head { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 12px; background: var(--c-head);
+    border-bottom: 1px solid var(--c-line); font-size: 12px; color: #cecfd2; }
+.tw-code-head .tw-code-lang { font-weight: 600; }
+.tw-code-head .tw-code-host { color: var(--c-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tw-code-head .tw-code-sp { flex: 1; }
+.tw-code-btn { border: 0; background: transparent; color: var(--c-dim); font-size: 12px; padding: 3px 8px; border-radius: 5px;
+    display: inline-flex; gap: 4px; align-items: center; line-height: 1.4; }
+.tw-code-btn:hover { background: var(--c-line); color: #fff; }
+.tw-code-btn.is-on { color: #fff; background: var(--c-line); }
+.tw-code-btn.is-ok { color: #75e0a7; }
+.tw-code-box > pre.tw-code { margin: 0; padding: 12px 14px; background: transparent; border: 0; border-radius: 0;
+    font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--c-fg);
+    white-space: pre; overflow: auto; max-height: 320px; tab-size: 4; }
+.tw-code-box.is-wrap > pre.tw-code { white-space: pre-wrap; word-break: break-all; }
+.tw-code-box.is-tall > pre.tw-code { max-height: 70vh; }
+/* 윗줄 없는 짧은 블록 */
+.tw-code-box.no-head > .tw-code-btn { position: absolute; top: 6px; right: 6px; background: var(--c-head); opacity: 0; transition: opacity .12s; }
+.tw-code-box.no-head:hover > .tw-code-btn, .tw-code-box.no-head > .tw-code-btn:focus-visible { opacity: 1; }
+/* JS 적용 전 깜박임 방지 — 같은 바탕으로 먼저 그림 */
+pre.tw-code:not(.is-ready) { background: #0c111d; color: #e4e7ec; border-radius: 8px; padding: 12px 14px;
+    font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre; overflow: auto; max-height: 320px; }
+
+/* 줄 단위(셸·줄 번호) */
+.tw-code .tw-ln { display: block; }
+.tw-code .tw-cmd::before { content: "$ "; color: #47cd89; user-select: none; }
+.tw-code-box.is-root .tw-code .tw-cmd::before { content: "# "; color: #f97066; }
+.tw-code .tw-out { color: var(--c-dim); }
+.tw-code .tw-cmt { color: var(--c-mute); }
+.tw-code-box.has-lines pre.tw-code { counter-reset: twln; padding-left: 0; }
+.tw-code-box.has-lines .tw-ln { padding-left: 52px; position: relative; }
+.tw-code-box.has-lines .tw-ln::before { counter-increment: twln; content: counter(twln); position: absolute; left: 0; width: 38px;
+    text-align: right; color: var(--c-mute); user-select: none; }
+
+/* 로그 */
+.tw-code .tw-log-t { color: var(--c-mute); }
+.tw-code .tw-log-ok { color: #75e0a7; }
+.tw-code .tw-log-err { color: #fda29b; }
+.tw-code .tw-log-warn { color: #fec84b; }
+
+/* 구문 색 — highlight.js 클래스를 공통 색으로(테마 CSS 따로 안 씀) */
+.tw-code .hljs-comment, .tw-code .hljs-quote { color: var(--c-mute); font-style: normal; }
+.tw-code .hljs-meta { color: #c3b5fd; }
+.tw-code .hljs-keyword, .tw-code .hljs-built_in, .tw-code .hljs-selector-tag { color: #f670c7; }
+.tw-code .hljs-variable, .tw-code .hljs-template-variable, .tw-code .hljs-number, .tw-code .hljs-literal { color: #fdb022; }
+.tw-code .hljs-string, .tw-code .hljs-regexp, .tw-code .hljs-symbol { color: #75e0a7; }
+.tw-code .hljs-attr, .tw-code .hljs-attribute, .tw-code .hljs-property, .tw-code .hljs-title, .tw-code .hljs-title.function_,
+.tw-code .hljs-section, .tw-code .hljs-name, .tw-code .hljs-type { color: #84caff; }
+.tw-code .hljs-subst, .tw-code .hljs-params { color: inherit; }
+.tw-code .hljs-bullet, .tw-code .hljs-punctuation { color: var(--c-dim); }
+.tw-code .hljs-deletion { color: #fda29b; }
+.tw-code .hljs-addition { color: #75e0a7; }
+
+/* 문장 속 코드 */
+code.tw-icode { font: 12.5px ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: #161b26; color: #e4e7ec;
+    border-radius: 4px; padding: 2px 6px; word-break: break-all; }
+
+/* 다크 테마: 본문보다 한 단계 더 어둡게 + 테두리로 구분 */
+html[data-tw-theme="dark"] .tw-code-box { --c-bg: #07090e; border-color: #283040; }
+html[data-tw-theme="dark"] code.tw-icode { background: #07090e; box-shadow: inset 0 0 0 1px #283040; }
+
+@media print {
+    .tw-code-box > pre.tw-code { max-height: none; white-space: pre-wrap; }
+    .tw-code-btn { display: none; }
+}
