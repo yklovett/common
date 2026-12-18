@@ -702,7 +702,7 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
     background: rgba(247, 144, 9, .08);
     border-color: rgba(247, 144, 9, .45);
 }
-.modal.tw-help code {
+.modal.tw-help code:not(.tw-icode) {   /* 코드블록·문장 속 코드는 code v1(TwCode) 이 그림 */
     font-size: 12px;
     padding: 0 4px;
     border-radius: 4px;
@@ -710,7 +710,7 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
     border: 1px solid var(--tw-line);
     color: #c01048;
 }
-.modal.tw-help pre {
+.modal.tw-help pre:not(.tw-code) {
     margin: 6px 0 0;
     padding: 10px 12px;
     border-radius: 8px;
@@ -718,7 +718,7 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
     border: 1px solid var(--tw-line);
     font-size: 12px;
 }
-.modal.tw-help pre code {
+.modal.tw-help pre:not(.tw-code) code {
     padding: 0;
     border: 0;
     background: none;
@@ -744,7 +744,7 @@ html[data-tw-theme="dark"] .modal.tw-help .tw-help-ico {
 html[data-tw-theme="dark"] .modal.tw-help .tw-help-lead {
     background: rgba(111, 155, 255, .1);
 }
-html[data-tw-theme="dark"] .modal.tw-help code {
+html[data-tw-theme="dark"] .modal.tw-help code:not(.tw-icode) {
     color: #f99fc0;
 }
 
