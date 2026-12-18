@@ -971,6 +971,10 @@ select[data-tw-os]:has(> option.tw-os-etc:checked) { color: #475467; }
 .tw-picker-split::before { content: ""; position: absolute; left: 50%; top: 50%; width: 2px; height: 44px; margin: -22px 0 0 -1px; border-radius: 1px; background: #d0d5dd; transition: background .15s, height .15s, margin .15s; }
 .tw-picker-split:hover::before, .tw-picker-split.tw-picker-drag::before { background: #2f6fed; height: 72px; margin-top: -36px; }
 body.tw-picker-resizing { cursor: col-resize; user-select: none; }
+/* 끄는 동안: 두 칸의 다시 그리기를 칸 안으로 가두고(contain), 마우스 반응·hover 효과를 꺼 그리기 부담을 줄임 */
+.tw-picker-list, .tw-picker-cart { contain: layout; }   /* paint 는 넣지 않음 — jhelper 오른쪽 칸 드롭다운이 칸 밖으로 펼쳐짐 */
+.tw-picker.tw-picker-dragging .tw-picker-list, .tw-picker.tw-picker-dragging .tw-picker-cart { pointer-events: none; }
+.tw-picker.tw-picker-dragging tbody tr > td { transition: none; }
 /* 오른쪽 대상 칸 */
 .tw-picker-items { flex: 1; min-height: 0; overflow: auto; padding: 8px 10px; }
 .tw-picker-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: 12.5px; cursor: pointer; }

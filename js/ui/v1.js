@@ -2422,14 +2422,20 @@
                 split.setPointerCapture(e.pointerId);
                 split.classList.add('tw-picker-drag');
                 document.body.classList.add('tw-picker-resizing');
-                var right = root.getBoundingClientRect().right;
-                var move = function (ev) { setW(right - ev.clientX - split.offsetWidth / 2); };
+                // 끄는 동안 폭 계산값은 처음에 한 번만 읽고(매번 읽으면 큰 표가 강제로 다시 그려짐), 그리기는 화면 한 번(rAF)에 한 번만
+                var right = root.getBoundingClientRect().right, half = split.offsetWidth / 2, rw = root.clientWidth;
+                var max = Math.min(Math.round(rw * 0.6), rw - LEFT_MIN - 12), want = null, raf = 0, last = curW();
+                var apply = function () { raf = 0; if (want === null) return; last = Math.max(RW_MIN, Math.min(want, max)); root.style.setProperty('--tw-picker-rw', last + 'px'); want = null; };
+                var move = function (ev) { want = right - ev.clientX - half; if (!raf) raf = requestAnimationFrame(apply); };
                 var up = function () {
+                    if (raf) { cancelAnimationFrame(raf); apply(); }
                     split.classList.remove('tw-picker-drag');
                     document.body.classList.remove('tw-picker-resizing');
+                    root.classList.remove('tw-picker-dragging');
                     split.removeEventListener('pointermove', move);
-                    store.set(KEY, String(curW()));
+                    store.set(KEY, String(last));
                 };
+                root.classList.add('tw-picker-dragging');
                 split.addEventListener('pointermove', move);
                 split.addEventListener('pointerup', up, { once: true });
                 split.addEventListener('pointercancel', up, { once: true });
