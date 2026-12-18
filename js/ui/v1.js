@@ -1543,6 +1543,7 @@
  *   서비스 표시 함수로 꾸미기(12-18): data-tw-fmt="전역함수이름" — 값 글자를 받아 HTML 을 돌려주는 함수(예: server divisionPill → 형상 구분 아이콘+색)
  *     - 나중에 그린 항목(innerHTML·appendChild)도 저절로 꾸밈. value·체크·필터 기억·검색은 그대로(검색은 꾸민 표시 글자 기준)
  *     - 버튼 글자: 1~2개 = 고른 항목을 같은 모양으로 쉼표 연결, 3개 이상 = 'N개 선택', 0개·전부(data-all)는 위 규칙 그대로
+ *   모달 안(12-18): 목록을 화면 기준(Popper strategy fixed)으로 띄워 스크롤 모달 본문에 잘리지 않음 — 서비스 코드 변경 없음
  *   키보드(2026-12-16, 모든 체크 드롭다운): 입력칸·버튼에서 ↓ = 첫 항목, 항목에서 ↑↓ = 이동(맨 위에서 ↑ = 입력칸),
  *     스페이스 = 체크/해제(브라우저 기본), 엔터 = 완료(메뉴 닫고 버튼으로), Esc = 닫기(Bootstrap)
  */
@@ -1715,6 +1716,22 @@
         if (em) parent.appendChild(em);
         setTimeout(function () { r._twCmMoving = false; }, 0);   // 감시 콜백(마이크로태스크)이 지난 뒤 풂
     }
+    // 모달 안 체크 드롭다운 — 목록을 화면 기준(fixed)으로 띄워 모달 본문 스크롤 영역(.modal-dialog-scrollable)에
+    //   잘리지 않게 한다. Bootstrap 은 첫 클릭 때 드롭다운을 만들며 data-bs-popper-config 를 읽으므로
+    //   그보다 먼저 도는 캡처 단계에서 속성을 심는다(서비스 코드 변경 없음)
+    document.addEventListener('click', function (e) {
+        var t = e.target.closest && e.target.closest('.tw-check-menu [data-bs-toggle="dropdown"]');
+        if (t && t.closest('.modal') && !t.hasAttribute('data-bs-popper-config')) {
+            t.setAttribute('data-bs-popper-config', '{"strategy":"fixed"}');
+        }
+    }, true);
+    // fixed 로 띄우면 공통 CSS 의 min-width:100% 가 화면 폭이 되므로 버튼 폭으로 맞춘다
+    document.addEventListener('show.bs.dropdown', function (e) {
+        var t = e.target;
+        if (!t || !t.closest || !t.closest('.modal') || !t.closest('.tw-check-menu')) return;
+        var m = t.parentNode.querySelector('.dropdown-menu');
+        if (m) m.style.minWidth = Math.max(t.getBoundingClientRect().width, m.classList.contains('tw-cm-big') ? 240 : 0) + 'px';
+    });
     document.addEventListener('shown.bs.dropdown', function (e) {
         var r = root(e.target);
         if (!r || !r._twCm) return;
