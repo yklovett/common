@@ -458,6 +458,7 @@ html[data-tw-theme="dark"] {
     --tw-c-sky: #9cc3d5;    --tw-c-sky-soft: rgba(156, 195, 213, .14);    --tw-c-sky-line: rgba(156, 195, 213, .35);
     --tw-c-gray: #b7c1ca;   --tw-c-gray-soft: rgba(232, 241, 246, .08);   --tw-c-gray-line: rgba(232, 241, 246, .22);
     --tw-c-dim: #7d8995;    --tw-c-dim-soft: rgba(232, 241, 246, .03);    --tw-c-dim-line: rgba(232, 241, 246, .12);
+    --tw-c-orange: #e8b48f;
 }
 
 /* 배지 — 원색 면 대신 옅은 면 + 같은 색 글자 + 얇은 테두리 */

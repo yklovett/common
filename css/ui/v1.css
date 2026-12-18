@@ -333,6 +333,23 @@ table[data-tw-columns="on"] > thead { user-select: none; }
 .tw-badge-run::before { animation: tw-badge-pulse 1.2s ease-in-out infinite; }
 @keyframes tw-badge-pulse { 50% { opacity: .25; } }
 
+/* ── 상태 글자색(12-18) — 숫자·집계·문장 안 상태. 표의 상태 열은 .tw-badge 를 쓴다
+ *   <b class="tw-text-ok">12</b> · ok(초록) · info(파랑) · warn(노랑) · fail(빨강) · gray(회색) · dim(연한 회색) */
+.tw-text-ok   { color: var(--tw-c-green); }
+.tw-text-info { color: var(--tw-c-blue); }
+.tw-text-warn { color: var(--tw-c-amber); }
+.tw-text-fail { color: var(--tw-c-red); }
+.tw-text-gray { color: var(--tw-c-gray); }
+.tw-text-dim  { color: var(--tw-c-dim); }
+
+/* ── 심각도 글자색(12-18) — 배지 없이 글자색만. Critical·High·Medium·Low(CVSS 숫자·요약 건수 포함)
+ *   <span class="tw-sev tw-sev-critical">Critical</span> */
+.tw-sev          { font-weight: 600; white-space: nowrap; }
+.tw-sev-critical { color: var(--tw-c-red); font-weight: 700; }
+.tw-sev-high     { color: var(--tw-c-orange); }
+.tw-sev-medium   { color: var(--tw-c-amber); }
+.tw-sev-low      { color: var(--tw-c-gray); }
+
 /* ── 검색형 드롭다운 (setupSearchableDropdown, ui v1.js) ─────────────────────
  *   <div class="searchable-input-wrapper"><input class="form-control"><div class="searchable-dropdown"></div></div> */
 .searchable-input-wrapper { position: relative; }
