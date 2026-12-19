@@ -1523,7 +1523,8 @@
  *   opts.exclude   저장하지 않을 칸 선택자(예: '.no-store'). password·file·submit·button 은 늘 제외
  *   opts.keepDates 날짜 칸(type=date·month·week·datetime-local)도 저장할지(기본 false)
  *                  ★ 기본은 날짜를 저장하지 않는다 — '최근 30일'·'이번 달' 같은 기간이 저장된 날에 묶여 새 데이터가 안 보이는 문제(2026-12-09 사용자 결정)
- *   opts.skipIfQuery  주소에 ?검색 조건이 있으면 복원하지 않음(기본 true — 링크로 들어온 조건 우선)
+ *   opts.skipIfQuery  주소에 ?검색 조건이 있으면 복원하지 않음(기본 true — 링크로 들어온 조건 우선).
+ *                     상세 모달 주소 키(TwModalLink.params())만 있는 주소는 조건 없음으로 봄
  *   opts.fire      복원한 칸에 change 이벤트를 보낼지(기본 false). 검색 드롭다운 등 부품 동기화가 필요하면 true
  *   opts.onRestore(values)  복원한 뒤 한 번 호출(저장값이 있을 때만). 화면이 직접 다시 조회·부품 갱신
  *   opts.restore   false 면 저장만 하고 복원하지 않음(서버가 이미 제출된 조건으로 그린 결과 화면 등)
@@ -1546,6 +1547,16 @@
     var DATE_TYPES = { date: 1, month: 1, week: 1, 'datetime-local': 1 };
 
     function fieldKey(f) { return f.id ? '#' + f.id : (f.name ? '@' + f.name : ''); }
+
+    // 주소에 검색 조건이 있는지 — 상세 모달 주소 키(?pkg= 등)는 조건이 아니므로 뺌
+    function hasQuery() {
+        if (location.search.length <= 1) return false;
+        var q = new URLSearchParams(location.search);
+        var keys = global.TwModalLink ? TwModalLink.params() : [];
+        document.querySelectorAll('[data-tw-link]').forEach(function (m) { keys.push(m.getAttribute('data-tw-link')); });
+        keys.forEach(function (k) { if (k) q.delete(k); });
+        return q.toString().length > 0;
+    }
 
     function bind(el, opts) {
         opts = opts || {};
@@ -1617,7 +1628,7 @@
         root.addEventListener('input', function () { if (!restoring) save(); });
         root.addEventListener('change', function () { if (!restoring) save(); });
 
-        if (opts.restore !== false && !(skipIfQuery && location.search.length > 1)) {
+        if (opts.restore !== false && !(skipIfQuery && hasQuery())) {
             restoring = true;
             try { restore(); } finally { restoring = false; }
         }
@@ -1626,6 +1637,131 @@
     }
 
     global.TwFilterStore = { bind: bind };
+})(window);
+
+/* 상세 모달 주소 연동 TwModalLink (2026-12-19 사용자 결정: 뒤로 가기 = 상세 창만 닫힘, 링크 복사는 아이콘 버튼)
+ *   상세를 열면 주소에 ?<키>=<id>, 그 주소로 들어오면 상세를 자동으로 엶, 뒤로 가기 = 상세만 닫힘, 머리에 [링크 복사]
+ *
+ *   var link = TwModalLink.bind({
+ *       modal: '#pkgDetailModal',          // 모달 요소 또는 선택자
+ *       param: 'pkg',                      // 주소 키 — 화면 안에서 유일, 다른 주소 조건(?cve= 등)과 겹치지 않게
+ *       open: function (id) { return showPkgDetail(id); },   // 주소로 들어왔을 때·뒤로/앞으로 때 부를 함수.
+ *                                          //   Promise 를 돌려주고 실패(reject·false)면 주소에서 키를 지움(오류 토스트는 서비스 몫)
+ *       valid: /^\d+$/,                    // (선택) 값 형식(정규식·함수). 안 맞으면 키를 지우고 열지 않음
+ *       ready: function () { return firstLoad; },   // (선택) 주소로 들어온 경우 이 Promise 뒤에 open — 목록 배열이 필요한 화면
+ *       history: 'push',                   // 'push'(기본 — 뒤로 가기 = 상세만 닫힘) | 'replace'
+ *       copy: true                         // (기본 true) 모달 머리 닫기(X) 왼쪽에 링크 복사 아이콘 버튼
+ *   });
+ *   // 서비스의 여는 함수 안 — 조회 성공 뒤, show() 직전에
+ *   link.opened(id);
+ *
+ *   TwModalLink.params()  등록된 주소 키 목록(TwFilterStore 복원 판정·TwPager 위치 키에서 뺌)
+ *   ★ TwPager keep 화면은 bind 를 TwPager.create 보다 먼저 하거나, 모달에 data-tw-link="<키>" 를 템플릿에 적어 둘 것
+ *     (페이저가 만들어질 때 주소에서 모달 키를 빼야 상세 주소로 들어와도 같은 위치 키를 씀)
+ *   ★ 닫기는 hidden.bs.modal 기준 — X·바깥 클릭·Esc·서비스의 hide() 모두 주소에서 키를 지움.
+ *     공통이 push 한 기록이면 history.back() 으로 지워 뒤로 가기 기록을 쌓지 않음
+ */
+(function (global) {
+    'use strict';
+    if (global.TwModalLink) return;
+
+    var registered = [];
+
+    function params() { return registered.slice(); }
+
+    function urlWith(param, id) {
+        var u = new URL(location.href);
+        if (id == null) u.searchParams.delete(param); else u.searchParams.set(param, String(id));
+        return u.pathname + u.search + u.hash;
+    }
+    function current(param) { return new URLSearchParams(location.search).get(param); }
+
+    function bind(o) {
+        var modal = typeof o.modal === 'string' ? document.querySelector(o.modal) : o.modal;
+        var param = o.param;
+        if (!modal || !param) throw new Error('TwModalLink.bind: modal·param 이 필요합니다');
+        if (registered.indexOf(param) === -1) registered.push(param);
+        modal.setAttribute('data-tw-link', param);
+        var mode = o.history === 'replace' ? 'replace' : 'push';
+        var closingByPop = false;
+
+        function isOpen() { return modal.classList.contains('show'); }
+        function ok(id) {
+            if (id == null || id === '') return false;
+            if (o.valid instanceof RegExp) return o.valid.test(id);
+            if (typeof o.valid === 'function') return !!o.valid(id);
+            return true;
+        }
+        function dropKey() {
+            if (current(param) == null) return;
+            history.replaceState(history.state, '', urlWith(param, null));
+        }
+        function callOpen(id) {
+            if (!ok(id)) { dropKey(); return; }
+            var r;
+            try { r = o.open(id); } catch (e) { dropKey(); throw e; }
+            Promise.resolve(r).then(function (v) {
+                // 실패로 끝났는데 주소에 같은 값이 남아 있으면 지움(새로고침마다 같은 오류 반복 방지)
+                if (v === false && current(param) === String(id)) dropKey();
+            }, function () {
+                if (current(param) === String(id)) dropKey();
+            });
+        }
+
+        function opened(id) {
+            if (id == null) return;
+            var cur = current(param);
+            if (cur === String(id)) return;
+            var url = urlWith(param, id);
+            if (mode === 'push' && cur == null) history.pushState({ twModal: param }, '', url);
+            else history.replaceState(history.state, '', url);
+        }
+
+        modal.addEventListener('hidden.bs.modal', function (e) {
+            if (e.target !== modal) return;   // 안에서 띄운 다른 모달(확인창 등)의 닫힘은 무시
+            if (closingByPop) { closingByPop = false; return; }
+            if (current(param) == null) return;
+            if (history.state && history.state.twModal === param) history.back();   // 공통이 쌓은 기록 → 되돌려 기록을 남기지 않음
+            else dropKey();                                                       // 주소로 들어와 열린 경우
+        });
+
+        global.addEventListener('popstate', function () {
+            var id = current(param);
+            if (id == null) {
+                if (isOpen() && global.bootstrap) { closingByPop = true; bootstrap.Modal.getOrCreateInstance(modal).hide(); }
+                return;
+            }
+            if (!isOpen()) callOpen(id);
+        });
+
+        if (o.copy !== false) {
+            var head = modal.querySelector('.modal-header');
+            if (head && !head.querySelector('.tw-modal-link-copy')) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-outline-secondary tw-modal-link-copy';
+                btn.title = '이 상세의 링크 복사';
+                btn.setAttribute('aria-label', '링크 복사');
+                btn.innerHTML = '<i class="bi bi-link-45deg"></i>';
+                var close = head.querySelector('.btn-close');
+                head.insertBefore(btn, close || null);
+                btn.addEventListener('click', function () { if (global.TwCopy) TwCopy(location.href, btn); });
+            }
+        }
+
+        // 주소로 들어온 경우: ready 뒤 열기
+        var first = current(param);
+        if (first != null) {
+            var wait = typeof o.ready === 'function' ? o.ready() : o.ready;
+            Promise.resolve(wait).then(function () {
+                if (current(param) === first && !isOpen()) callOpen(first);
+            }, function () { /* 목록 조회 실패 — 서비스가 이미 오류 표시 */ });
+        }
+
+        return { opened: opened, param: param };
+    }
+
+    global.TwModalLink = { bind: bind, params: params };
 })(window);
 
 /* 필터 초기화 버튼 → 화면 새로고침 (2026-12-09 사용자 결정, 전 서비스 공통)

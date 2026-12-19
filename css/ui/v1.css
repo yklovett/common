@@ -795,6 +795,19 @@ html[data-tw-theme="dark"] .modal.tw-help code:not(.tw-icode) {
 .modal.tw-modal .modal-header .btn-close {
     margin-left: auto;
 }
+/* 상세 모달 링크 복사(TwModalLink) — 닫기(X) 바로 왼쪽, X 의 margin-left:auto 를 대신 가짐 */
+.modal .modal-header .tw-modal-link-copy {
+    margin-left: auto;
+    padding: 2px 8px;
+    line-height: 1.2;
+}
+.modal .modal-header .tw-modal-link-copy + .btn-close {
+    margin-left: 4px;
+}
+.modal .modal-header .tw-modal-link-copy.tw-copied {
+    color: var(--tw-c-green, #198754);
+    border-color: currentColor;
+}
 .modal.tw-modal .modal-header [data-rl-state] {
     margin-left: 0;
 }
