@@ -1495,8 +1495,6 @@
     document.addEventListener('click', function (e) {
         var btn = e.target.closest && e.target.closest('button[title="필터 초기화"], a[title="필터 초기화"]');
         if (!btn || btn.disabled || btn.hasAttribute('data-tw-no-reload')) return;
-        // 초기화 = 맨 처음 상태 → 페이저 위치 기억(keep)도 지움(새로고침이라 복원 대상이 되지 않게)
-        if (global.TwPager && TwPager.forgetPath) TwPager.forgetPath();
         // 화면 자체 초기화 처리(버튼에 직접 단 click)가 먼저 돈 뒤에 이동
         setTimeout(function () {
             if (btn.hasAttribute('data-tw-reload-keep-url')) { location.reload(); return; }
@@ -1607,6 +1605,130 @@
     global.TwCollecting = { show: show, hide: hide, active: function () { return !!state; } };
 })(window);
 
+/* 공통 폴링 TwPoll (2026-12-19 — 화면마다 따로 만든 주기 확인을 공통으로: 숨은 탭 멈춤·연속 실패 중지·401 즉시 중지)
+ *   var poll = TwPoll.start({
+ *       run: function () { return TwFetch.json('/api/processes'); },  // Promise 를 돌려주는 함수(필수). fetch Response 를 돌려줘도 됨(!ok 면 실패)
+ *       every: 10000,              // 주기(ms). 함수면 매번 계산: function (last) { return last && last.collecting ? 5000 : 15000; }
+ *       onData: function (d) {},   // 성공 — 마지막 성공 값은 다음 every(last) 로 넘어감
+ *       onError: function (e, n) {},  // (선택) 실패마다(n = 연속 실패 횟수). 중간 실패는 조용히 다음 주기에 다시
+ *       failMax: 5,                // 연속 실패 몇 번에 멈출지(기본 5)
+ *       stopOn: [404],             // 이 상태코드면 즉시 멈춤(401 은 항상 즉시 멈춤 — 로그인 안내 토스트는 공통 로그인 필요 처리가 띄움)
+ *       onStop: function (why, e) {},  // why: 'auth'(401) | 'status'(stopOn) | 'fail'(연속 실패) | 'manual'(poll.stop)
+ *       failNotice: '…',           // 연속 실패로 멈출 때 경고 토스트 문구 + [다시 시도](기본 문구 있음, false 면 안 띄움)
+ *       hidden: 'pause',           // 'pause'(기본: 숨은 탭에서 요청 안 함, 다시 보이면 주기가 지났을 때 즉시 1회) | 'run'(작업 진행 감시처럼 계속)
+ *       immediate: true,           // 시작하자마자 1회(기본 true). false 면 주기 뒤 첫 확인
+ *       skip: function () {}       // (선택) true 를 돌려주면 이번 주기는 요청 없이 넘어감(행 작업 처리 중 등)
+ *   });
+ *   poll.now()      지금 한 번(요청 중이면 끝난 뒤 바로 한 번)    poll.stop()    멈춤(알림 없음, onStop('manual'))
+ *   poll.resume()   멈춘 뒤 다시 시작(실패 횟수 초기화, 즉시 1회)   poll.running   진행 여부
+ *   - setTimeout 체인: 이전 요청이 끝난 뒤 다음을 예약(응답이 느려도 요청이 겹치지 않음 → 실제 주기 = 응답 시간 + every)
+ *   - 상태코드 판정: run 이 status 를 가진 Error 를 던지거나(TwFetch.json 의 e.status) !ok Response 를 돌려줄 때. 연결 실패·JSON 오류는 일반 실패
+ *   - 뒤로 가기 캐시(bfcache)에서 돌아오면(pageshow persisted) 즉시 1회
+ */
+(function (global) {
+    'use strict';
+    if (global.TwPoll) return;
+    var NOTICE = '자동 새로고침을 멈췄습니다. 서버 연결을 확인한 뒤 [다시 시도]를 눌러 주세요.';
+
+    function start(o) {
+        o = o || {};
+        var failMax = o.failMax > 0 ? o.failMax : 5;
+        var stopOn = Array.isArray(o.stopOn) ? o.stopOn : [];
+        var runHidden = o.hidden === 'run';
+        var timer = null, inflight = false, again = false, stopped = true, fails = 0, last, lastAt = 0, seq = 0;
+        var api = { running: false, now: now, stop: function () { halt('manual'); }, resume: resume };
+
+        function period() {
+            var p = typeof o.every === 'function' ? o.every(last) : o.every;
+            return p > 0 ? p : 10000;
+        }
+        function schedule(ms) {
+            clearTimeout(timer);
+            timer = stopped ? null : setTimeout(tick, ms == null ? period() : ms);
+        }
+        function tick() {
+            timer = null;
+            if (stopped) return;
+            if (inflight) { again = true; return; }
+            if (!runHidden && document.hidden) return;          // 다시 보이면 onVisible 이 깨움
+            if (o.skip && o.skip()) { schedule(); return; }
+            inflight = true; again = false; lastAt = Date.now();
+            var my = ++seq, p;
+            try { p = Promise.resolve(o.run()); } catch (e) { p = Promise.reject(e); }
+            p.then(function (r) {
+                if (typeof Response !== 'undefined' && r instanceof Response && !r.ok) {
+                    var e = new Error('HTTP ' + r.status); e.status = r.status; throw e;
+                }
+                return r;
+            }).then(function (d) {
+                inflight = false;
+                if (stopped || my !== seq) return;
+                fails = 0; last = d;
+                try { if (o.onData) o.onData(d); } catch (err) { if (global.console) console.error(err); }
+                schedule(again ? 0 : null);
+            }, function (e) {
+                inflight = false;
+                if (stopped || my !== seq) return;
+                var st = (e && e.status) || 0;
+                if (st === 401) { halt('auth', e); return; }
+                if (st && stopOn.indexOf(st) >= 0) { halt('status', e); return; }
+                fails++;
+                try { if (o.onError) o.onError(e, fails); } catch (err) { if (global.console) console.error(err); }
+                if (fails >= failMax) { halt('fail', e); notify(); return; }
+                schedule(again ? 0 : null);
+            });
+        }
+        function notify() {
+            if (o.failNotice === false || !global.TwToast) return;
+            global.TwToast.warning(o.failNotice || NOTICE, { duration: 0, action: { label: '다시 시도', onClick: function (ev) {
+                var slot = ev && ev.target && ev.target.closest ? ev.target.closest('.twt-slot') : null;
+                var x = slot && slot.querySelector('.twt-close');
+                if (x) x.click();                                 // 토스트 닫고 다시 시작
+                resume();
+            } } });
+        }
+        function onVisible() {
+            if (stopped || runHidden || document.hidden || inflight) return;
+            var wait = period() - (Date.now() - lastAt);
+            if (wait <= 0) { clearTimeout(timer); tick(); } else if (!timer) schedule(wait);
+        }
+        function onHide(ev) { if (ev && ev.persisted) { clearTimeout(timer); timer = null; } }
+        function onShow(ev) { if (ev && ev.persisted && !stopped) { clearTimeout(timer); tick(); } }
+        function attach(on) {
+            var f = on ? 'addEventListener' : 'removeEventListener';
+            document[f]('visibilitychange', onVisible);
+            global[f]('pagehide', onHide);
+            global[f]('pageshow', onShow);
+        }
+        function halt(why, e) {
+            if (stopped) return;
+            stopped = true; api.running = false; seq++;
+            clearTimeout(timer); timer = null; inflight = false; again = false;
+            attach(false);
+            try { if (o.onStop) o.onStop(why, e); } catch (err) { if (global.console) console.error(err); }
+        }
+        function now() {
+            if (stopped) return;
+            if (inflight) { again = true; return; }
+            clearTimeout(timer); tick();
+        }
+        function resume() {
+            if (!stopped) return;
+            stopped = false; api.running = true; fails = 0;
+            attach(true);
+            schedule(0);
+        }
+
+        if (typeof o.run !== 'function') throw new Error('TwPoll.start: run 함수가 필요합니다');
+        stopped = false; api.running = true;
+        attach(true);
+        schedule(o.immediate === false ? null : 0);
+        return api;
+    }
+
+    global.TwPoll = { start: start };
+})(window);
+
 /* 수동 스캔 버튼 TwScan (2026-12-11 사용자 결정 — pkg 상용 버전·보안 취약점 수동 스캔을 공통으로)
  *   정기 작업(cron 수집·스캔·동기화)과 같은 작업을 관리자가 지금 한 번 돌리는 버튼. 서버가 관리자 권한을 다시 검사한다
  *   마크업(관리자에게만 렌더, 상단 버튼 묶음 윗줄 엑셀 왼쪽):
@@ -1647,29 +1769,33 @@
 
     function toast(kind, msg) { if (global.TwToast) global.TwToast[kind](msg); }
 
-    // 상태 확인 실패: 일시 오류는 다음 주기에 다시, 연속 FAIL_MAX 번이면 감시를 멈추고 알림(2026-12-19 — 버튼이 '수집 중…'에 영영 묶이지 않게)
+    // 끝날 때까지 BUSY_MS 마다 확인 — TwPoll(2026-12-19): 숨은 탭에서는 멈췄다가 돌아오면 바로 확인
+    // 상태 확인 실패: 일시 오류는 다음 주기에 다시, 연속 FAIL_MAX 번이면 감시를 멈추고 알림(버튼이 '수집 중…'에 영영 묶이지 않게)
     // 401(로그인 만료)은 즉시 멈춤 — 로그인 안내 토스트는 공통 로그인 필요 처리가 띄운다
-    function watch(btn, o, kickAt, fails) {
-        fails = fails || 0;
-        clearTimeout(btn.__twScanTimer);
-        btn.__twScanTimer = setTimeout(function () {
-            fetch(o.status, { credentials: 'same-origin' }).then(function (r) {
-                if (r.status === 401) { var e = new Error('login'); e.auth = true; throw e; }
-                if (!r.ok) throw new Error('HTTP ' + r.status);
-                return r.json();
-            }).then(function (res) {
-                if (res && res.collecting) { busy(btn, true); watch(btn, o, kickAt); return; }
-                if (kickAt && Date.now() - kickAt < GRACE_MS) { watch(btn, o, kickAt); return; }
+    function watch(btn, o, kickAt) {
+        if (btn.__twScanPoll) btn.__twScanPoll.stop();
+        btn.__twScanPoll = global.TwPoll.start({
+            run: function () {
+                return fetch(o.status, { credentials: 'same-origin' }).then(function (r) {
+                    if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+                    return r.json();
+                });
+            },
+            every: BUSY_MS, immediate: false, failMax: FAIL_MAX, failNotice: false,
+            onData: function (res) {
+                if (res && res.collecting) { busy(btn, true); return; }
+                if (kickAt && Date.now() - kickAt < GRACE_MS) return;
+                btn.__twScanPoll.stop();
                 busy(btn, false);
                 toast('success', '수동 스캔이 끝났습니다.');
                 if (o.onDone) o.onDone();
-            }).catch(function (e) {
-                if (e && e.auth) { busy(btn, false); return; }
-                if (fails + 1 < FAIL_MAX) { watch(btn, o, kickAt, fails + 1); return; }
+            },
+            onStop: function (why) {
+                if (why === 'manual') return;
                 busy(btn, false);
-                toast('error', '수동 스캔 진행 상태를 확인하지 못했습니다. 스캔은 계속 진행 중일 수 있으니 잠시 후 화면을 새로 고쳐 확인해 주세요.');
-            });
-        }, BUSY_MS);
+                if (why === 'fail') toast('error', '수동 스캔 진행 상태를 확인하지 못했습니다. 스캔은 계속 진행 중일 수 있으니 잠시 후 화면을 새로 고쳐 확인해 주세요.');
+            }
+        });
     }
 
     function bind(btn, o) {
