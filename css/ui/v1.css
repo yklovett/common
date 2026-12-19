@@ -1211,10 +1211,11 @@ th.sortable:focus-visible,
     --bs-form-select-bg-icon: none;
     padding-right: 2.25rem;
 }
+/* !important: 서비스 CSS 의 .form-control:focus { … !important } 파랑(server styles.css 등)보다 우선 — 선택자 우선순위가 더 높음 */
 :is(.app-main, .modal) .form-control.is-invalid:focus,
 :is(.app-main, .modal) .form-select.is-invalid:focus {
-    border-color: var(--tw-c-red);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tw-c-red) 18%, transparent);
+    border-color: var(--tw-c-red) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tw-c-red) 18%, transparent) !important;
 }
 .select2-container.tw-field-invalid .select2-selection,
 .tw-check-menu.tw-field-invalid > .dropdown-toggle,
