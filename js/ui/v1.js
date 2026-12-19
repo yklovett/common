@@ -1671,6 +1671,7 @@
  *     (페이저가 만들어질 때 주소에서 모달 키를 빼야 상세 주소로 들어와도 같은 위치 키를 씀)
  *   ★ 닫기는 hidden.bs.modal 기준 — X·바깥 클릭·Esc·서비스의 hide() 모두 주소에서 키를 지움.
  *     공통이 push 한 기록이면 history.back() 으로 지워 뒤로 가기 기록을 쌓지 않음
+ *   ★ 서비스가 hide.bs.modal 을 막는 경우(편집 중 닫기 확인창 등) 뒤로 가기로 닫으려다 막히면 주소에 키를 다시 넣어 창과 맞춤
  */
 (function (global) {
     'use strict';
@@ -1695,6 +1696,7 @@
         modal.setAttribute('data-tw-link', param);
         var mode = o.history === 'replace' ? 'replace' : 'push';
         var closingByPop = false;
+        var shownId = null;   // 지금 열린 상세의 id — 뒤로 가기 닫기를 서비스가 막으면 주소에 되돌려 넣음
 
         function isOpen() { return modal.classList.contains('show'); }
         function ok(id) {
@@ -1721,6 +1723,7 @@
 
         function opened(id) {
             if (id == null) return;
+            shownId = String(id);
             var cur = current(param);
             if (cur === String(id)) return;
             var url = urlWith(param, id);
@@ -1747,6 +1750,12 @@
             }
             closingByPop = true;
             inst.hide();
+            // 서비스가 닫기를 막았으면(편집 중 확인창 등 hide.bs.modal preventDefault) 창은 그대로 → 주소도 되돌림.
+            //   나중에 확인창의 [닫기]로 닫히면 hidden 에서 이 기록을 history.back() 으로 지움
+            if (inst._isShown && !inst._isTransitioning) {
+                closingByPop = false;
+                if (shownId != null && current(param) == null) history.pushState({ twModal: param }, '', urlWith(param, shownId));
+            }
         }
         modal.addEventListener('shown.bs.modal', function (e) { if (e.target === modal) closingByPop = false; });
 
