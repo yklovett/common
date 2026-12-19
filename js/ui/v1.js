@@ -436,6 +436,156 @@
     }, true);
 })(window);
 
+/* 칸 옆 오류 표시 (2026-12-19) — 검증 오류를 토스트 대신 해당 칸에. 모양은 css/ui/v1.css '칸 오류' 절
+ *
+ *   TwField.error(el, '계정명을 입력해 주세요.')   el: 요소 또는 선택자. 빨간 테두리·연한 빨강 바탕 + 칸 아래 문구. 항상 false 를 돌려줌
+ *   TwField.error(el, msg, { focus: false })      기본은 한 번에 여러 칸을 표시해도 첫 칸에만 포커스(모달 안이면 보이게 스크롤)
+ *   TwField.clear(scope)                          scope(양식·모달·칸, 생략 시 문서 전체) 안 오류 지우기
+ *   TwField.fromError(form, e)                    TwFetch 실패 e.data 의 field·fields 를 form 안 칸에 표시. 표시했으면 e.handled = true, true 반환
+ *     서버 응답: 400 { success:false, error:'계정명이 이미 있습니다.', field:'account_name' }
+ *               또는 { success:false, error:'입력값을 확인해 주세요.', fields:{ account_name:'…', home_dir:'…' } }
+ *     칸 찾기: [data-tw-field="키"] → [name="키"] → #키 (요청 JSON 키 기준)
+ *   <input ... data-tw-error="문구">               서버 렌더 양식: 로드 때 그 칸에 오류 표시
+ *
+ *   사용 예
+ *     TwField.clear(form);
+ *     if (!name.value.trim()) return TwField.error(name, '계정명을 입력해 주세요.');
+ *     TwFetch.json(url, opts).then(...).catch(e => { if (!TwField.fromError(form, e) && !e.handled) TwToast.error(e.message); });
+ *
+ *   - 그 칸에 입력·변경이 생기면 그 칸 오류는 저절로 지워짐, 모달이 닫히면 모달 안 오류 전체 지움(서비스 코드 불필요)
+ *   - 문구 자리: 칸 바로 뒤. .input-group 안이면 그룹 뒤, select2 는 select2 상자 뒤, 체크 드롭다운(.tw-check-menu)은 그 뒤
+ *   - 표 셀 안 칸(모달 밖)은 문구 자리가 없어 테두리 + title(마우스 오버)
+ *   - 클래스·속성만 바꾸므로 data-tw-guard(닫기 보호) 변경 판정에 걸리지 않음
+ */
+(function (global) {
+    'use strict';
+    if (global.TwField) return;
+
+    var seq = 0, focusedThisTick = false;
+
+    function resolve(el) {
+        if (typeof el === 'string') { try { return document.querySelector(el); } catch (x) { return null; } }
+        return el && el.nodeType === 1 ? el : null;
+    }
+
+    // 테두리를 그릴 요소와 문구를 붙일 기준 요소
+    function parts(el) {
+        var box = el, anchor = el, group = el.closest('.input-group');
+        if (el.classList.contains('select2-hidden-accessible') && el.nextElementSibling &&
+            el.nextElementSibling.classList.contains('select2-container')) {
+            box = anchor = el.nextElementSibling;
+        } else if (!el.classList.contains('tw-check-menu') && el.closest('.tw-check-menu')) {
+            box = anchor = el.closest('.tw-check-menu');
+        }
+        if (group) anchor = group;
+        return { box: box, anchor: anchor, group: group, inCell: !!el.closest('td') && !el.closest('.modal') };
+    }
+
+    function clearOne(el) {
+        var st = el._twFieldErr;
+        if (!st) return;
+        el._twFieldErr = null;
+        el.removeAttribute('data-tw-field-err');
+        st.box.classList.remove(st.cls);
+        el.removeAttribute('aria-invalid');
+        if (st.fb && st.fb.parentNode) st.fb.parentNode.removeChild(st.fb);
+        if (st.fb) {
+            var ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (x) { return x && x !== st.fb.id; });
+            if (ids.length) el.setAttribute('aria-describedby', ids.join(' ')); else el.removeAttribute('aria-describedby');
+        }
+        if (st.inCell) { if (st.title == null) el.removeAttribute('title'); else el.setAttribute('title', st.title); }
+    }
+
+    function error(target, msg, opts) {
+        var el = resolve(target);
+        if (!el) return false;
+        clearOne(el);
+        var p = parts(el);
+        var st = { box: p.box, inCell: p.inCell, fb: null, title: null,
+            cls: p.box === el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) ? 'is-invalid' : 'tw-field-invalid' };
+        el._twFieldErr = st;
+        el.setAttribute('data-tw-field-err', '');
+        el.setAttribute('aria-invalid', 'true');
+        p.box.classList.add(st.cls);
+        if (p.inCell) {
+            st.title = el.getAttribute('title');
+            el.setAttribute('title', msg);
+        } else {
+            var fb = document.createElement('div');
+            fb.className = 'invalid-feedback tw-fe';
+            fb.id = 'tw-fe-' + (++seq);
+            fb.setAttribute('aria-live', 'polite');
+            fb.innerHTML = '<i class="bi bi-exclamation-circle" aria-hidden="true"></i>';
+            fb.appendChild(document.createTextNode(msg));
+            p.anchor.insertAdjacentElement('afterend', fb);
+            if (p.group) p.group.classList.add('has-validation');
+            el.setAttribute('aria-describedby', ((el.getAttribute('aria-describedby') || '') + ' ' + fb.id).trim());
+            st.fb = fb;
+        }
+        if ((!opts || opts.focus !== false) && !focusedThisTick) {
+            focusedThisTick = true;
+            setTimeout(function () { focusedThisTick = false; }, 0);
+            var f = st.cls === 'is-invalid' ? el : (p.box.querySelector('.select2-selection, .dropdown-toggle, button, input') || el);
+            try { f.focus({ preventScroll: true }); } catch (x) { f.focus(); }
+            if (f.scrollIntoView) f.scrollIntoView({ block: 'nearest' });
+        }
+        return false;
+    }
+
+    function clear(scope) {
+        var root = resolve(scope) || document;
+        if (root !== document && root._twFieldErr) clearOne(root);
+        Array.prototype.forEach.call(root.querySelectorAll('[data-tw-field-err]'), clearOne);
+    }
+
+    function findField(form, key) {
+        var root = resolve(form) || document, esc = global.CSS && CSS.escape ? CSS.escape : function (s) { return s; };
+        return root.querySelector('[data-tw-field="' + esc(key) + '"]') || root.querySelector('[name="' + esc(key) + '"]') ||
+            root.querySelector('#' + esc(key));
+    }
+
+    function fromError(form, e) {
+        var d = e && e.data;
+        if (!d || typeof d !== 'object') return false;
+        var map = {};
+        if (d.fields && typeof d.fields === 'object') Object.keys(d.fields).forEach(function (k) { map[k] = d.fields[k] || d.error || e.message; });
+        else if (d.field) map[d.field] = d.error || d.message || e.message;
+        var shown = 0;
+        Object.keys(map).forEach(function (k) {
+            var el = findField(form, k);
+            if (el) { error(el, String(map[k])); shown++; }
+        });
+        if (shown) e.handled = true;
+        return shown > 0;
+    }
+
+    function onEdit(e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        var el = t.closest('[data-tw-field-err]');
+        if (el) { clearOne(el); return; }
+        var box = t.closest('.tw-field-invalid');      // 체크 드롭다운 안 칸을 넘긴 경우: 테두리 상자 기준으로 찾기
+        if (box) Array.prototype.forEach.call(document.querySelectorAll('[data-tw-field-err]'), function (x) {
+            if (x._twFieldErr && x._twFieldErr.box === box) clearOne(x);
+        });
+    }
+    document.addEventListener('input', onEdit, true);
+    document.addEventListener('change', onEdit, true);
+    if (global.jQuery) global.jQuery(document).on('change', 'select.select2-hidden-accessible[data-tw-field-err]', function () { clearOne(this); });
+    document.addEventListener('hidden.bs.modal', function (e) { if (e.target && e.target.querySelectorAll) clear(e.target); });
+
+    function initServerErrors() {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-tw-error]'), function (el) {
+            var msg = el.getAttribute('data-tw-error');
+            if (msg) error(el, msg);
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initServerErrors);
+    else initServerErrors();
+
+    global.TwField = { error: error, clear: clear, fromError: fromError };
+})(window);
+
 
 /* 열 숨기기·표시 후 열 폭 다시 맞추기 (2026-12-07)
  *
