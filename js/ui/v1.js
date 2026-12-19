@@ -623,12 +623,20 @@
         if (!l && /^(checkbox|radio)$/.test(el.type)) { var b = box(el); l = b && b.querySelector('.form-label'); }
         if (!l) l = el.closest('label');
         if (!l) { var c = box(el); l = c && c.querySelector('label, .form-label'); }
-        var t = l ? l.textContent : (el.getAttribute('aria-label') || el.getAttribute('placeholder') || '');
-        return t.replace(/[*:：]/g, ' ').replace(/\s+/g, ' ').trim().replace(/\s*(선택|입력)$/, '');
+        var t;
+        if (l) {                                       // 라벨 안 버튼·링크·배지·도움말 글자는 빼고 이름만
+            var cl = l.cloneNode(true);
+            Array.prototype.forEach.call(cl.querySelectorAll('button, a, .btn, .badge, small, .form-text, .tw-fe, input, select, textarea'), function (x) { x.remove(); });
+            t = cl.textContent;
+        } else t = el.getAttribute('aria-label') || el.getAttribute('placeholder') || '';
+        return t.replace(/[*:：]/g, ' ').replace(/\s+/g, ' ').trim()
+            .replace(/\s*\([^()]*\)$/, '').replace(/\s*(선택|입력)$/, '').trim();
     }
     function josa(w) {
-        var c = w.charCodeAt(w.length - 1);
+        var ch = w.charAt(w.length - 1), c = w.charCodeAt(w.length - 1);
         if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28 ? '을' : '를';
+        if (/[013678lmnrLMNR]/.test(ch)) return '을';     // 영·일·삼·육·칠·팔, 엘·엠·엔·알
+        if (/[a-zA-Z2459]/.test(ch)) return '를';
         return '을(를)';
     }
     function nativeMsg(el) {
