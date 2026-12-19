@@ -1495,6 +1495,8 @@
     document.addEventListener('click', function (e) {
         var btn = e.target.closest && e.target.closest('button[title="필터 초기화"], a[title="필터 초기화"]');
         if (!btn || btn.disabled || btn.hasAttribute('data-tw-no-reload')) return;
+        // 초기화 = 맨 처음 상태 → 페이저 위치 기억(keep)도 지움(새로고침이라 복원 대상이 되지 않게)
+        if (global.TwPager && TwPager.forgetPath) TwPager.forgetPath();
         // 화면 자체 초기화 처리(버튼에 직접 단 click)가 먼저 돈 뒤에 이동
         setTimeout(function () {
             if (btn.hasAttribute('data-tw-reload-keep-url')) { location.reload(); return; }

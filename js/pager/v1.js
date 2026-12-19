@@ -15,6 +15,7 @@
  *     sizes: [20, 50, 100],                     // 행 수 선택지 (자동은 항상 맨 앞)
  *     bottom: 0,                                // 바 아래 공간 외에 더 남길 여백(px)
  *     fill: true,                               // 표 묶음이 화면 맨 아래면 아래 여백을 걷어 창 끝까지 사용(false 로 끔)
+ *     keep: true,                               // 새로고침·뒤로 가기 때 보던 페이지·스크롤 위치 복원(아래 '위치 기억')
  *     onChange: (page, size) => { ... }         // 사용자가 페이지·행 수를 바꾸거나 자동 행 수가 바뀔 때
  * });
  *
@@ -29,6 +30,16 @@
  * pager.goto(p)             페이지 이동 (onChange 호출)
  * pager.reset()             1페이지로 (onChange 는 부르지 않음)
  * pager.refresh()           숨은 탭이 보이게 된 뒤 등 배치가 바뀌었을 때 자동 행 수 재계산
+ * pager.forget()            이 바의 저장 위치 삭제(keep 화면)
+ *
+ * 위치 기억(keep: true, 2026-12-19 사용자 결정)
+ *   - 새로고침·뒤로/앞으로 가기로 다시 열면 보던 첫 행이 든 페이지·스크롤 위치로 돌아옴. 메뉴·링크로 새로 들어오면 1페이지
+ *   - 저장: sessionStorage(탭 단위 일시 상태 — 사용자 설정이 아니라 TwStore 를 쓰지 않음)
+ *     키 twPager:pos:<경로><주소 조건>#<바 id>. 상세 모달 주소 키(TwModalLink.params(), 모달의 data-tw-link)는 조건에서 뺌
+ *   - 복원 대기 중(첫 데이터가 오기 전)에는 reset() 을 무시 — 초기 조회 경로의 reset() 이 복원값을 지우지 않게.
+ *     첫 setTotal(n>0)·goto() 뒤로는 reset() 이 기존대로 1페이지
+ *   - 서버에서 자르는 화면은 처음 조회를 load(pager.page, pager.size) 로 — 복원 페이지로 한 번만 조회
+ *   - 필터 초기화 버튼(ui v1 공통 새로고침)은 TwPager.forgetPath() 로 이 경로의 저장 위치를 지운 뒤 새로 엶
  */
 (function (global) {
     'use strict';
@@ -51,6 +62,38 @@
     }
 
     function fmt(n) { return Number(n).toLocaleString('ko-KR'); }
+
+    // ── 위치 기억(keep) ──
+    var POS_PREFIX = 'twPager:pos:';
+    var posFrozen = false;   // forgetPath() 뒤에는 떠나는 순간(pagehide)에도 다시 저장하지 않음
+
+    // 상세 모달 주소 키 — TwModalLink 가 있으면 그 목록, 없으면 모달 요소의 data-tw-link
+    function modalParams() {
+        if (global.TwModalLink && typeof TwModalLink.params === 'function') return TwModalLink.params();
+        var out = [];
+        document.querySelectorAll('[data-tw-link]').forEach(function (m) {
+            var k = m.getAttribute('data-tw-link');
+            if (k && out.indexOf(k) === -1) out.push(k);
+        });
+        return out;
+    }
+    function posSearch() {
+        var q = new URLSearchParams(location.search);
+        modalParams().forEach(function (k) { q.delete(k); });
+        var str = q.toString();
+        return str ? '?' + str : '';
+    }
+    function navType() {
+        try {
+            var nav = performance.getEntriesByType('navigation')[0];
+            if (nav) return nav.type;
+            if (performance.navigation) return ['navigate', 'reload', 'back_forward'][performance.navigation.type] || 'navigate';
+        } catch (e) { /* 무시 */ }
+        return 'navigate';
+    }
+    function ssGet(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+    function ssSet(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 사설창 등 */ } }
+    function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) { /* 무시 */ } }
 
     function findTable(el) {
         var box = el.closest('.table-container, .table-responsive, .card');
@@ -90,6 +133,36 @@
         var rowH = savedRowH > 10 && savedRowH < 200 ? savedRowH : DEFAULT_ROW_H, calibrated = false;
         function rememberRowH(h) { try { localStorage.setItem(ROWH_KEY, String(Math.round(h * 10) / 10)); } catch (e) { /* 무시 */ } }
         var total = 0, size = 0, firstRow = 0, spare = 0, extra = 0;
+
+        // 위치 기억: 새로고침·뒤로 가기일 때만 복원, 새로 들어오면 지움
+        var keep = !!opts.keep;
+        var posKey = keep ? POS_PREFIX + location.pathname + posSearch() + (el.id ? '#' + el.id : '') : '';
+        var pending = false, restoreY = null;
+        if (keep) {
+            var how = navType();
+            var pos = (how === 'reload' || how === 'back_forward') ? ssGet(posKey) : null;
+            if (pos && pos.firstRow >= 0) {
+                firstRow = Math.floor(pos.firstRow);
+                restoreY = pos.scrollY > 0 ? pos.scrollY : null;
+                pending = true;
+            } else {
+                ssDel(posKey);
+            }
+        }
+        function savePos() {
+            if (!keep || posFrozen) return;
+            ssSet(posKey, { firstRow: firstRow, scrollY: Math.round(window.scrollY), at: Date.now() });
+        }
+        if (keep) {
+            window.addEventListener('pagehide', savePos);
+            document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') savePos(); });
+        }
+        // 첫 데이터를 그린 뒤 스크롤 복원 — 서비스가 setTotal 직후 표를 채우므로 한 박자 늦춤
+        function restoreScroll() {
+            if (restoreY == null) return;
+            var y = restoreY; restoreY = null;
+            setTimeout(function () { requestAnimationFrame(function () { window.scrollTo(0, y); }); }, 0);
+        }
 
         // 실제 데이터 행 높이(상태 행 제외, 앞 5개 평균)
         function units() {
@@ -168,7 +241,11 @@
 
         function calcSize() { return mode === 'auto' ? autoSize() : Number(mode); }
         function pages() { return Math.max(1, Math.ceil(total / size)); }
-        function curPage() { return Math.min(Math.floor(firstRow / size) + 1, pages()); }
+        function curPage() {
+            var p = Math.floor(firstRow / size) + 1;
+            // 복원 대기 중(전체 건수 모름)에는 당기지 않음 — 서버 페이징 첫 조회가 복원 페이지로 나가게
+            return pending && !total ? p : Math.min(p, pages());
+        }
 
         function draw() {
             var page = curPage(), last = pages();
@@ -201,6 +278,7 @@
 
         function emit() {
             draw();
+            savePos();
             onChange(curPage(), size);
             scheduleCalibrate();
             scheduleFit();
@@ -288,8 +366,19 @@
             get total() { return total; },
             setTotal: function (n) {
                 total = Math.max(0, Number(n) || 0);
-                if (firstRow >= total) firstRow = Math.max(0, (pages() - 1) * size);
+                // 복원 대기 중 0건(조회 중 표시 등)이면 복원 위치를 당기지 않고 다음 setTotal 을 기다림
+                if (pending && !total) { draw(); return; }
+                var pulled = false;
+                if (firstRow >= total) { firstRow = Math.max(0, (pages() - 1) * size); pulled = pending; }
                 draw();
+                if (keep) {
+                    savePos();
+                    if (pending) {
+                        pending = false;
+                        // 복원 페이지가 없어져 마지막 페이지로 당겼으면 그 페이지로 다시 조회(서버 페이징 화면이 빈 표로 남지 않게)
+                        if (pulled) { restoreY = null; setTimeout(emit, 0); } else restoreScroll();
+                    }
+                }
                 scheduleCalibrate();
                 scheduleFit();
             },
@@ -300,9 +389,12 @@
             goto: function (p) {
                 p = Math.max(1, Math.min(Number(p) || 1, pages()));
                 firstRow = (p - 1) * size;
+                pending = false; restoreY = null;
                 emit();
             },
-            reset: function () { firstRow = 0; },
+            // 복원 대기 중(첫 데이터 전)에는 무시 — 초기 조회 경로의 reset() 이 복원 위치를 지우지 않게
+            reset: function () { if (!pending) firstRow = 0; },
+            forget: function () { if (keep) ssDel(posKey); },
             // 숨어 있던 탭이 보이게 되는 등 배치가 바뀐 뒤 자동 행 수를 다시 계산
             refresh: function () {
                 if (mode !== 'auto') { draw(); return; }
@@ -319,5 +411,18 @@
         return api;
     }
 
-    global.TwPager = { create: create };
+    // 현재 경로의 저장 위치를 모두 지우고, 이 화면을 떠날 때까지 다시 저장하지 않음(필터 초기화 새로고침용)
+    function forgetPath() {
+        posFrozen = true;
+        try {
+            var pre = POS_PREFIX + location.pathname, del = [];
+            for (var i = 0; i < sessionStorage.length; i++) {
+                var k = sessionStorage.key(i);
+                if (k && (k.indexOf(pre + '?') === 0 || k.indexOf(pre + '#') === 0 || k === pre)) del.push(k);
+            }
+            del.forEach(function (k) { sessionStorage.removeItem(k); });
+        } catch (e) { /* 무시 */ }
+    }
+
+    global.TwPager = { create: create, forgetPath: forgetPath };
 })(window);
