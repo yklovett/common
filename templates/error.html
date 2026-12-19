@@ -21,6 +21,7 @@
         {% if when %}<p class="tw-error-when">오류 시각 {{ when }} — 관리자에게 알릴 때 이 시각을 함께 전해 주세요</p>{% endif %}
         <div class="tw-error-actions">
             <a class="btn btn-primary" href="/"><i class="bi bi-house"></i> 처음 화면으로</a>
+            {% if code == 403 %}<a class="btn btn-outline-secondary" href="/logout" title="다른 계정으로 로그인하려면 로그아웃"><i class="bi bi-box-arrow-right"></i> 로그아웃</a>{% endif %}
         </div>
     </main>
 </body>
