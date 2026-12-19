@@ -1806,7 +1806,7 @@
  *   - 열 식별: th 의 data-sort → data-label → data-col → 머리글 글자
  *   - 저장소 TwStore(없으면 localStorage), 키 'tw-sort:<경로>#<key>'. 필터 초기화 새로고침이 현재 화면 키를 지움
  *   반환: { get() → {col, dir}|null, save(col, dir), clear(), restore() → 적용 여부 }
- *   - 복원은 표(키)마다 한 화면에서 한 번 — 그릴 때마다 표를 새로 만드는 화면에서 반복하지 않게
+ *   - 복원은 표(키)마다 한 화면에서 한 번 — 그릴 때마다 표를 새로 만드는 화면(같은 id 새 요소)도 같은 표로 봄. 사용자가 먼저 정렬하면 복원 안 함
  *   ★ 정렬 상태를 자체 저장하는 표(ccommit projectTable·qpkg resultsTable·server serverTable)는 data-tw-sort="off"
  */
 (function (global) {
@@ -1814,9 +1814,9 @@
     if (global.TwSortStore) return;
 
     var store = global.TwStore || { get: function (k) { return localStorage.getItem(k); }, set: function (k, v) { localStorage.setItem(k, v); }, remove: function (k) { localStorage.removeItem(k); } };
-    var keys = [];
-    var restoredKeys = {};
+    var entries = {};          // key → { key, el, saved, restored, t0, timer, auto, handle }
     var api = { restoring: false };
+    var QUIET = 300, MAX = 6000;
 
     function colId(th) {
         return (th.getAttribute('data-sort') || th.getAttribute('data-label') || th.getAttribute('data-col') ||
@@ -1837,85 +1837,93 @@
         for (var i = 0; i < b.rows.length; i++) if (!b.rows[i].classList.contains('tw-state-row') && b.rows[i].cells.length > 1) return true;
         return false;
     }
+    // 지금 화면에 있는 그 표 — 그릴 때마다 표를 새로 만드는 화면(admin 등)은 같은 id 의 새 요소
+    function live(e) {
+        if (e.el && e.el.isConnected) return e.el;
+        var n = e.id && document.getElementById(e.id);
+        if (n && n.tagName === 'TABLE') e.el = n;
+        return e.el;
+    }
+    function rd(key) { try { var v = JSON.parse(store.get(key) || 'null'); return v && v.col && (v.dir === 'asc' || v.dir === 'desc') ? v : null; } catch (x) { return null; } }
+    function wr(key, v) { try { store.set(key, JSON.stringify(v)); } catch (x) { /* 무시 */ } }
+
+    function restore(e) {
+        e.restored = true;
+        clearTimeout(e.timer);
+        if (!e.saved) return false;
+        var table = live(e), th = table && findTh(table, e.saved.col);
+        if (!th) return false;
+        api.restoring = true;
+        try {
+            for (var i = 0; i < 2 && !th.classList.contains('sort-' + e.saved.dir); i++) {
+                th.click();
+                table = (e.id && document.getElementById(e.id)) || table;   // 머리글·표를 다시 그리는 화면
+                th = findTh(table, e.saved.col) || th;
+            }
+        } finally { api.restoring = false; }
+        return th.classList.contains('sort-' + e.saved.dir);
+    }
+
+    // 자동 복원 — 페이지 load 뒤, 표에 데이터 행이 있고 QUIET ms 동안 표가 바뀌지 않을 때. 최대 MAX ms 뒤에는 그대로 복원
+    function kick(e) {
+        if (e.restored || !e.auto || !e.saved) return;
+        if (document.readyState !== 'complete') return;
+        var t = live(e);
+        if (!t || !t.isConnected) return;
+        if (!e.t0) { if (!hasDataRow(t)) return; e.t0 = Date.now(); }
+        clearTimeout(e.timer);
+        e.timer = setTimeout(function () {
+            if (e.restored) return;
+            var t2 = live(e);
+            if (!t2 || !hasDataRow(t2)) { e.t0 = 0; return; }   // 다시 불러오는 중 — 다음 데이터를 기다림
+            restore(e);
+        }, Date.now() - e.t0 > MAX ? 0 : QUIET);
+    }
+    function kickAll() { for (var k in entries) kick(entries[k]); }
 
     api.bind = function (el, opts) {
         opts = opts || {};
         var table = typeof el === 'string' ? document.querySelector(el) : el;
         var noop = { get: function () { return null; }, save: function () {}, clear: function () {}, restore: function () { return false; } };
         if (!table) return noop;
-        if (table.__twSort) return table.__twSort;
         var key = 'tw-sort:' + location.pathname + '#' + (opts.key || table.id || 'table');
-        if (keys.indexOf(key) === -1) keys.push(key);
-
-        function get() {
-            try { var v = JSON.parse(store.get(key) || 'null'); return v && v.col && (v.dir === 'asc' || v.dir === 'desc') ? v : null; } catch (e) { return null; }
-        }
-        function save(col, dir) { try { store.set(key, JSON.stringify({ col: col, dir: dir })); } catch (e) { /* 무시 */ } }
-        function clear() { try { store.remove(key); } catch (e) { /* 무시 */ } }
-
-        var saved = get();       // 첫 그리기의 기본 정렬 표시가 저장값을 덮기 전에 읽어 둠
-        var restored = false;
-
-        function restore() {
-            restored = true;
-            restoredKeys[key] = true;
-            if (!saved) return false;
-            var th = findTh(table, saved.col);
-            if (!th) return false;
-            api.restoring = true;
-            try {
-                for (var i = 0; i < 2 && !th.classList.contains('sort-' + saved.dir); i++) {
-                    th.click();
-                    th = findTh(table, saved.col) || th;   // 머리글을 다시 그리는 화면
-                }
-            } finally { api.restoring = false; }
-            return th.classList.contains('sort-' + saved.dir);
-        }
-
-        // 사용자가 머리글을 누른 직후의 정렬 표시 변화만 저장(첫 그리기의 기본 표시·복원 전 상태는 저장 안 함)
-        var armed = 0;
-        table.addEventListener('click', function (e) {
-            if (!e.isTrusted) return;   // 사용자가 누른 것만 — 복원·서비스가 코드로 누른 클릭 뒤 기본 정렬을 저장하지 않게
-            if (!e.target.closest || !e.target.closest('thead th')) return;
-            armed = Date.now();
-            setTimeout(function () { var c = current(table); if (c) { save(c.col, c.dir); saved = c; } }, 0);
-        });
-        if (global.MutationObserver) {
-            new MutationObserver(function () {
-                if (Date.now() - armed > 1500) return;
-                var c = current(table);
-                if (c) { save(c.col, c.dir); saved = c; }
-            }).observe(table, { subtree: true, attributes: true, attributeFilter: ['class'] });
-        }
-
-        // 자동 복원 — 첫 데이터 행이 그려지고 표가 잠잠해진 뒤(QUIET ms 동안 행·정렬 표시 변화 없음).
-        //   서비스가 그린 직후 타이머로 기본 정렬을 다시 거는 화면(bcommit 등)이 복원을 덮지 않게. 최대 MAX ms 뒤에는 그대로 복원
-        if (restoredKeys[key]) restored = true;
-        if (opts.auto !== false && saved && !restored && global.MutationObserver) {
-            var QUIET = 300, MAX = 6000, t0 = 0, timer = null;
-            var mo = new MutationObserver(function () { kick(); });
-            var kick = function () {
-                if (restored) return;
-                if (document.readyState !== 'complete') return;          // 페이지 load 뒤부터 잼(서비스 초기 타이머가 끝나도록)
-                if (!t0) { if (!hasDataRow(table)) return; t0 = Date.now(); }
-                clearTimeout(timer);
-                timer = setTimeout(fire, Date.now() - t0 > MAX ? 0 : QUIET);
-            };
-            var fire = function () {
-                if (restored) return;
-                if (!hasDataRow(table)) { t0 = 0; return; }   // 다시 불러오는 중(로딩 행) — 다음 데이터를 기다림
-                mo.disconnect();
-                restore();
-            };
-            mo.observe(table, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
-            if (document.readyState === 'complete') kick(); else global.addEventListener('load', kick);
-        }
-
-        table.__twSort = { get: get, save: save, clear: clear, restore: restore };
-        return table.__twSort;
+        var e = entries[key];
+        if (e) { e.el = table; table.__twSort = e.handle; kick(e); return e.handle; }   // 같은 표를 다시 그린 것 — 복원은 한 번만
+        e = entries[key] = { key: key, id: table.id, el: table, saved: rd(key), restored: false, t0: 0, timer: null, auto: opts.auto !== false };
+        e.handle = {
+            get: function () { return rd(key); },
+            save: function (col, dir) { e.saved = { col: col, dir: dir }; wr(key, e.saved); },
+            clear: function () { try { store.remove(key); } catch (x) { /* 무시 */ } },
+            restore: function () { return restore(e); }
+        };
+        table.__twSort = e.handle;
+        kick(e);
+        return e.handle;
     };
 
-    // 자동 연결 — id 있는 표. 처음 HTML 에 있는 표 + 나중에 JS 로 끼운 표
+    // 저장 — 사용자가 직접 누른 머리글(코드 클릭 제외). 그린 직후·조금 뒤(비동기로 다시 그리는 화면) 두 번 읽음
+    document.addEventListener('click', function (ev) {
+        if (!ev.isTrusted || !ev.target.closest) return;
+        var th = ev.target.closest('thead th');
+        var table = th && th.closest('table');
+        if (!table || !table.__twSort) return;
+        var e = null;
+        for (var k in entries) if (entries[k].handle === table.__twSort) { e = entries[k]; break; }
+        if (!e) return;
+        e.restored = true;   // 사용자가 먼저 정렬했으면 복원하지 않음
+        var grab = function () { var t = live(e), c = t && current(t); if (c) e.handle.save(c.col, c.dir); };
+        setTimeout(grab, 0);
+        setTimeout(grab, 600);
+    }, true);
+
+    // 현재 화면의 정렬 기억 모두 지움(필터 초기화) — 아직 그려지지 않은 표(조회 뒤·상세 창 안)의 키도 경로로 찾아 지움
+    api.forgetPath = function () {
+        var prefix = 'tw-sort:' + location.pathname + '#', ks = Object.keys(entries);
+        try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(prefix) === 0 && ks.indexOf(k) === -1) ks.push(k); } } catch (x) { /* 무시 */ }
+        ks.forEach(function (k) { try { store.remove(k); } catch (x) { /* 무시 */ } });
+    };
+
+    // 자동 연결 — id 있는 표. 처음 HTML 에 있는 표 + 나중에 JS 로 끼운 표. 같은 감시로 복원 시점(잠잠함)도 잼
     function off(t) { return !!(t.closest && t.closest('[data-tw-sort="off"]')); }
     function auto(root) {
         if (!root || root.nodeType !== 1) return;
@@ -1923,6 +1931,7 @@
         if (!root.querySelector('table[id]')) return;
         Array.prototype.forEach.call(root.querySelectorAll('table[id]'), function (t) { if (!off(t)) api.bind(t); });
     }
+    function pending() { for (var k in entries) if (!entries[k].restored && entries[k].saved && entries[k].auto) return true; return false; }
     function start() {
         auto(document.body);
         if (!global.MutationObserver) return;
@@ -1934,14 +1943,11 @@
                     if (n.nodeType === 1 && (n.tagName === 'TABLE' || n.firstElementChild)) auto(n);
                 }
             }
-        }).observe(document.body, { childList: true, subtree: true });
+            if (pending()) kickAll();
+        }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+        global.addEventListener('load', kickAll);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-
-    // 현재 화면의 정렬 기억 모두 지움(필터 초기화)
-    api.forgetPath = function () {
-        keys.forEach(function (k) { try { store.remove(k); } catch (e) { /* 무시 */ } });
-    };
 
     global.TwSortStore = api;
 })(window);
