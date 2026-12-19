@@ -397,7 +397,8 @@
                 emit();
             },
             // 복원 대기 중(첫 데이터 전)에는 무시 — 초기 조회 경로의 reset() 이 복원 위치를 지우지 않게
-            reset: function () { if (!pending) firstRow = 0; },
+            // 정렬 기억 복원(TwSortStore 가 머리글을 대신 누르는 중)의 reset 도 무시 — 위치 기억으로 돌아간 페이지 유지
+            reset: function () { if (!pending && !(global.TwSortStore && TwSortStore.restoring)) firstRow = 0; },
             forget: function () { if (keep) { ssDel(posKey); ssDel(posKeyNow()); } },
             // 숨어 있던 탭이 보이게 되는 등 배치가 바뀐 뒤 자동 행 수를 다시 계산
             refresh: function () {

@@ -1795,6 +1795,117 @@
     global.TwModalLink = { bind: bind, params: params };
 })(window);
 
+/* 표 정렬 기억 TwSortStore (2026-12-19 — 정렬 로직은 서비스마다 달라 저장·복원만 공통)
+ *   var ss = TwSortStore.bind('#buildTable');      // 표 요소 또는 선택자, opts.key(기본 표 id)
+ *   - 저장: 사용자가 머리글을 누른 뒤 th 의 sort-asc·sort-desc 가 바뀌면 자동 저장(서비스 수정 없음)
+ *   - 복원: 표에 첫 데이터 행이 그려지면 저장된 열 머리글을 서비스 핸들러로 다시 눌러(최대 2번) 같은 방향으로 맞춤
+ *           → 서비스의 정렬 함수를 그대로 쓰므로 클라이언트·서버 정렬 모두 동작. opts.auto:false 면 자동 복원 안 하고 ss.restore() 직접 호출
+ *   - 복원 중에는 TwPager reset() 을 무시 — 위치 기억(keep)으로 돌아간 페이지가 정렬 클릭으로 1페이지가 되지 않게
+ *   - 열 식별: th 의 data-sort → data-label → data-col → 머리글 글자
+ *   - 저장소 TwStore(없으면 localStorage), 키 'tw-sort:<경로>#<key>'. 필터 초기화 새로고침이 현재 화면 키를 지움
+ *   반환: { get() → {col, dir}|null, save(col, dir), clear(), restore() → 적용 여부 }
+ *   ★ 정렬 상태를 자체 저장하는 화면(ccommit·qpkg·server 일부)에는 붙이지 말 것(두 저장이 서로 덮음)
+ */
+(function (global) {
+    'use strict';
+    if (global.TwSortStore) return;
+
+    var store = global.TwStore || { get: function (k) { return localStorage.getItem(k); }, set: function (k, v) { localStorage.setItem(k, v); }, remove: function (k) { localStorage.removeItem(k); } };
+    var keys = [];
+    var api = { restoring: false };
+
+    function colId(th) {
+        return (th.getAttribute('data-sort') || th.getAttribute('data-label') || th.getAttribute('data-col') ||
+                (th.textContent || '').replace(/\s+/g, ' ').trim());
+    }
+    function current(table) {
+        var th = table.querySelector('thead th.sort-asc, thead th.sort-desc');
+        return th ? { col: colId(th), dir: th.classList.contains('sort-asc') ? 'asc' : 'desc' } : null;
+    }
+    function findTh(table, col) {
+        var ths = table.querySelectorAll('thead th');
+        for (var i = 0; i < ths.length; i++) if (colId(ths[i]) === col) return ths[i];
+        return null;
+    }
+    function hasDataRow(table) {
+        var b = table.tBodies[0];
+        if (!b) return false;
+        for (var i = 0; i < b.rows.length; i++) if (!b.rows[i].classList.contains('tw-state-row') && b.rows[i].cells.length > 1) return true;
+        return false;
+    }
+
+    api.bind = function (el, opts) {
+        opts = opts || {};
+        var table = typeof el === 'string' ? document.querySelector(el) : el;
+        var noop = { get: function () { return null; }, save: function () {}, clear: function () {}, restore: function () { return false; } };
+        if (!table) return noop;
+        var key = 'tw-sort:' + location.pathname + '#' + (opts.key || table.id || 'table');
+        if (keys.indexOf(key) === -1) keys.push(key);
+
+        function get() {
+            try { var v = JSON.parse(store.get(key) || 'null'); return v && v.col && (v.dir === 'asc' || v.dir === 'desc') ? v : null; } catch (e) { return null; }
+        }
+        function save(col, dir) { try { store.set(key, JSON.stringify({ col: col, dir: dir })); } catch (e) { /* 무시 */ } }
+        function clear() { try { store.remove(key); } catch (e) { /* 무시 */ } }
+
+        var saved = get();       // 첫 그리기의 기본 정렬 표시가 저장값을 덮기 전에 읽어 둠
+        var restored = false;
+
+        function restore() {
+            restored = true;
+            if (!saved) return false;
+            var th = findTh(table, saved.col);
+            if (!th) return false;
+            api.restoring = true;
+            try {
+                for (var i = 0; i < 2 && !th.classList.contains('sort-' + saved.dir); i++) {
+                    th.click();
+                    th = findTh(table, saved.col) || th;   // 머리글을 다시 그리는 화면
+                }
+            } finally { api.restoring = false; }
+            return th.classList.contains('sort-' + saved.dir);
+        }
+
+        // 사용자가 머리글을 누른 직후의 정렬 표시 변화만 저장(첫 그리기의 기본 표시·복원 전 상태는 저장 안 함)
+        var armed = 0;
+        table.addEventListener('click', function (e) {
+            if (!e.target.closest || !e.target.closest('thead th')) return;
+            armed = Date.now();
+            setTimeout(function () { var c = current(table); if (c) { save(c.col, c.dir); saved = c; } }, 0);
+        });
+        if (global.MutationObserver) {
+            new MutationObserver(function () {
+                if (Date.now() - armed > 1500) return;
+                var c = current(table);
+                if (c) { save(c.col, c.dir); saved = c; }
+            }).observe(table, { subtree: true, attributes: true, attributeFilter: ['class'] });
+        }
+
+        // 자동 복원 — 첫 데이터 행이 그려진 뒤(서비스 그리기가 끝난 다음 박자)
+        if (opts.auto !== false && saved && global.MutationObserver) {
+            var watch = function () {
+                if (restored || !hasDataRow(table)) return false;
+                restored = true;
+                setTimeout(restore, 0);
+                return true;
+            };
+            if (!watch()) {
+                var mo = new MutationObserver(function () { if (watch()) mo.disconnect(); });
+                mo.observe(table, { childList: true, subtree: true });
+            }
+        }
+
+        return { get: get, save: save, clear: clear, restore: restore };
+    };
+
+    // 현재 화면의 정렬 기억 모두 지움(필터 초기화)
+    api.forgetPath = function () {
+        keys.forEach(function (k) { try { store.remove(k); } catch (e) { /* 무시 */ } });
+    };
+
+    global.TwSortStore = api;
+})(window);
+
 /* 필터 초기화 버튼 → 화면 새로고침 (2026-12-09 사용자 결정, 전 서비스 공통)
  *   title="필터 초기화" 버튼을 누르면 화면이 원래 하던 초기화(저장값 지우기 등)를 마친 뒤 같은 화면을 새로 연다
  *   - 2026-12-10 사용자 정정: 초기화 = 맨 처음 상태. 주소의 조건·보기 값(?…)과 #탭을 모두 빼고 연다
@@ -1814,6 +1925,7 @@
         if (!btn || btn.disabled || btn.hasAttribute('data-tw-no-reload')) return;
         // 초기화 = 맨 처음 상태 → 페이저 위치 기억(keep)도 지움(새로고침이라 복원 대상이 되지 않게)
         if (global.TwPager && TwPager.forgetPath) TwPager.forgetPath();
+        if (global.TwSortStore) TwSortStore.forgetPath();   // 정렬 기억도 처음 기본값으로(2026-12-10 사용자 정정)
         // 화면 자체 초기화 처리(버튼에 직접 단 click)가 먼저 돈 뒤에 이동
         setTimeout(function () {
             if (btn.hasAttribute('data-tw-reload-keep-url')) { location.reload(); return; }
