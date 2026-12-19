@@ -1796,15 +1796,18 @@
 })(window);
 
 /* 표 정렬 기억 TwSortStore (2026-12-19 — 정렬 로직은 서비스마다 달라 저장·복원만 공통)
- *   var ss = TwSortStore.bind('#buildTable');      // 표 요소 또는 선택자, opts.key(기본 표 id)
- *   - 저장: 사용자가 머리글을 누른 뒤 th 의 sort-asc·sort-desc 가 바뀌면 자동 저장(서비스 수정 없음)
+ *   ★ 공통 기본 켜짐(2026-12-19): id 가 있는 모든 표(처음 HTML·나중에 JS 로 만든 표)에 자동으로 붙음 — 서비스 수정 없음
+ *     끄기: 표(또는 감싼 요소)에 data-tw-sort="off" — 정렬 상태를 자체 저장하는 표, 대상이 바뀌는 상세 안 표 등
+ *   var ss = TwSortStore.bind('#buildTable');      // 직접 부를 때(id 없는 표 등). 표 요소 또는 선택자, opts.key(기본 표 id). 같은 표에 두 번 불러도 한 번만 붙음
+ *   - 저장: 사용자가 머리글을 누른 뒤 th 의 sort-asc·sort-desc 가 바뀌면 자동 저장
  *   - 복원: 표에 첫 데이터 행이 그려지면 저장된 열 머리글을 서비스 핸들러로 다시 눌러(최대 2번) 같은 방향으로 맞춤
  *           → 서비스의 정렬 함수를 그대로 쓰므로 클라이언트·서버 정렬 모두 동작. opts.auto:false 면 자동 복원 안 하고 ss.restore() 직접 호출
  *   - 복원 중에는 TwPager reset() 을 무시 — 위치 기억(keep)으로 돌아간 페이지가 정렬 클릭으로 1페이지가 되지 않게
  *   - 열 식별: th 의 data-sort → data-label → data-col → 머리글 글자
  *   - 저장소 TwStore(없으면 localStorage), 키 'tw-sort:<경로>#<key>'. 필터 초기화 새로고침이 현재 화면 키를 지움
  *   반환: { get() → {col, dir}|null, save(col, dir), clear(), restore() → 적용 여부 }
- *   ★ 정렬 상태를 자체 저장하는 화면(ccommit·qpkg·server 일부)에는 붙이지 말 것(두 저장이 서로 덮음)
+ *   - 복원은 표(키)마다 한 화면에서 한 번 — 그릴 때마다 표를 새로 만드는 화면에서 반복하지 않게
+ *   ★ 정렬 상태를 자체 저장하는 표(ccommit projectTable·qpkg resultsTable·server serverTable)는 data-tw-sort="off"
  */
 (function (global) {
     'use strict';
@@ -1812,6 +1815,7 @@
 
     var store = global.TwStore || { get: function (k) { return localStorage.getItem(k); }, set: function (k, v) { localStorage.setItem(k, v); }, remove: function (k) { localStorage.removeItem(k); } };
     var keys = [];
+    var restoredKeys = {};
     var api = { restoring: false };
 
     function colId(th) {
@@ -1839,6 +1843,7 @@
         var table = typeof el === 'string' ? document.querySelector(el) : el;
         var noop = { get: function () { return null; }, save: function () {}, clear: function () {}, restore: function () { return false; } };
         if (!table) return noop;
+        if (table.__twSort) return table.__twSort;
         var key = 'tw-sort:' + location.pathname + '#' + (opts.key || table.id || 'table');
         if (keys.indexOf(key) === -1) keys.push(key);
 
@@ -1853,6 +1858,7 @@
 
         function restore() {
             restored = true;
+            restoredKeys[key] = true;
             if (!saved) return false;
             var th = findTh(table, saved.col);
             if (!th) return false;
@@ -1882,7 +1888,8 @@
         }
 
         // 자동 복원 — 첫 데이터 행이 그려진 뒤(서비스 그리기가 끝난 다음 박자)
-        if (opts.auto !== false && saved && global.MutationObserver) {
+        if (restoredKeys[key]) restored = true;
+        if (opts.auto !== false && saved && !restored && global.MutationObserver) {
             var watch = function () {
                 if (restored || !hasDataRow(table)) return false;
                 restored = true;
@@ -1895,8 +1902,32 @@
             }
         }
 
-        return { get: get, save: save, clear: clear, restore: restore };
+        table.__twSort = { get: get, save: save, clear: clear, restore: restore };
+        return table.__twSort;
     };
+
+    // 자동 연결 — id 있는 표. 처음 HTML 에 있는 표 + 나중에 JS 로 끼운 표
+    function off(t) { return !!(t.closest && t.closest('[data-tw-sort="off"]')); }
+    function auto(root) {
+        if (!root || root.nodeType !== 1) return;
+        if (root.tagName === 'TABLE') { if (root.id && !off(root)) api.bind(root); return; }
+        if (!root.querySelector('table[id]')) return;
+        Array.prototype.forEach.call(root.querySelectorAll('table[id]'), function (t) { if (!off(t)) api.bind(t); });
+    }
+    function start() {
+        auto(document.body);
+        if (!global.MutationObserver) return;
+        new MutationObserver(function (list) {
+            for (var i = 0; i < list.length; i++) {
+                var added = list[i].addedNodes;
+                for (var j = 0; j < added.length; j++) {
+                    var n = added[j];
+                    if (n.nodeType === 1 && (n.tagName === 'TABLE' || n.firstElementChild)) auto(n);
+                }
+            }
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
     // 현재 화면의 정렬 기억 모두 지움(필터 초기화)
     api.forgetPath = function () {
