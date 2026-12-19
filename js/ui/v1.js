@@ -392,7 +392,8 @@
  *                                             ③ 값 대신 버튼 표시. 찾는 순서: 속성 값 선택자 → 폼 안 [data-tw-submit] → 폼이 든 모달의 .modal-footer [data-tw-submit]
  *
  *   - 버튼은 btn.click() 으로 누른다 → 서비스 클릭 처리(TwBusy·검증)가 그대로 돈다. disabled·aria-busy="true" 면 누르지 않음
- *   - 버튼을 누르는 것은 칸에서 Enter 로 생긴 제출뿐. 마우스로 submit 버튼을 누르거나 requestSubmit() 은 막기만 한다
+ *   - 버튼을 누르는 것은 글자 칸(input text·search·number·date 등)의 Enter 뿐. 마우스 submit·requestSubmit() 은 막기만 한다
+ *   - 칸·폼에 서비스 자체 Enter 처리가 있어 preventDefault 하면 공통은 손대지 않음(Shift·Ctrl·Alt·Cmd+Enter 도 제외)
  *   - 한글 조합을 확정하는 Enter 는 버튼을 누르지 않는다. textarea Enter 는 원래 제출하지 않음(줄바꿈)
  *   - preventDefault 만 하고 전파는 막지 않는다 → 서비스 자체 submit 리스너는 그대로 받는다.
  *     자체 submit 리스너가 저장까지 하는 폼은 ①(값 없이)만 붙일 것 — ②·③ 을 같이 쓰면 두 번 저장된다
@@ -402,18 +403,8 @@
     if (global.__twFormJs) return;
     global.__twFormJs = true;
 
-    var enterForm = null;       // 지금 처리 중인 Enter keydown 이 일어난 폼(같은 작업 안에서 submit 이 뒤따름)
     var compEndAt = 0;
-
-    document.addEventListener('compositionend', function () { compEndAt = Date.now(); }, true);
-    document.addEventListener('keydown', function (e) {
-        if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
-        if (Date.now() - compEndAt < 50) return;               // 조합 확정 직후 Enter(Safari)
-        var t = e.target;
-        if (!t || !t.form || t.tagName === 'TEXTAREA') return;
-        enterForm = t.form;
-        setTimeout(function () { enterForm = null; }, 0);
-    }, true);
+    var TEXTY = /^(text|search|email|number|password|tel|url|date|datetime-local|month|time|week)$/;
 
     function findButton(form) {
         var sel = form.getAttribute('data-tw-js');
@@ -424,15 +415,26 @@
         return modal ? modal.querySelector('.modal-footer [data-tw-submit]') : null;
     }
 
+    // 버튼 누르기는 keydown 에서 — 칸이 2개 이상이고 submit 버튼이 없는 폼은 Enter 로 submit 이벤트가 아예 생기지 않으므로
+    // 버블 단계라 칸·폼에 단 서비스 자체 Enter 처리(preventDefault)·검색 드롭다운 항목 선택이 먼저 돈다 → 그때는 손대지 않음
+    document.addEventListener('compositionend', function () { compEndAt = Date.now(); }, true);
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+        if (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+        var t = e.target, form = t && t.form;
+        if (!form || t.tagName !== 'INPUT' || !TEXTY.test(t.type) || !form.hasAttribute('data-tw-js')) return;
+        var btn = findButton(form);
+        if (!btn) return;                  // 누를 버튼이 없으면 keydown 은 그대로(서비스 keypress Enter 처리 유지), 새로고침은 아래 submit 에서 막음
+        e.preventDefault();                // 암묵적 제출도 여기서 막힘
+        if (Date.now() - compEndAt < 50) return;                 // 조합 확정 직후 Enter(Safari)
+        if (btn.disabled || btn.getAttribute('aria-busy') === 'true') return;
+        btn.click();
+    });
+
+    // 그 밖의 제출(마우스로 submit 버튼·requestSubmit·서비스가 keydown 을 막지 않은 경우)은 막기만
     document.addEventListener('submit', function (e) {
         var form = e.target;
-        if (!form || !form.hasAttribute || !form.hasAttribute('data-tw-js')) return;
-        e.preventDefault();
-        if (enterForm !== form) return;
-        enterForm = null;
-        var btn = findButton(form);
-        if (!btn || btn.disabled || btn.getAttribute('aria-busy') === 'true') return;
-        btn.click();
+        if (form && form.hasAttribute && form.hasAttribute('data-tw-js')) e.preventDefault();
     }, true);
 })(window);
 
