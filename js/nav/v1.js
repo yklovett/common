@@ -305,7 +305,8 @@
         if (!menu || !site) {
             return;
         }
-        fetch(API + encodeURIComponent(site), { method: 'GET', mode: 'cors' })
+        // 쿠키(SSO)를 실어 보내 admin 이 권한 0 인 서비스를 뺀 목록을 준다. 로그인 전이면 전체 목록
+        fetch(API + encodeURIComponent(site), { method: 'GET', mode: 'cors', credentials: 'include' })
             .then(function (r) {
                 if (!r.ok) {
                     throw new Error('HTTP ' + r.status);
