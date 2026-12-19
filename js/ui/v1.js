@@ -1799,8 +1799,8 @@
  *   ★ 공통 기본 켜짐(2026-12-19): id 가 있는 모든 표(처음 HTML·나중에 JS 로 만든 표)에 자동으로 붙음 — 서비스 수정 없음
  *     끄기: 표(또는 감싼 요소)에 data-tw-sort="off" — 정렬 상태를 자체 저장하는 표, 대상이 바뀌는 상세 안 표 등
  *   var ss = TwSortStore.bind('#buildTable');      // 직접 부를 때(id 없는 표 등). 표 요소 또는 선택자, opts.key(기본 표 id). 같은 표에 두 번 불러도 한 번만 붙음
- *   - 저장: 사용자가 머리글을 누른 뒤 th 의 sort-asc·sort-desc 가 바뀌면 자동 저장
- *   - 복원: 표에 첫 데이터 행이 그려지면 저장된 열 머리글을 서비스 핸들러로 다시 눌러(최대 2번) 같은 방향으로 맞춤
+ *   - 저장: 사용자가 직접 머리글을 누른 뒤(코드 클릭 제외) th 의 sort-asc·sort-desc 가 바뀌면 자동 저장
+ *   - 복원: 페이지 load 뒤 표에 데이터 행이 있고 0.3초 동안 표가 바뀌지 않으면 저장된 열 머리글을 서비스 핸들러로 다시 눌러(최대 2번) 같은 방향으로 맞춤
  *           → 서비스의 정렬 함수를 그대로 쓰므로 클라이언트·서버 정렬 모두 동작. opts.auto:false 면 자동 복원 안 하고 ss.restore() 직접 호출
  *   - 복원 중에는 TwPager reset() 을 무시 — 위치 기억(keep)으로 돌아간 페이지가 정렬 클릭으로 1페이지가 되지 않게
  *   - 열 식별: th 의 data-sort → data-label → data-col → 머리글 글자
@@ -1875,6 +1875,7 @@
         // 사용자가 머리글을 누른 직후의 정렬 표시 변화만 저장(첫 그리기의 기본 표시·복원 전 상태는 저장 안 함)
         var armed = 0;
         table.addEventListener('click', function (e) {
+            if (!e.isTrusted) return;   // 사용자가 누른 것만 — 복원·서비스가 코드로 누른 클릭 뒤 기본 정렬을 저장하지 않게
             if (!e.target.closest || !e.target.closest('thead th')) return;
             armed = Date.now();
             setTimeout(function () { var c = current(table); if (c) { save(c.col, c.dir); saved = c; } }, 0);
@@ -1887,19 +1888,27 @@
             }).observe(table, { subtree: true, attributes: true, attributeFilter: ['class'] });
         }
 
-        // 자동 복원 — 첫 데이터 행이 그려진 뒤(서비스 그리기가 끝난 다음 박자)
+        // 자동 복원 — 첫 데이터 행이 그려지고 표가 잠잠해진 뒤(QUIET ms 동안 행·정렬 표시 변화 없음).
+        //   서비스가 그린 직후 타이머로 기본 정렬을 다시 거는 화면(bcommit 등)이 복원을 덮지 않게. 최대 MAX ms 뒤에는 그대로 복원
         if (restoredKeys[key]) restored = true;
         if (opts.auto !== false && saved && !restored && global.MutationObserver) {
-            var watch = function () {
-                if (restored || !hasDataRow(table)) return false;
-                restored = true;
-                setTimeout(restore, 0);
-                return true;
+            var QUIET = 300, MAX = 6000, t0 = 0, timer = null;
+            var mo = new MutationObserver(function () { kick(); });
+            var kick = function () {
+                if (restored) return;
+                if (document.readyState !== 'complete') return;          // 페이지 load 뒤부터 잼(서비스 초기 타이머가 끝나도록)
+                if (!t0) { if (!hasDataRow(table)) return; t0 = Date.now(); }
+                clearTimeout(timer);
+                timer = setTimeout(fire, Date.now() - t0 > MAX ? 0 : QUIET);
             };
-            if (!watch()) {
-                var mo = new MutationObserver(function () { if (watch()) mo.disconnect(); });
-                mo.observe(table, { childList: true, subtree: true });
-            }
+            var fire = function () {
+                if (restored) return;
+                if (!hasDataRow(table)) { t0 = 0; return; }   // 다시 불러오는 중(로딩 행) — 다음 데이터를 기다림
+                mo.disconnect();
+                restore();
+            };
+            mo.observe(table, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+            if (document.readyState === 'complete') kick(); else global.addEventListener('load', kick);
         }
 
         table.__twSort = { get: get, save: save, clear: clear, restore: restore };
