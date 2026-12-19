@@ -3104,7 +3104,10 @@
             minDate: parse(input.min) || null, maxDate: parse(input.max) || null,
             parseDate: function (s) { return parse(s); },
             onDayCreate: function (a, b, f, el) { var w = el.dateObj.getDay(); if (w === 0) el.classList.add('tw-sun'); if (w === 6) el.classList.add('tw-sat'); },
-            onOpen: function (a, b, f) { var d = parse(valueDesc.get.call(input)); if (d) f.setDate(d, false); else f.clear(false); },
+            onOpen: function (a, b, f) {
+                var d = parse(valueDesc.get.call(input)); if (d) f.setDate(d, false); else f.clear(false);
+                Promise.resolve().then(function () { belowError(f); });   // flatpickr 가 onOpen 바로 뒤에 위치를 잡으므로 그 다음에
+            },
             onClose: function (a, b, f) {   // 직접 입력한 글자 확정(틀린 글자는 원래 값으로)
                 var raw = valueDesc.get.call(input), d = parse(raw);
                 if (raw && !d) valueDesc.set.call(input, ymd(f.selectedDates[0]));
@@ -3122,6 +3125,20 @@
                 f.calendarContainer.appendChild(foot);
             }
         });
+        // 칸 아래에 TwField 오류 문구가 있으면 달력을 문구 아래로 내림(포커스로 열린 달력이 문구를 덮지 않게, 2026-12-20)
+        //   위로 열린 달력(arrowBottom)은 그대로
+        function belowError(f) {
+            var cal = f.calendarContainer;
+            if (!cal || cal.classList.contains('arrowBottom')) return;
+            var ir = input.getBoundingClientRect(), gap = 0;
+            (input.getAttribute('aria-describedby') || '').split(/\s+/).forEach(function (id) {
+                var fb = id && document.getElementById(id);
+                if (!fb || !fb.classList.contains('tw-fe')) return;
+                var r = fb.getBoundingClientRect();
+                if (r.height && r.top >= ir.bottom - 1) gap = Math.max(gap, r.bottom - ir.bottom + 2);
+            });
+            if (gap) cal.style.top = ((parseFloat(cal.style.top) || 0) + gap) + 'px';
+        }
         input._twFp = fp;
         var syncing = false;
         // 코드가 input.value = '...' 로 넣어도 달력이 따라가게(달력이 스스로 넣는 값은 같으므로 건너뜀)
