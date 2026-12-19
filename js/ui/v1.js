@@ -456,6 +456,7 @@
  *
  *   - 그 칸에 입력·변경이 생기면 그 칸 오류는 저절로 지워짐, 모달이 닫히면 모달 안 오류 전체 지움(서비스 코드 불필요)
  *   - 문구 자리: 칸 바로 뒤. .input-group 안이면 그룹 뒤, select2 는 select2 상자 뒤, 체크 드롭다운(.tw-check-menu)은 그 뒤
+ *     가로 flex 줄(입력칸 + 버튼) 안이면 그 줄 아래. 아래 정렬된 가로 줄의 열 안이면 열 아래에 띄움(다른 칸 높이 유지)
  *   - 표 셀 안 칸(모달 밖)은 문구 자리가 없어 테두리 + title(마우스 오버)
  *   - 클래스·속성만 바꾸므로 data-tw-guard(닫기 보호) 변경 판정에 걸리지 않음
  */
@@ -480,7 +481,13 @@
             box = anchor = el.closest('.tw-check-menu');
         }
         if (group) anchor = group;
-        return { box: box, anchor: anchor, group: group, inCell: !!el.closest('td') && !el.closest('.modal') };
+        // 칸이 가로 flex 줄(입력칸 + 버튼 등) 안이면 문구는 그 줄 아래로
+        var par = anchor.parentElement, cs = par && getComputedStyle(par);
+        if (cs && /flex/.test(cs.display) && !/column/.test(cs.flexDirection) && !par.classList.contains('input-group')) anchor = par;
+        // 아래 정렬된 가로 줄(.row.align-items-end·필터 줄)의 열 안이면 문구를 띄워 다른 칸이 밀리지 않게
+        var host = null, col = anchor.parentElement, row = col && col.parentElement, rs = row && getComputedStyle(row);
+        if (rs && /flex/.test(rs.display) && !/column/.test(rs.flexDirection) && /end/.test(rs.alignItems)) host = col;
+        return { box: box, anchor: anchor, group: group, host: host, inCell: !!el.closest('td') && !el.closest('.modal') };
     }
 
     function clearOne(el) {
@@ -491,6 +498,7 @@
         st.box.classList.remove(st.cls);
         el.removeAttribute('aria-invalid');
         if (st.fb && st.fb.parentNode) st.fb.parentNode.removeChild(st.fb);
+        if (st.host && !st.host.querySelector('.tw-fe')) st.host.classList.remove('tw-fe-host');
         if (st.fb) {
             var ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (x) { return x && x !== st.fb.id; });
             if (ids.length) el.setAttribute('aria-describedby', ids.join(' ')); else el.removeAttribute('aria-describedby');
@@ -503,7 +511,7 @@
         if (!el) return false;
         clearOne(el);
         var p = parts(el);
-        var st = { box: p.box, inCell: p.inCell, fb: null, title: null,
+        var st = { box: p.box, inCell: p.inCell, fb: null, title: null, host: null,
             cls: p.box === el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) ? 'is-invalid' : 'tw-field-invalid' };
         el._twFieldErr = st;
         el.setAttribute('data-tw-field-err', '');
@@ -514,7 +522,8 @@
             el.setAttribute('title', msg);
         } else {
             var fb = document.createElement('div');
-            fb.className = 'invalid-feedback tw-fe';
+            fb.className = 'invalid-feedback tw-fe' + (p.host ? ' tw-fe-float' : '');
+            if (p.host) { p.host.classList.add('tw-fe-host'); st.host = p.host; }
             fb.id = 'tw-fe-' + (++seq);
             fb.setAttribute('aria-live', 'polite');
             fb.innerHTML = '<i class="bi bi-exclamation-circle" aria-hidden="true"></i>';

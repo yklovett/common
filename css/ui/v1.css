@@ -1230,3 +1230,13 @@ th.sortable:focus-visible,
     font-size: 12px;
     color: var(--tw-c-red);
 }
+/* 아래 정렬된 가로 줄의 열 안 칸: 문구를 열 아래에 띄움(열 높이가 늘어 옆 칸이 밀리지 않게) */
+.tw-fe-host { position: relative; }
+.invalid-feedback.tw-fe.tw-fe-float {
+    position: absolute;
+    left: 0;
+    top: 100%;
+    margin-top: 2px;
+    white-space: nowrap;
+    z-index: 2;
+}
