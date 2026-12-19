@@ -448,6 +448,8 @@
  *               또는 { success:false, error:'입력값을 확인해 주세요.', fields:{ account_name:'…', home_dir:'…' } }
  *     칸 찾기: [data-tw-field="키"] → [name="키"] → #키 (요청 JSON 키 기준)
  *   <input ... data-tw-error="문구">               서버 렌더 양식: 로드 때 그 칸에 오류 표시
+ *   required·type=email·pattern 등 브라우저 기본 검사도 말풍선 대신 이 모양으로(제출·reportValidity 때만, 2026-12-20)
+ *   검색형 드롭다운(setupSearchableDropdown)은 칸 아래 문구가 있으면 그 아래에서 열림
  *
  *   사용 예
  *     TwField.clear(form);
@@ -593,6 +595,67 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initServerErrors);
     else initServerErrors();
+
+    // 브라우저 기본 검사(required·type=email·pattern 등) 말풍선 → 칸 아래 문구 (2026-12-20)
+    //   제출 버튼·Enter·requestSubmit()·reportValidity() 로 검사할 때만 가로챔. checkValidity() 처럼 조용히 묻는 검사는 그대로
+    //   문구: 비었으면 '{라벨}을 입력해 주세요.'(select·체크·검색 목록 칸은 '선택해 주세요.'), 형식 오류는 title 또는 브라우저 문구
+    //   안 보이는 칸(숨은 select 등)이면 같은 칸 묶음의 보이는 입력칸에, 그것도 없으면 토스트
+    var armed = false, armTimer = null;
+    function arm() { armed = true; clearTimeout(armTimer); armTimer = setTimeout(function () { armed = false; }, 0); }
+    document.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest && e.target.closest('button, input[type=submit], input[type=image]');
+        if (b && b.form && (b.type === 'submit' || b.type === 'image')) arm();
+    }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.form) arm(); }, true);
+    [global.HTMLFormElement, global.HTMLInputElement, global.HTMLSelectElement, global.HTMLTextAreaElement].forEach(function (C) {
+        ['reportValidity', 'requestSubmit'].forEach(function (m) {
+            var orig = C && C.prototype[m];
+            if (!orig) return;
+            C.prototype[m] = function () { arm(); return orig.apply(this, arguments); };
+        });
+    });
+
+    function visible(x) { return !!(x && (x.offsetWidth || x.offsetHeight || x.getClientRects().length)); }
+    function box(el) { return el.closest('.mb-3, .form-group, .filter-item, [class*="col-"], .col, td') || el.parentElement; }
+    function labelOf(el) {
+        var esc = global.CSS && CSS.escape ? CSS.escape : function (s) { return s; };
+        var l = el.id && document.querySelector('label[for="' + esc(el.id) + '"]');
+        if (!l && /^(checkbox|radio)$/.test(el.type)) { var b = box(el); l = b && b.querySelector('.form-label'); }
+        if (!l) l = el.closest('label');
+        if (!l) { var c = box(el); l = c && c.querySelector('label, .form-label'); }
+        var t = l ? l.textContent : (el.getAttribute('aria-label') || el.getAttribute('placeholder') || '');
+        return t.replace(/[*:：]/g, ' ').replace(/\s+/g, ' ').trim().replace(/\s*(선택|입력)$/, '');
+    }
+    function josa(w) {
+        var c = w.charCodeAt(w.length - 1);
+        if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28 ? '을' : '를';
+        return '을(를)';
+    }
+    function nativeMsg(el) {
+        var v = el.validity, name = labelOf(el);
+        if (v.valueMissing) {
+            var pick = el.tagName === 'SELECT' || /^(checkbox|radio)$/.test(el.type) ||
+                el.getAttribute('aria-autocomplete') || (el.nextElementSibling && el.nextElementSibling.classList.contains('searchable-dropdown'));
+            var verb = pick ? '선택해 주세요.' : '입력해 주세요.';
+            return name ? name + josa(name) + ' ' + verb : (pick ? '항목을 ' : '이 칸을 ') + verb;
+        }
+        if (v.typeMismatch && el.type === 'email') return '메일 주소 형식을 확인해 주세요.';
+        if (v.typeMismatch && el.type === 'url') return '주소 형식을 확인해 주세요.';
+        if (v.patternMismatch && el.title) return el.title;
+        return el.validationMessage;
+    }
+    document.addEventListener('invalid', function (e) {
+        var el = e.target;
+        if (!armed || !el || !el.validity) return;
+        e.preventDefault();
+        var msg = nativeMsg(el), target = el;
+        if (!visible(el)) {
+            var b = box(el);
+            target = b && Array.prototype.filter.call(b.querySelectorAll('input:not([type=hidden]), select, textarea'), visible)[0];
+        }
+        if (target) error(target, msg);
+        else if (global.TwToast) global.TwToast.warning(msg);
+    }, true);
 
     global.TwField = { error: error, clear: clear, fromError: fromError };
 })(window);
@@ -1060,6 +1123,15 @@
     //   (화면 아래쪽 입력칸 — 예: 대상 고르기 오른쪽 칸 아래 실행 영역). 목록이 보이는 상태(show)에서 불러야 높이를 잰다.
     function positionDropdown(input, dropdown, minWidth, maxHeight) {
         var rect = input.getBoundingClientRect();
+        // 칸 아래에 TwField 오류 문구가 있으면 목록을 문구 아래에서 연다(포커스로 열린 목록이 문구를 덮지 않게, 2026-12-20)
+        var bottom = rect.bottom;
+        (input.getAttribute('aria-describedby') || '').split(/\s+/).forEach(function (id) {
+            var fb = id && document.getElementById(id);
+            if (!fb || !fb.classList.contains('tw-fe')) return;
+            var r = fb.getBoundingClientRect();
+            if (r.height && r.top >= rect.bottom - 1) bottom = Math.max(bottom, r.bottom + 2);
+        });
+        rect = { top: rect.top, left: rect.left, width: rect.width, bottom: bottom };
         var below = global.innerHeight - rect.bottom - 12, above = rect.top - 12;
         if (dropdown.classList.contains('sd-two-line')) {
             dropdown.style.maxHeight = Math.max(240, Math.min(maxHeight || 520, Math.max(below, above))) + 'px';
