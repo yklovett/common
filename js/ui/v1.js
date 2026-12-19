@@ -384,6 +384,59 @@
 })(window);
 
 
+/* JS 로 처리하는 양식의 Enter 서버 제출 막기 (2026-12-19)
+ *
+ *   <form data-tw-js>                         ① 서버 제출(새로고침·입력 유실·주소에 ?칸=값)만 막는다. Enter 무반응
+ *   <form data-tw-js="#saveBtn">              ② 막고, 칸에서 Enter 를 누르면 그 버튼을 누른다(선택자는 문서 전체 기준 — 모달 바닥 버튼 가능)
+ *   <form data-tw-js> ... <button type="button" data-tw-submit>조회</button>
+ *                                             ③ 값 대신 버튼 표시. 찾는 순서: 속성 값 선택자 → 폼 안 [data-tw-submit] → 폼이 든 모달의 .modal-footer [data-tw-submit]
+ *
+ *   - 버튼은 btn.click() 으로 누른다 → 서비스 클릭 처리(TwBusy·검증)가 그대로 돈다. disabled·aria-busy="true" 면 누르지 않음
+ *   - 버튼을 누르는 것은 칸에서 Enter 로 생긴 제출뿐. 마우스로 submit 버튼을 누르거나 requestSubmit() 은 막기만 한다
+ *   - 한글 조합을 확정하는 Enter 는 버튼을 누르지 않는다. textarea Enter 는 원래 제출하지 않음(줄바꿈)
+ *   - preventDefault 만 하고 전파는 막지 않는다 → 서비스 자체 submit 리스너는 그대로 받는다.
+ *     자체 submit 리스너가 저장까지 하는 폼은 ①(값 없이)만 붙일 것 — ②·③ 을 같이 쓰면 두 번 저장된다
+ */
+(function (global) {
+    'use strict';
+    if (global.__twFormJs) return;
+    global.__twFormJs = true;
+
+    var enterForm = null;       // 지금 처리 중인 Enter keydown 이 일어난 폼(같은 작업 안에서 submit 이 뒤따름)
+    var compEndAt = 0;
+
+    document.addEventListener('compositionend', function () { compEndAt = Date.now(); }, true);
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+        if (Date.now() - compEndAt < 50) return;               // 조합 확정 직후 Enter(Safari)
+        var t = e.target;
+        if (!t || !t.form || t.tagName === 'TEXTAREA') return;
+        enterForm = t.form;
+        setTimeout(function () { enterForm = null; }, 0);
+    }, true);
+
+    function findButton(form) {
+        var sel = form.getAttribute('data-tw-js');
+        if (sel) { try { return document.querySelector(sel); } catch (x) { return null; } }
+        var btn = form.querySelector('[data-tw-submit]');
+        if (btn) return btn;
+        var modal = form.closest('.modal');
+        return modal ? modal.querySelector('.modal-footer [data-tw-submit]') : null;
+    }
+
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || !form.hasAttribute || !form.hasAttribute('data-tw-js')) return;
+        e.preventDefault();
+        if (enterForm !== form) return;
+        enterForm = null;
+        var btn = findButton(form);
+        if (!btn || btn.disabled || btn.getAttribute('aria-busy') === 'true') return;
+        btn.click();
+    }, true);
+})(window);
+
+
 /* 열 숨기기·표시 후 열 폭 다시 맞추기 (2026-12-07)
  *
  *   TwTable.fitColumns(table, headers?)
