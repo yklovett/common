@@ -15,7 +15,7 @@
  *     sizes: [20, 50, 100],                     // 행 수 선택지 (자동은 항상 맨 앞)
  *     bottom: 0,                                // 바 아래 공간 외에 더 남길 여백(px)
  *     fill: true,                               // 표 묶음이 화면 맨 아래면 아래 여백을 걷어 창 끝까지 사용(false 로 끔)
- *     keep: true,                               // 새로고침·뒤로 가기 때 보던 페이지·스크롤 위치 복원(아래 '위치 기억')
+ *     keep: false,                              // 위치 기억 끄기(기본 켜짐 — 아래 '위치 기억'). 상세 창·카드 안 하위 목록처럼 대상이 바뀌는 목록은 끌 것
  *     onChange: (page, size) => { ... }         // 사용자가 페이지·행 수를 바꾸거나 자동 행 수가 바뀔 때
  * });
  *
@@ -32,7 +32,7 @@
  * pager.refresh()           숨은 탭이 보이게 된 뒤 등 배치가 바뀌었을 때 자동 행 수 재계산
  * pager.forget()            이 바의 저장 위치 삭제(keep 화면)
  *
- * 위치 기억(keep: true, 2026-12-19 사용자 결정)
+ * 위치 기억(기본 켜짐, 2026-12-19 사용자 결정 — keep: false 로 끔)
  *   - 새로고침·뒤로/앞으로 가기로 다시 열면 보던 첫 행이 든 페이지·스크롤 위치로 돌아옴. 메뉴·링크로 새로 들어오면 1페이지
  *   - 저장: sessionStorage(탭 단위 일시 상태 — 사용자 설정이 아니라 TwStore 를 쓰지 않음)
  *     키 twPager:pos:<경로><주소 조건>#<바 id> — 저장할 때의 현재 주소 기준(첫 조회 뒤 주소에 조건을 붙이는 화면 대응).
@@ -136,7 +136,7 @@
         var total = 0, size = 0, firstRow = 0, spare = 0, extra = 0;
 
         // 위치 기억: 새로고침·뒤로 가기일 때만 복원, 새로 들어오면 지움
-        var keep = !!opts.keep;
+        var keep = opts.keep !== false;   // 기본 켜짐(2026-12-19) — 화면별 keep: true 는 그대로 둬도 같음
         // 키는 그때그때 현재 주소로 — 첫 조회 뒤 주소에 조건을 덧붙이는 화면(replaceState)도 새로고침 때 같은 키가 되게
         function posKeyNow() { return POS_PREFIX + location.pathname + posSearch() + (el.id ? '#' + el.id : ''); }
         var posKey = keep ? posKeyNow() : '';
@@ -410,6 +410,10 @@
         };
 
         if (opts.fill !== false) fillDown();
+        // 바가 비어 있으면 css(.tw-pager:empty)로 숨어 있어 창 높이를 잴 수 없음 → 먼저 한 번 그려 보이게 한 뒤 행 수 계산
+        //   (2026-12-19 실서버 확인: 이 순서가 아니어서 자동 행 수가 늘 기본 20행으로 시작했음)
+        size = mode === 'auto' ? 20 : Number(mode);
+        draw();
         size = calcSize();
         draw();
         return api;
