@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {# 공통 오류 화면(2026-12-19) — 정본: common/templates/error.html. 서비스마다 그대로 복사, base.html 을 쓰지 않는다 #}
+    <title>{{ title }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://yklovett.github.io/common/css/theme/v1.css">
+    <link rel="stylesheet" href="https://yklovett.github.io/common/css/error/v1.css?v=20261219a">
+</head>
+<body class="tw-error-page">
+    <main class="tw-error" role="alert">
+        <div class="tw-error-ico{% if code >= 500 %} danger{% endif %}">
+            <i class="bi {% if code == 403 %}bi-shield-lock{% elif code >= 500 %}bi-exclamation-octagon{% else %}bi-signpost-split{% endif %}"></i>
+        </div>
+        <div class="tw-error-code">오류 {{ code }}</div>
+        <h1>{{ title }}</h1>
+        <p>{{ message }}</p>
+        {% if when %}<p class="tw-error-when">오류 시각 {{ when }} — 관리자에게 알릴 때 이 시각을 함께 전해 주세요</p>{% endif %}
+        <div class="tw-error-actions">
+            <a class="btn btn-primary" href="/"><i class="bi bi-house"></i> 처음 화면으로</a>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,31 @@
+# ── 공통 오류 화면(2026-12-19) — 정본: common/templates/tw_errors.py.txt. Flask 기본 영어 오류 페이지 대신 한글 안내
+#    화면 요청은 templates/error.html, API 요청(/api/·JSON 본문·JSON 만 받는 요청)은 {success:false, error, message} JSON
+#    abort(403·404, '한글 문구') 의 문구는 그대로 쓴다. 500 은 Flask 가 예외를 로그에 남긴 뒤 이 화면을 보여 준다
+_TW_ERRORS = {
+    403: ('권한이 없습니다', '이 화면을 볼 권한이 없습니다. 관리자에게 권한을 요청해 주세요.'),
+    404: ('화면을 찾을 수 없습니다', '주소가 바뀌었거나 없는 화면입니다. 처음 화면에서 다시 찾아 주세요.'),
+    405: ('잘못된 요청입니다', '이 주소는 이 방식으로 요청할 수 없습니다. 처음 화면에서 다시 시도해 주세요.'),
+    500: ('요청을 처리하지 못했습니다', '일시적인 서버 오류입니다. 잠시 후 다시 시도해 주세요. 계속되면 관리자에게 알려 주세요.'),
+}
+
+
+def _tw_error_handler(code):
+    def handler(e):
+        title, msg = _TW_ERRORS[code]
+        desc = str(getattr(e, 'description', '') or '')
+        if code != 500 and any('\uac00' <= ch <= '\ud7a3' for ch in desc):
+            msg = desc
+        if (request.path.startswith('/api/') or request.is_json
+                or request.accept_mimetypes.best == 'application/json'):
+            return jsonify({'success': False, 'error': msg, 'message': msg}), code
+        when = datetime.now().strftime('%Y-%m-%d %H:%M:%S') if code >= 500 else ''
+        try:
+            return render_template('error.html', code=code, title=title, message=msg, when=when), code
+        except Exception:
+            return f'{title} — {msg}', code, {'Content-Type': 'text/plain; charset=utf-8'}
+    return handler
+
+
+for _tw_code in _TW_ERRORS:
+    app.register_error_handler(_tw_code, _tw_error_handler(_tw_code))
+# ── 공통 오류 화면 끝

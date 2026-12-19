@@ -1,0 +1,42 @@
+/* 사내 서비스 공통 오류 화면 v1 (2026-12-19) — Flask 기본 영어 오류 페이지(Not Found·Internal Server Error) 대신
+ *
+ * 서비스 templates/error.html(공통 정본: common/templates/error.html 을 그대로 복사) 이 쓴다.
+ * theme v1.css 뒤에 넣는다. base.html 을 쓰지 않는 단독 화면이라(오류 처리 중 로그인 정보 조회가 다시 실패하지 않게) nav 가 없다
+ */
+body.tw-error-page {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--tw-bg, #f5f6f8);
+    font-family: var(--tw-font, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif);
+    color: var(--tw-text, #212529);
+}
+.tw-error {
+    width: min(480px, calc(100vw - 32px));
+    padding: 36px 32px 32px;
+    background: var(--tw-surface, #fff);
+    border: 1px solid var(--tw-border, #e4e7ec);
+    border-radius: 14px;
+    box-shadow: 0 8px 28px rgba(16, 24, 40, .08);
+    text-align: center;
+}
+.tw-error-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 14px;
+    border-radius: 50%;
+    font-size: 24px;
+    color: var(--tw-c-amber, #b54708);
+    background: var(--tw-c-amber-soft, #fffaeb);
+}
+.tw-error-ico.danger { color: #b42318; background: #fef3f2; }
+.tw-error-code { font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--tw-muted, #667085); }
+.tw-error h1 { margin: 4px 0 10px; font-size: 20px; font-weight: 700; }
+.tw-error p { margin: 0 0 6px; font-size: 14px; line-height: 1.6; color: var(--tw-muted, #667085); word-break: keep-all; }
+.tw-error .tw-error-when { font-size: 12px; }
+.tw-error .tw-error-actions { margin-top: 22px; display: flex; gap: 8px; justify-content: center; }

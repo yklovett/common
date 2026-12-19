@@ -2558,3 +2558,96 @@
 
     global.TwPicker = { create: create };
 })(window);
+
+/* 로그인 필요 공통 처리 (2026-12-19) — 세션 만료·비로그인 상태에서 화면이 아무 표시 없이 비거나 '저장했습니다'로 거짓 성공하지 않게
+ *   같은 사이트로 보낸 fetch 가
+ *     ① 401 을 받거나
+ *     ② 로그인 화면(/login, /mobile/login)으로 리다이렉트돼 로그인 HTML 을 받으면(API 가 302 로 로그인 화면을 주는 서비스)
+ *   → ② 는 응답을 401 JSON {success:false, error, message} 로 바꿔 돌려준다(res.ok·data.success·data.error 를 보는 화면 코드가 실패로 처리)
+ *   → 화면 코드가 0.4초 안에 오류·경고 토스트를 직접 띄우지 않았으면 '로그인이 필요합니다' 경고 토스트 + [로그인] 버튼(지금 화면을 next 로)
+ *   로그인 화면 자체(비밀번호 틀림 401 등)·로그인 요청 주소·로그인 여부 확인 주소(/profile, /api/auth/user — 비로그인 방문자도 부름)는 건드리지 않는다
+ *   TwFetch.json(url, opts) : 새 코드용 — 성공이면 JSON, 실패(HTTP 오류·JSON 아님·{success:false}/{error}·연결 실패)는 한글 문구의 Error 로 reject
+ */
+(function (global) {
+    'use strict';
+    if (global.__twAuthFetch || !global.fetch) return;
+    global.__twAuthFetch = true;
+    var LOGIN_PATH = /^\/(mobile\/)?login\/?$/;
+    var SKIP_REQ = /^\/((api\/)?(mobile\/)?login|profile|api\/auth\/user)\/?$/;
+    var MSG = '로그인이 필요합니다. 로그인 후 다시 시도해 주세요.';
+    var lastAt = 0, lastNotice = 0;
+
+    function wrapToast() {
+        var t = global.TwToast;
+        if (!t || t.__twAuthWrapped) return;
+        ['error', 'warning'].forEach(function (k) {
+            var orig = t[k];
+            if (typeof orig === 'function') t[k] = function () { lastAt = Date.now(); return orig.apply(t, arguments); };
+        });
+        t.__twAuthWrapped = true;
+    }
+    function onLoginPage() { return LOGIN_PATH.test(location.pathname); }
+    function loginHref() {
+        var base = /^\/mobile(\/|$)/.test(location.pathname) ? '/mobile/login' : '/login';
+        return base + '?next=' + encodeURIComponent(location.pathname + location.search);
+    }
+    function notice() {
+        var since = Date.now();
+        setTimeout(function () {
+            if (lastAt >= since) return;                       // 화면 코드가 이미 알림
+            if (Date.now() - lastNotice < 10000) return;       // 폴링 등 반복 방지
+            lastNotice = Date.now();
+            if (global.TwToast) global.TwToast.warning(MSG, { duration: 0, action: { label: '로그인', href: loginHref() } });
+        }, 400);
+    }
+    function sameOrigin(u) { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } }
+    function reqPath(input) {
+        try { return new URL(typeof input === 'string' ? input : (input && input.url) || '', location.href).pathname; } catch (e) { return ''; }
+    }
+
+    wrapToast();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wrapToast);
+
+    var orig = global.fetch.bind(global);
+    global.fetch = function (input) {
+        var p = orig.apply(null, arguments);
+        if (onLoginPage()) return p;
+        var path = reqPath(input);
+        if (SKIP_REQ.test(path)) return p;
+        return p.then(function (res) {
+            if (!res || !sameOrigin(res.url || location.href)) return res;
+            var toLogin = res.redirected && LOGIN_PATH.test(new URL(res.url).pathname);
+            if (res.status !== 401 && !toLogin) return res;
+            wrapToast();
+            notice();
+            if (!toLogin) return res;
+            return new Response(JSON.stringify({ success: false, error: MSG, message: MSG, login_required: true }),
+                { status: 401, statusText: 'Unauthorized', headers: { 'Content-Type': 'application/json' } });
+        });
+    };
+
+    global.TwFetch = {
+        json: function (url, opts) {
+            return global.fetch(url, opts).then(function (r) {
+                return r.text().then(function (txt) {
+                    var d = null;
+                    try { d = txt ? JSON.parse(txt) : null; } catch (e) { d = null; }
+                    var err = d && (d.success === false || d.error) ? (d.error || d.message) : '';
+                    if (!r.ok || err || d == null) {
+                        var msg = err && /[가-힣]/.test(err) ? err
+                            : r.status === 401 ? MSG
+                            : r.status === 403 ? '권한이 없습니다. 관리자에게 권한을 요청해 주세요.'
+                            : '요청을 처리하지 못했습니다(HTTP ' + r.status + '). 잠시 후 다시 시도해 주세요.';
+                        var e = new Error(msg); e.status = r.status; e.data = d;
+                        if (r.status === 401) e.handled = true;        // 로그인 안내는 위에서 이미 띄움
+                        throw e;
+                    }
+                    return d;
+                });
+            }, function (e) {
+                if (e && e.name === 'AbortError') throw e;
+                throw new Error('서버에 연결할 수 없습니다. 네트워크 상태를 확인하고 잠시 후 다시 시도해 주세요.');
+            });
+        }
+    };
+})(window);

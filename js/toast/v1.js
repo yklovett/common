@@ -4,6 +4,7 @@
  *   TwToast.success('저장했습니다')
  *   TwToast.error('저장 실패', { title: 'DB 오류', duration: 0 })   // duration 0 = 자동으로 안 닫힘
  *   TwToast.show('warning', '권한이 없습니다')                       // type: success | info | warning | error
+ *   TwToast.warning('로그인이 필요합니다', { action: { label: '로그인', href: '/login?next=...' } })  // 문구 아래 버튼(링크) 하나(2026-12-19)
  *
  * 페이지 이동 직후에 보여 주기(alert 후 location 이동하던 곳)
  *   TwToast.next('success', '삭제했습니다'); location.href = '/list';
@@ -75,7 +76,7 @@
         return Array.prototype.filter.call(s.children, function (x) { return !x.dataset.leaving; });
     }
 
-    function build(type, message, title) {
+    function build(type, message, title, action) {
         var t = document.createElement('div');
         t.className = 'twt-toast ' + type;
         t.setAttribute('role', type === 'error' || type === 'warning' ? 'alert' : 'status');
@@ -96,6 +97,16 @@
         m.className = 'twt-msg';
         m.textContent = message;
         body.appendChild(m);
+        if (action && action.label && (action.href || typeof action.onClick === 'function')) {
+            var a = document.createElement('a');
+            a.className = 'twt-action';
+            a.textContent = String(action.label);
+            a.href = action.href || '#';
+            if (typeof action.onClick === 'function') {
+                a.addEventListener('click', function (ev) { if (!action.href) ev.preventDefault(); action.onClick(ev); });
+            }
+            body.appendChild(a);
+        }
 
         var close = document.createElement('button');
         close.type = 'button';
@@ -161,14 +172,14 @@
         }
 
         var s = stack();
-        var key = type + '\u0000' + title + '\u0000' + message;
+        var key = type + '\u0000' + title + '\u0000' + message + '\u0000' + (opts.action && opts.action.label || '');
         var dup = liveSlots(s).filter(function (x) { return x._twKey === key; })[0];
         if (dup) { arm(dup, ms); return dup; }
 
         var slot = document.createElement('div');
         slot.className = 'twt-slot';
         slot._twKey = key;
-        var t = build(type, message, title);
+        var t = build(type, message, title, opts.action);
         if (cfg.progressBar && ms) {
             var bar = document.createElement('div');
             bar.className = 'twt-bar';
