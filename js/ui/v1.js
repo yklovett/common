@@ -1893,6 +1893,77 @@
     global.TwCollecting = { show: show, hide: hide, active: function () { return !!state; } };
 })(window);
 
+/* 수집 중 감시 TwCollecting.watch (2026-12-19 — 서비스 7곳에 복사돼 있던 '유휴 15초 확인 → 수집 중 5초 확인 → 끝나면 다시 불러오기'를 공통으로, TwPoll 기반)
+ *   var cw = TwCollecting.watch({
+ *       status: '/api/collecting',      // GET → {collecting, started_at, now}(success:false 면 실패로 셈)
+ *       target: '.table-container',     // TwCollecting.show 의 target(요소·선택자·함수)
+ *       period: '2시간', usual: '5~6분', // 알약 문구
+ *       idle: 15000, busy: 5000,        // (선택) 확인 주기 — 수집 아닐 때 / 수집 중
+ *       startedAt: '…',                 // (선택) 페이지를 그릴 때 서버가 준 수집 시작 시각 — 있으면 바로 표시
+ *       onBusy: function (on) {},       // (선택) 표시·해제 때 — 수동 스캔 버튼 잠금(TwScan.busy) 등
+ *       onDone: function (res) {}       // 수집이 끝났을 때 — 표 다시 불러오기·새로고침
+ *   });
+ *   cw.check()        지금 확인(수동 스캔 시작 직후 등)
+ *   cw.kick(grace)    지금 시작한 것으로 바로 표시하고 grace(ms, 기본 20000) 동안은 끝난 것으로 보지 않음(잠금이 잡히기 전)
+ *   cw.active()       감시가 수집 중 표시 상태인지
+ *   - 숨은 탭에서는 확인하지 않고, 돌아오면 바로 확인(끝났으면 그때 onDone)
+ *   - 연속 5회 실패면 감시를 멈추고 표시를 걷은 뒤 경고 토스트 [다시 시도]. 401 은 조용히 멈춤(로그인 안내는 공통 처리)
+ */
+(function (global) {
+    'use strict';
+    var C = global.TwCollecting;
+    if (!C || C.watch) return;
+    function kstToMs(s) { return new Date(String(s).replace(' ', 'T') + '+09:00').getTime(); }
+    function kstNow(skew) { return new Date(Date.now() + skew + 9 * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' '); }
+
+    C.watch = function (o) {
+        o = o || {};
+        var shown = false, skew = 0, graceUntil = 0;
+        var idle = o.idle > 0 ? o.idle : 15000, busyMs = o.busy > 0 ? o.busy : 5000;
+        function target() { return typeof o.target === 'function' ? o.target() : o.target; }
+        function on(startedAt) {
+            C.show({ startedAt: startedAt, skew: skew, target: target(), period: o.period, usual: o.usual });
+            if (!shown) { shown = true; if (o.onBusy) o.onBusy(true); }
+        }
+        function off() {
+            C.hide();
+            if (shown) { shown = false; if (o.onBusy) o.onBusy(false); }
+        }
+        var poll = global.TwPoll.start({
+            run: function () {
+                return fetch(o.status, { credentials: 'same-origin' }).then(function (r) {
+                    if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+                    return r.json();
+                }).then(function (res) {
+                    if (!res || res.success === false) throw new Error('수집 상태 응답 오류');
+                    return res;
+                });
+            },
+            every: function () { return shown ? busyMs : idle; },
+            immediate: !o.startedAt,
+            failNotice: '수집 상태 확인을 멈췄습니다. 서버 연결을 확인한 뒤 [다시 시도]를 눌러 주세요.',
+            onData: function (res) {
+                if (res.now) skew = kstToMs(res.now) - Date.now();
+                if (res.collecting) { on(res.started_at || res.now || kstNow(skew)); return; }
+                if (!shown || Date.now() < graceUntil) return;
+                off();
+                if (o.onDone) o.onDone(res);
+            },
+            onStop: function (why) { if (why !== 'manual') off(); }
+        });
+        if (o.startedAt) on(o.startedAt);
+        return {
+            check: function () { poll.running ? poll.now() : poll.resume(); },
+            kick: function (grace) {
+                graceUntil = Date.now() + (grace > 0 ? grace : 20000);
+                on(kstNow(skew));
+                poll.running ? poll.now() : poll.resume();   // 다음 확인을 수집 중 주기로
+            },
+            active: function () { return shown; }
+        };
+    };
+})(window);
+
 /* 공통 폴링 TwPoll (2026-12-19 — 화면마다 따로 만든 주기 확인을 공통으로: 숨은 탭 멈춤·연속 실패 중지·401 즉시 중지)
  *   var poll = TwPoll.start({
  *       run: function () { return TwFetch.json('/api/processes'); },  // Promise 를 돌려주는 함수(필수). fetch Response 를 돌려줘도 됨(!ok 면 실패)
