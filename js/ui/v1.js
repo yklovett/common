@@ -1039,13 +1039,90 @@
         if (inner && inner !== el && el.contains(inner)) return;
         var sel = global.getSelection && global.getSelection();
         if (sel && String(sel).length > 0 && el.contains(sel.anchorNode)) return;
-        var v = el.getAttribute('data-tw-copy');
-        var text = (v !== null && v !== '') ? v : el.textContent.trim();
+        var text = textOf(el);
         if (!text || text === '-') return;
         TwCopy(text, el);
     });
+    function textOf(el) {
+        var v = el.getAttribute('data-tw-copy');
+        return (v !== null && v !== '') ? v : el.textContent.trim();
+    }
+
+    // 키보드 (2026-12-19 접근성) — 포커스한 복사 칸에서 Enter·Space = 복사(Tab 으로 가게 하는 tabindex 는 아래 '키보드 조작 보강')
+    var NATIVE = 'a[href], button, input, select, textarea, summary';
+    document.addEventListener('keydown', function (e) {
+        if ((e.key !== 'Enter' && e.key !== ' ') || e.isComposing) return;
+        var el = e.target;
+        if (!el || !el.hasAttribute || !el.hasAttribute('data-tw-copy') || el.matches(NATIVE + ', th.sortable')) return;   // 정렬 머리글은 정렬이 우선
+        e.preventDefault();
+        var text = textOf(el);
+        if (text && text !== '-') TwCopy(text, el);
+    });
 
     global.TwCopy = TwCopy;
+})(window);
+
+/* 키보드 조작 보강 (2026-12-19 접근성) — 마우스로만 누를 수 있던 공통 요소를 서비스 수정 없이 키보드로
+ *   th.sortable   : tabindex=0, Enter·Space = 그 머리글 click(서비스의 정렬 click 처리가 그대로 돈다),
+ *                   sort-asc / sort-desc 클래스에 맞춰 aria-sort(ascending / descending, 둘 다 아니면 없음)
+ *   [data-tw-copy]: tabindex=0(값이 '-'·빈 칸 제외), td·th 가 아니면 role=button. Enter·Space 복사는 복사 칸 절
+ *   서비스가 tabindex 를 이미 준 요소는 건드리지 않는다. 나중에 JS 로 그린 표·칸도 MutationObserver 로 같이 처리
+ */
+(function (global) {
+    'use strict';
+    if (global.__twKbd || !global.MutationObserver) return;
+    global.__twKbd = true;
+    var NATIVE = 'a[href], button, input, select, textarea, summary';
+    var SEL = 'th.sortable, [data-tw-copy]';
+
+    function sortState(th) {
+        var v = th.classList.contains('sort-asc') ? 'ascending' : th.classList.contains('sort-desc') ? 'descending' : null;
+        if (v === null) { if (th.hasAttribute('aria-sort')) th.removeAttribute('aria-sort'); }
+        else if (th.getAttribute('aria-sort') !== v) th.setAttribute('aria-sort', v);
+    }
+    function prep(el) {
+        if (el.tagName === 'TH' && el.classList.contains('sortable')) {
+            if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
+            sortState(el);
+            if (!el.hasAttribute('data-tw-copy')) return;
+        }
+        if (el.hasAttribute('tabindex') || el.matches(NATIVE)) return;
+        var v = el.getAttribute('data-tw-copy');
+        var text = (v !== null && v !== '') ? v : el.textContent.trim();
+        if (!text || text === '-') return;
+        el.setAttribute('tabindex', '0');
+        if (!/^T[DH]$/.test(el.tagName) && !el.hasAttribute('role')) el.setAttribute('role', 'button');
+    }
+    function scan(root) {
+        if (root.nodeType !== 1 && root.nodeType !== 9) return;
+        if (root.nodeType === 1 && root.matches(SEL)) prep(root);
+        Array.prototype.forEach.call(root.querySelectorAll(SEL), prep);
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if ((e.key !== 'Enter' && e.key !== ' ') || e.isComposing) return;
+        var th = e.target;
+        if (!th || th.tagName !== 'TH' || !th.classList.contains('sortable')) return;
+        e.preventDefault();
+        th.click();
+    });
+
+    function start() {
+        scan(document);
+        new MutationObserver(function (recs) {
+            recs.forEach(function (r) {
+                if (r.type === 'attributes') {
+                    if (r.target.tagName === 'TH' && r.target.classList.contains('sortable')) prep(r.target);
+                } else {
+                    Array.prototype.forEach.call(r.addedNodes, function (n) {
+                        if (n.nodeType === 1) { scan(n); var c = n.parentElement && n.parentElement.closest('[data-tw-copy]'); if (c) prep(c); }
+                        else if (n.nodeType === 3 && r.target.closest) { var c2 = r.target.closest('[data-tw-copy]'); if (c2) prep(c2); }
+                    });
+                }
+            });
+        }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })(window);
 
 /* 수집 새로고침 아이콘 (2026-12-08 — ccommit·bcommit·areport·pkg·qpkg 의 아이콘을 모양·동작 그대로 공통화)
@@ -1495,7 +1572,7 @@
 (function (global) {
     'use strict';
     if (global.TwScan) return;
-    var GRACE_MS = 40000, BUSY_MS = 5000;
+    var GRACE_MS = 40000, BUSY_MS = 5000, FAIL_MAX = 5;
 
     function busy(btn, on) {
         if (!btn) return;
@@ -1515,16 +1592,28 @@
 
     function toast(kind, msg) { if (global.TwToast) global.TwToast[kind](msg); }
 
-    function watch(btn, o, kickAt) {
+    // 상태 확인 실패: 일시 오류는 다음 주기에 다시, 연속 FAIL_MAX 번이면 감시를 멈추고 알림(2026-12-19 — 버튼이 '수집 중…'에 영영 묶이지 않게)
+    // 401(로그인 만료)은 즉시 멈춤 — 로그인 안내 토스트는 공통 로그인 필요 처리가 띄운다
+    function watch(btn, o, kickAt, fails) {
+        fails = fails || 0;
         clearTimeout(btn.__twScanTimer);
         btn.__twScanTimer = setTimeout(function () {
-            fetch(o.status, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (res) {
+            fetch(o.status, { credentials: 'same-origin' }).then(function (r) {
+                if (r.status === 401) { var e = new Error('login'); e.auth = true; throw e; }
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            }).then(function (res) {
                 if (res && res.collecting) { busy(btn, true); watch(btn, o, kickAt); return; }
                 if (kickAt && Date.now() - kickAt < GRACE_MS) { watch(btn, o, kickAt); return; }
                 busy(btn, false);
                 toast('success', '수동 스캔이 끝났습니다.');
                 if (o.onDone) o.onDone();
-            }).catch(function () { watch(btn, o, kickAt); });   // 일시 오류는 다음 주기에
+            }).catch(function (e) {
+                if (e && e.auth) { busy(btn, false); return; }
+                if (fails + 1 < FAIL_MAX) { watch(btn, o, kickAt, fails + 1); return; }
+                busy(btn, false);
+                toast('error', '수동 스캔 진행 상태를 확인하지 못했습니다. 스캔은 계속 진행 중일 수 있으니 잠시 후 화면을 새로 고쳐 확인해 주세요.');
+            });
         }, BUSY_MS);
     }
 
@@ -1920,6 +2009,16 @@
     document.addEventListener('mouseout', function (e) {
         if (curCell && !(e.relatedTarget && curCell.contains(e.relatedTarget))) hide();
     });
+    // 키보드(2026-12-19 접근성) — Tab 으로 칸(복사 칸·정렬 머리글)에 오면 잘린 글자를 같은 말풍선으로
+    document.addEventListener('focusin', function (e) {
+        var cell = e.target;
+        if (!cell.matches || !cell.matches('td, th') || !cell.closest('table') || cell.closest('[data-tw-notip], .tw-state-row')) return;
+        var el = clippedIn(cell, cell);
+        if (!el) Array.prototype.some.call(cell.querySelectorAll('*'), function (x) { return (el = clippedIn(x, cell) === x ? x : null); });
+        hide();
+        if (el) show(cell, el);
+    });
+    document.addEventListener('focusout', function (e) { if (curCell && e.target === curCell) hide(); });
     window.addEventListener('scroll', function () { if (curCell) hide(); }, true);
     window.addEventListener('blur', function () { if (curCell) hide(); });
 })(window);
@@ -2024,7 +2123,7 @@
             (function rec(arr) {
                 arr.forEach(function (n) {
                     var has = n.kids.length > 0, ex = !!exp[n.seq];
-                    html += '<div class="tw-dp-node' + (sel === n ? ' is-sel' : '') + (has && ex ? ' is-exp' : '') + '" data-seq="' + esc(n.seq) + '">' +
+                    html += '<div class="tw-dp-node' + (sel === n ? ' is-sel' : '') + (has && ex ? ' is-exp' : '') + '" data-seq="' + esc(n.seq) + '" tabindex="-1"' + (has ? ' aria-expanded="' + ex + '"' : '') + '>' +
                         '<span class="tw-dp-tg"' + (has ? ' data-tg="1"' : '') + '>' + (has ? '<i class="bi bi-chevron-right"></i>' : '') + '</span>' +
                         '<span class="tw-dp-nm">' + esc(n.name) + '</span>' + (has ? '<span class="tw-dp-cnt">' + count(n) + '</span>' : '') + '</div>';
                     if (has && ex) { html += '<div class="tw-dp-kids">'; rec(n.kids); html += '</div>'; }
@@ -2042,14 +2141,14 @@
                     .sort(function (a, b) { return a.lv - b.lv || a.disp - b.disp; })
                     .forEach(function (n) {
                         var up = pathOf(n).slice(0, -1);
-                        html += '<div class="tw-dp-hit' + (sel === n ? ' is-sel' : '') + '" data-seq="' + esc(n.seq) + '"><div class="tw-dp-hn">' + hl(n.name, q) + '</div>' +
+                        html += '<div class="tw-dp-hit' + (sel === n ? ' is-sel' : '') + '" data-seq="' + esc(n.seq) + '" tabindex="-1"><div class="tw-dp-hn">' + hl(n.name, q) + '</div>' +
                             '<div class="tw-dp-hp">' + (up.length ? esc(up.join(' › ')) : '최상위') + '</div></div>';
                     });
                 body.innerHTML = html || '<div class="tw-dp-empty">일치하는 부서 없음</div>';
                 return;
             }
             if (sel && sel.parent) html += '<div class="tw-dp-path">' + esc(pathOf(sel).slice(0, -1).join(' › ')) + ' › <b>' + esc(sel.name) + '</b></div>';
-            html += '<div class="tw-dp-all' + (sel ? '' : ' is-sel') + '" data-all="1"><i class="bi bi-diagram-3"></i> ' + esc(allLabel) + '</div>';
+            html += '<div class="tw-dp-all' + (sel ? '' : ' is-sel') + '" data-all="1" tabindex="-1"><i class="bi bi-diagram-3"></i> ' + esc(allLabel) + '</div>';
             html += '<div class="tw-dp-tree">' + (roots.length ? treeHtml() : '<div class="tw-dp-empty">부서 정보 없음</div>') + '</div>';
             body.innerHTML = html;
             var cur = body.querySelector('.tw-dp-node.is-sel');
@@ -2082,6 +2181,29 @@
         search.addEventListener('input', function () { q = search.value.trim(); drawBody(); });
         search.addEventListener('keydown', function (e) {
             if (e.key === 'Enter') { e.preventDefault(); var f = body.querySelector('[data-seq]'); if (q && f) pick(nodes[f.dataset.seq], true); }
+            else if (e.key === 'ArrowDown' && !e.isComposing) { var f1 = items()[0]; if (f1) { e.preventDefault(); f1.focus(); } }
+        });
+        // 키보드(2026-12-19 접근성) — 검색칸 ↓ 로 목록에 들어와 ↑↓ 이동, → 펼치기·← 접기, Enter·Space 고르기(맨 위에서 ↑ = 검색칸)
+        function items() { return Array.prototype.slice.call(body.querySelectorAll('[data-seq], [data-all]')); }
+        body.addEventListener('keydown', function (e) {
+            var it = e.target.closest && e.target.closest('[data-seq], [data-all]');
+            if (!it || e.isComposing) return;
+            var k = e.key, list = items(), i = list.indexOf(it);
+            if (k === 'ArrowDown' || k === 'ArrowUp') {
+                e.preventDefault();
+                var nx = list[i + (k === 'ArrowDown' ? 1 : -1)];
+                if (nx) { nx.focus(); nx.scrollIntoView({ block: 'nearest' }); } else if (k === 'ArrowUp') search.focus();
+            } else if (k === 'Enter' || k === ' ') {
+                e.preventDefault();
+                pick(it.hasAttribute('data-all') ? null : nodes[it.dataset.seq], true);
+                btn.focus();
+            } else if ((k === 'ArrowRight' || k === 'ArrowLeft') && it.classList.contains('tw-dp-node') && it.querySelector('[data-tg]')) {
+                e.preventDefault();
+                var s = it.dataset.seq, want = k === 'ArrowRight';
+                if (!!exp[s] === want) return;
+                exp[s] = want; drawBody();
+                items().some(function (x) { if (x.dataset.seq === s) { x.focus(); return true; } return false; });
+            }
         });
         body.addEventListener('click', function (e) {
             var tg = e.target.closest('[data-tg]');
@@ -2399,7 +2521,7 @@
             }
             tbody.innerHTML = v.map(function (r) {
                 var id = idOf(r), on = sel.has(id);
-                return '<tr data-tw-id="' + esc(id) + '"' + (on ? ' class="tw-picker-on"' : '') + '><td class="tw-picker-check"><input type="checkbox" class="form-check-input" tabindex="-1"' + (on ? ' checked' : '') + '></td>' + o.render(r) + '</tr>';
+                return '<tr data-tw-id="' + esc(id) + '"' + (on ? ' class="tw-picker-on"' : '') + '><td class="tw-picker-check"><input type="checkbox" class="form-check-input" aria-label="선택"' + (on ? ' checked' : '') + '></td>' + o.render(r) + '</tr>';
             }).join('');
         }
         function drawCart() {
@@ -2407,7 +2529,7 @@
             var cnt = $('[data-tw-picker-count]'); if (cnt) cnt.textContent = n + unit;
             var box = $('[data-tw-picker-items]');
             if (box) box.innerHTML = n ? list.map(function (r) {
-                return '<div class="tw-picker-item" data-tw-id="' + esc(idOf(r)) + '" title="눌러서 빼기">' + o.cartItem(r) + '<i class="bi bi-x-lg tw-picker-x" aria-hidden="true"></i></div>';
+                return '<div class="tw-picker-item" data-tw-id="' + esc(idOf(r)) + '" title="눌러서 빼기" tabindex="0" role="button">' + o.cartItem(r) + '<i class="bi bi-x-lg tw-picker-x" aria-hidden="true"></i></div>';
             }).join('') : '<div class="tw-picker-empty"><i class="bi bi-hand-index" aria-hidden="true"></i>' + (o.cartEmpty || '왼쪽 목록에서 대상 선택') + '</div>';
             var sum = $('[data-tw-picker-summary]');
             if (sum) {
@@ -2456,7 +2578,14 @@
                 ids.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(function (x) { toggle(x, on); });
             } else toggle(id, on);
             last = id;
+            // 키보드로 체크칸을 바꾼 경우(2026-12-19 접근성 — Space) 다시 그린 뒤에도 같은 행 체크칸에 포커스
+            var kb = e.target.matches && e.target.matches('input[type="checkbox"]') && document.activeElement === e.target;
             changed();
+            if (kb) Array.prototype.some.call(tbody.rows, function (x) {
+                if (x.dataset.twId !== id) return false;
+                var cb = x.querySelector('.tw-picker-check input'); if (cb) cb.focus({ preventScroll: true });
+                return true;
+            });
         });
         if (headAll) headAll.addEventListener('change', function () {
             var on = headAll.checked;
@@ -2468,6 +2597,17 @@
         if (items) items.addEventListener('click', function (e) {
             var it = e.target.closest('.tw-picker-item');
             if (it) { sel.delete(it.dataset.twId); changed(); }
+        });
+        // 키보드(2026-12-19 접근성) — 대상 칸 항목에서 Enter·Space = 빼기, 포커스는 같은 자리 항목(없으면 비우기 버튼)으로
+        if (items) items.addEventListener('keydown', function (e) {
+            if ((e.key !== 'Enter' && e.key !== ' ') || e.isComposing) return;
+            var it = e.target.closest('.tw-picker-item');
+            if (!it || it !== e.target) return;
+            e.preventDefault();
+            var i = Array.prototype.indexOf.call(items.querySelectorAll('.tw-picker-item'), it);
+            sel.delete(it.dataset.twId); changed();
+            var rest = items.querySelectorAll('.tw-picker-item'), nx = rest[Math.min(i, rest.length - 1)] || $('[data-tw-picker-clear]');
+            if (nx) nx.focus();
         });
         var clr = $('[data-tw-picker-clear]');
         if (clr) clr.addEventListener('click', function () { sel.clear(); last = null; changed(); });
