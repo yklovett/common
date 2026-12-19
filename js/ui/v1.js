@@ -1727,12 +1727,23 @@
             else dropKey();                                                       // 주소로 들어와 열린 경우
         });
 
-        global.addEventListener('popstate', function () {
-            var id = current(param);
-            if (id == null) {
-                if (isOpen() && global.bootstrap) { closingByPop = true; bootstrap.Modal.getOrCreateInstance(modal).hide(); }
+        // 뒤로 가기로 닫기 — 여는 애니메이션 중이면 Bootstrap 이 hide() 를 무시하므로 다 열린 뒤 닫음
+        //   (무시된 hide 로 closingByPop 이 남으면 다음 닫기의 주소 정리를 건너뛰므로 실제로 닫을 때만 표시)
+        function hideByPop() {
+            var inst = global.bootstrap && bootstrap.Modal.getInstance(modal);
+            if (!inst || !inst._isShown) return;
+            if (inst._isTransitioning) {
+                modal.addEventListener('shown.bs.modal', function () { if (current(param) == null) hideByPop(); }, { once: true });
                 return;
             }
+            closingByPop = true;
+            inst.hide();
+        }
+        modal.addEventListener('shown.bs.modal', function (e) { if (e.target === modal) closingByPop = false; });
+
+        global.addEventListener('popstate', function () {
+            var id = current(param);
+            if (id == null) { hideByPop(); return; }
             if (!isOpen()) callOpen(id);
         });
 
