@@ -35,7 +35,8 @@
  * 위치 기억(keep: true, 2026-12-19 사용자 결정)
  *   - 새로고침·뒤로/앞으로 가기로 다시 열면 보던 첫 행이 든 페이지·스크롤 위치로 돌아옴. 메뉴·링크로 새로 들어오면 1페이지
  *   - 저장: sessionStorage(탭 단위 일시 상태 — 사용자 설정이 아니라 TwStore 를 쓰지 않음)
- *     키 twPager:pos:<경로><주소 조건>#<바 id>. 상세 모달 주소 키(TwModalLink.params(), 모달의 data-tw-link)는 조건에서 뺌
+ *     키 twPager:pos:<경로><주소 조건>#<바 id> — 저장할 때의 현재 주소 기준(첫 조회 뒤 주소에 조건을 붙이는 화면 대응).
+ *     상세 모달 주소 키(TwModalLink.params(), 모달의 data-tw-link)는 조건에서 뺌
  *   - 복원 대기 중(첫 데이터가 오기 전)에는 reset() 을 무시 — 초기 조회 경로의 reset() 이 복원값을 지우지 않게.
  *     첫 setTotal(n>0)·goto() 뒤로는 reset() 이 기존대로 1페이지
  *   - 서버에서 자르는 화면은 처음 조회를 load(pager.page, pager.size) 로 — 복원 페이지로 한 번만 조회
@@ -136,7 +137,9 @@
 
         // 위치 기억: 새로고침·뒤로 가기일 때만 복원, 새로 들어오면 지움
         var keep = !!opts.keep;
-        var posKey = keep ? POS_PREFIX + location.pathname + posSearch() + (el.id ? '#' + el.id : '') : '';
+        // 키는 그때그때 현재 주소로 — 첫 조회 뒤 주소에 조건을 덧붙이는 화면(replaceState)도 새로고침 때 같은 키가 되게
+        function posKeyNow() { return POS_PREFIX + location.pathname + posSearch() + (el.id ? '#' + el.id : ''); }
+        var posKey = keep ? posKeyNow() : '';
         var pending = false, restoreY = null;
         if (keep) {
             var how = navType();
@@ -151,6 +154,7 @@
         }
         function savePos() {
             if (!keep || posFrozen) return;
+            posKey = posKeyNow();
             ssSet(posKey, { firstRow: firstRow, scrollY: Math.round(window.scrollY), at: Date.now() });
         }
         if (keep) {
@@ -394,7 +398,7 @@
             },
             // 복원 대기 중(첫 데이터 전)에는 무시 — 초기 조회 경로의 reset() 이 복원 위치를 지우지 않게
             reset: function () { if (!pending) firstRow = 0; },
-            forget: function () { if (keep) ssDel(posKey); },
+            forget: function () { if (keep) { ssDel(posKey); ssDel(posKeyNow()); } },
             // 숨어 있던 탭이 보이게 되는 등 배치가 바뀐 뒤 자동 행 수를 다시 계산
             refresh: function () {
                 if (mode !== 'auto') { draw(); return; }
