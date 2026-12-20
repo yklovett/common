@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>시연 화면</title>
+    <script>
+        // 시안 전용: 실제 사용자 정보(admin /api/me)·서버 설정 보관을 부르지 않는다
+        (function () {
+            var f = window.fetch;
+            window.fetch = function (u) {
+                var su = String(u && u.url || u);
+                if (su.indexOf('telcoware.com') >= 0 && su.indexOf('/api/department-hierarchy') < 0) return Promise.reject(new Error('mock'));   // 조직도만 실시간 허용
+                return f.apply(this, arguments);
+            };
+        })();
+    </script>
+    <script src="https://yklovett.github.io/common/js/loader/v1.js" data-part="base"></script>
+    <script src="https://yklovett.github.io/common/js/loader/v1.js" data-part="theme"></script>
+    <script src="https://yklovett.github.io/common/js/loader/v1.js" data-part="ui"></script>
+    <script src="https://yklovett.github.io/common/js/loader/v1.js" data-part="pref"></script>
+    <script src="demos.js"></script>
+    <style>
+        /* 시안 전용: 가짜 커서가 올라간 요소 = 실제 :hover 와 같은 공통 규칙(theme v1 행 hover · ui v1 복사 아이콘) */
+        .app-main table.table tbody tr.demo-hover > td { --bs-table-bg-state: var(--tw-row-hover); }
+        [data-tw-copy].demo-hover::after { opacity: 1; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <div class="d-flex align-items-center">
+                <div class="nav-item dropdown me-3">
+                    <a class="navbar-brand nav-link dropdown-toggle" href="#" role="button">PKG</a>
+                </div>
+                <div class="d-flex align-items-center">
+                    <a class="nav-link text-white fw-normal me-4 active" href="#"><i class="bi bi-clock-history me-1"></i>빌드 이력</a>
+                    <a class="nav-link text-white fw-normal me-4" href="#"><i class="bi bi-hdd-stack me-1"></i>상용 버전</a>
+                    <a class="nav-link text-white fw-normal me-4" href="#"><i class="bi bi-list-check me-1"></i>변경 이력</a>
+                    <a class="nav-link text-white fw-normal me-4" href="#"><i class="bi bi-shield-shaded me-1"></i>보안 취약점</a>
+                </div>
+            </div>
+            <div class="navbar-nav ms-auto align-items-center">
+                <div class="dropdown tw-user">
+                    <a class="tw-user-chip dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="tw-user-avatar">강</span><span class="tw-user-name">강○○</span></a>
+                    <ul class="dropdown-menu dropdown-menu-end tw-user-menu">
+                        <li><div class="dropdown-header"><b class="tw-user-name">강○○</b><span class="tw-user-title"></span><br><span class="tw-user-id">user</span></div></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+    <script>
+        (function () {
+            var id = new URLSearchParams(location.search).get('d');
+            if (id === 'other') {   // 다른 화면(상용 버전)으로 이동한 시연 — nav 선택 메뉴도 맞춘다
+                var links = document.querySelectorAll('nav .nav-link.text-white');
+                links[0].classList.remove('active'); links[1].classList.add('active');
+            }
+            // 다른 서비스 화면을 보여 주는 시연은 nav 이름·메뉴를 그 서비스 것으로(실제 nav.html 기준)
+            var SVC = { dept: ['Atlassian 보고서', ['Atlassian', 'Jira', 'Bitbucket']], remark: ['Bitbucket', []], date: ['업무일지 보고서', []] }[id];
+            if (SVC) {
+                document.querySelector('nav .navbar-brand').textContent = SVC[0];
+                var box = document.querySelector('nav .navbar-brand').closest('.d-flex').querySelector('.d-flex');
+                box.innerHTML = SVC[1].map(function (t, i) { return '<a class="nav-link text-white fw-normal me-4' + (i ? '' : ' active') + '" href="#">' + t + '</a>'; }).join('');
+            }
+            document.write(TwDemo.html(id));
+        })();
+    </script>
+    <script src="https://yklovett.github.io/common/js/loader/v1.js" data-part="body"></script>
+</body>
+</html>

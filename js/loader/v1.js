@@ -23,7 +23,7 @@
  *   base  : Bootstrap·아이콘 CSS, 서비스 드롭다운 CSS
  *   theme : 공통 본문 테마
  *   ui    : 토스트·확인창·부품·페이징·nav CSS
- *   pref  : 사용자 글꼴·테마 CSS(맨 마지막), nav·pref JS(첫 그리기 전 실행)
+ *   pref  : 사용자 글꼴·테마 CSS(맨 마지막), nav·pref JS(첫 그리기 전 실행), 사용 팁(? 버튼) CSS·JS
  *   body  : Bootstrap JS, 토스트·확인창·부품·페이징 JS
  *   화면 일부에서만 쓰는 것(엑셀·코드블록·실시간 로그·intro·security·로그인 화면 auth)은 범위 밖 — 쓰는 템플릿이 직접 넣는다
  *
@@ -34,7 +34,7 @@
     'use strict';
 
     // 공통 파일을 고쳤으면 이 값만 올린다(날짜+영문 한 글자). 모든 파일 주소 뒤에 ?v= 로 붙어 브라우저 캐시를 갱신한다
-    var VERSION = '20261220d';
+    var VERSION = '20261220e';
     var BASE = 'https://yklovett.github.io/common/';
     var CDN = 'https://cdn.jsdelivr.net/npm/';
 
@@ -57,7 +57,9 @@
         pref: [
             BASE + 'css/pref/v1.css',
             BASE + 'js/nav/v1.js',
-            BASE + 'js/pref/v1.js'
+            BASE + 'js/pref/v1.js',
+            BASE + 'css/help/v1.css',
+            BASE + 'js/help/v1.js'
         ],
         body: [
             CDN + 'bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js',

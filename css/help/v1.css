@@ -1,0 +1,143 @@
+/* 사내 서비스 공통 사용 팁 v1 — nav ? 버튼(퀘스트 마커·말풍선) + 안내 모달 틀. js/help/v1.js 와 함께
+ * 버튼 모양은 pref v1 의 글꼴·테마 버튼(둥근 반투명)과 같은 결 */
+
+nav.navbar .tw-help {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-right: .4rem;
+    list-style: none;
+}
+nav.navbar .tw-help-btn {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .12);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    line-height: 1;
+    transition: background .15s;
+}
+nav.navbar .tw-help-btn:hover { background: rgba(255, 255, 255, .22); }
+nav.navbar .tw-help-btn:focus-visible { outline: 2px solid rgba(255, 255, 255, .7); outline-offset: 2px; }
+
+/* 안 본 항목이 있을 때: 금빛 맥박 + 퀘스트 마커(!) */
+nav.navbar .tw-help[data-state="new"] .tw-help-btn { background: rgba(255, 213, 74, .22); color: #ffe9a3; }
+nav.navbar .tw-help[data-state="new"] .tw-help-btn::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 999px;
+    border: 2px solid #ffd54a;
+    animation: twHelpPulse 1.8s ease-out infinite;
+}
+@keyframes twHelpPulse { 0% { transform: scale(.85); opacity: .9; } 100% { transform: scale(1.55); opacity: 0; } }
+nav.navbar .tw-quest {
+    display: none;
+    position: absolute;
+    top: -9px;
+    right: -7px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #ffe066, #f5a800);
+    color: #5a3a00;
+    font: 800 12px/17px "Pretendard Variable", Pretendard, sans-serif;
+    text-align: center;
+    box-shadow: 0 0 0 2px #132f63, 0 2px 6px rgba(0, 0, 0, .35);
+    animation: twHelpBob 1.1s ease-in-out infinite;
+}
+nav.navbar .tw-help[data-state="new"] .tw-quest { display: block; }
+@keyframes twHelpBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+/* 말풍선 — 처음 방문 때만, X 로 닫으면 이 탭에서는 다시 안 뜸 */
+nav.navbar .tw-help-callout {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: -60px;
+    width: 250px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #fff;
+    color: #1f2a3d;
+    box-shadow: 0 10px 30px rgba(16, 24, 40, .22);
+    font-size: 13px;
+    line-height: 1.5;
+    word-break: keep-all;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+    transition: opacity .35s, transform .35s;
+    z-index: 1040;
+}
+nav.navbar .tw-help-callout::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    right: 72px;
+    width: 12px;
+    height: 12px;
+    background: #fff;
+    transform: rotate(45deg);
+}
+nav.navbar .tw-help-callout b { color: #194185; }
+nav.navbar .tw-help[data-state="new"].callout-on .tw-help-callout { opacity: 1; transform: none; pointer-events: auto; }
+nav.navbar .tw-help-x {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    border: 0;
+    background: none;
+    color: #98a2b3;
+    font-size: 14px;
+    line-height: 1;
+    padding: 2px;
+}
+nav.navbar .tw-help[data-state="off"] { display: none; }
+.tw-user-menu .tw-help-on[hidden] { display: none; }
+
+/* 안내 모달 틀 — 안의 내용은 help/index.html(iframe) */
+.tw-help-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1065;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(16, 24, 40, .5);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    animation: twHelpFade .2s;
+}
+.tw-help-frame {
+    width: min(1180px, 100%);
+    height: min(740px, 100%);
+    border: 0;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 30px 80px rgba(16, 24, 40, .35);
+    animation: twHelpPop .28s cubic-bezier(.2, .8, .2, 1);
+}
+html.tw-help-open { overflow: hidden; }
+@keyframes twHelpFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes twHelpPop { from { transform: translateY(14px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+    nav.navbar .tw-help[data-state="new"] .tw-help-btn::before,
+    nav.navbar .tw-quest,
+    .tw-help-overlay,
+    .tw-help-frame { animation: none; }
+}
+@media (max-width: 991.98px) {
+    nav.navbar .tw-help { margin: .25rem 0; }
+    nav.navbar .tw-help-callout { right: auto; left: 0; }
+    nav.navbar .tw-help-callout::before { right: auto; left: 12px; }
+}
