@@ -33,6 +33,7 @@
     text-transform: uppercase;
     letter-spacing: 0.5px;
     display: block;
+    text-align: center;   /* 라벨은 입력칸 위 가운데(공통 UI 표준, 2026-12-20) */
 }
 
 /* 폼 입력 필드 스타일 */
