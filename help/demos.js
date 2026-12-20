@@ -1,5 +1,5 @@
 /* 사내 서비스 공통 사용 팁 v1 — 시연 목록. stage.html(실제 공통 로더·부품) 안에서 진짜 공통 부품을 움직인다
- *   항목 id 를 바꾸거나 추가하면 js/help/v1.js 의 IDS 도 같이 고친다(? 버튼 'NEW' 표시 기준)
+ *   항목 id 를 바꾸거나 추가하면 js/help/v1.js 의 IDS 도 같이 고친다(사용 팁 버튼 'NEW' 표시 기준)
  *   html(id)  : stage.html 이 파싱 중에 본문으로 적는 마크업(실제 서비스와 같은 클래스)
  *   setup(W)  : stage 로드 뒤 화면 준비(공통 부품 생성 등). W = stage 의 window
  *   run(P)    : 부모(index.html)의 재생기 P 로 커서를 움직이며 실제 요소를 누름

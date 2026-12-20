@@ -1,9 +1,9 @@
-/* 사내 서비스 공통 사용 팁 v1 — nav 오른쪽 ? 버튼 + 공통 기능 안내(실제 화면 시연)
+/* 사내 서비스 공통 사용 팁 v1 — nav 오른쪽 사용 팁(책 아이콘, 2026-12-20 ? 에서 변경) 버튼 + 공통 기능 안내(실제 화면 시연)
  *
  * 로더(js/loader/v1.js)의 pref 부분이 css/help/v1.css·js/help/v1.js 를 넣는다 → 서비스 수정 없음
  *
  * ★ 버튼: 글꼴(Aa) 버튼 왼쪽. 아직 안 연 항목이 있으면 퀘스트 마커(!)·금빛 맥박·말풍선, 한 번 열면 평범한 ?
- *   '다시 보지 않음'으로 닫으면 ? 숨김 → 사용자 칩 메뉴의 '사용 팁 보기'로 열어 체크를 풀고 닫으면 ? 가 다시 나옴(2026-12-20)
+ *   '다시 보지 않음'으로 닫으면 사용 팁 버튼 숨김 → 사용자 칩 메뉴의 '사용 팁 보기'로 열어 체크를 풀고 닫으면 버튼이 다시 나옴(2026-12-20)
  * ★ 안내 화면: help/index.html 을 iframe 모달로 띄운다(Pages). postMessage 로 주고받음
  *     부모 → {type:'tw-help:init', seen:[id], off:0|1, dept:[부서]|null}
  *     자식 → {type:'tw-help:ready'} / {type:'tw-help:seen', id} / {type:'tw-help:off', off:bool}(체크 바꿀 때) / {type:'tw-help:close', off:bool}
@@ -94,7 +94,7 @@
         if (!before || !before.parentNode) return;
         var tag = /^(UL|OL)$/.test(before.parentNode.tagName) ? 'li' : 'div';
         box = el(tag, 'tw-help');
-        btn = el('button', 'tw-help-btn', '<i class="bi bi-question-lg"></i><span class="tw-quest" aria-hidden="true">!</span>');
+        btn = el('button', 'tw-help-btn', '<i class="bi bi-book"></i><span class="tw-quest" aria-hidden="true">!</span>');
         btn.type = 'button';
         btn.title = '사용 팁 — 모든 사내 서비스 공통 기능';
         btn.setAttribute('aria-label', '사용 팁');
@@ -118,13 +118,13 @@
         apply();
     }
 
-    // 사용자 칩 메뉴(nav v1 이 /api/me 응답 뒤 그림)에 '사용 팁 보기' — ? 를 숨겼어도 여기서 열 수 있다
+    // 사용자 칩 메뉴(nav v1 이 /api/me 응답 뒤 그림)에 '사용 팁 보기' — 버튼을 숨겼어도 여기서 열 수 있다
     function addMenu() {
         var menu = document.querySelector('.tw-user-menu');
         if (!menu || menu.querySelector('.tw-help-menu')) return;
         var hr = menu.querySelector('hr.dropdown-divider');
         var anchor = hr ? hr.closest('li') : null;
-        var li1 = el('li', 'tw-help-menu', '<a class="dropdown-item" href="#"><i class="bi bi-question-circle me-2"></i>사용 팁 보기</a>');
+        var li1 = el('li', 'tw-help-menu', '<a class="dropdown-item" href="#"><i class="bi bi-book me-2"></i>사용 팁 보기</a>');
         li1.querySelector('a').addEventListener('click', function (e) { e.preventDefault(); open(); });
         if (anchor) menu.insertBefore(li1, anchor.nextSibling);
         else menu.appendChild(li1);
