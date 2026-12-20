@@ -1,4 +1,4 @@
-/* 사내 서비스 공통 사용 팁 v1 — nav 오른쪽 사용 팁(전구 아이콘 bi-lightbulb, 2026-12-20 ? 에서 변경) 버튼 + 공통 기능 안내(실제 화면 시연)
+/* 사내 서비스 공통 사용 팁 v1 — nav 오른쪽 사용 팁(아이콘 bi-question-lg, 2026-12-20) 버튼 + 공통 기능 안내(실제 화면 시연)
  *
  * 로더(js/loader/v1.js)의 pref 부분이 css/help/v1.css·js/help/v1.js 를 넣는다 → 서비스 수정 없음
  *
@@ -83,8 +83,8 @@
     function build() {
         var nav = document.querySelector('nav.navbar');
         if (!nav || nav.querySelector('.tw-help')) return;
-        // 끼울 자리: 글꼴(Aa) 버튼 앞 → 없으면 사용자 칩·로그아웃 앞
-        var before = nav.querySelector('.tw-pref') || nav.querySelector('.tw-user');
+        // 끼울 자리: 사용자 칩·로그아웃 앞
+        var before = nav.querySelector('.tw-user');
         if (!before) {
             var links = nav.querySelectorAll('a[href]');
             for (var i = links.length - 1; i >= 0; i--) {
@@ -94,7 +94,7 @@
         if (!before || !before.parentNode) return;
         var tag = /^(UL|OL)$/.test(before.parentNode.tagName) ? 'li' : 'div';
         box = el(tag, 'tw-help');
-        btn = el('button', 'tw-help-btn', '<i class="bi bi-lightbulb"></i><span class="tw-quest" aria-hidden="true">!</span>');
+        btn = el('button', 'tw-help-btn', '<i class="bi bi-question-lg"></i><span class="tw-quest" aria-hidden="true">!</span>');
         btn.type = 'button';
         btn.title = '사용 팁 — 모든 사내 서비스 공통 기능';
         btn.setAttribute('aria-label', '사용 팁');
@@ -124,7 +124,7 @@
         if (!menu || menu.querySelector('.tw-help-menu')) return;
         var hr = menu.querySelector('hr.dropdown-divider');
         var anchor = hr ? hr.closest('li') : null;
-        var li1 = el('li', 'tw-help-menu', '<a class="dropdown-item" href="#"><i class="bi bi-lightbulb me-2"></i>사용 팁 보기</a>');
+        var li1 = el('li', 'tw-help-menu', '<a class="dropdown-item" href="#"><i class="bi bi-question-lg me-2"></i>사용 팁 보기</a>');
         li1.querySelector('a').addEventListener('click', function (e) { e.preventDefault(); open(); });
         if (anchor) menu.insertBefore(li1, anchor.nextSibling);
         else menu.appendChild(li1);

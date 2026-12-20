@@ -16,11 +16,10 @@
  * ★ Auto 는 서울(37.5665N, 126.9780E) 기준 일출·일몰을 브라우저에서 계산한다(외부 API·위치 권한 없음).
  *   일출 ~ 일몰 = Light, 나머지 = Dark. 경계 시각에 화면을 연 채로 있어도 저절로 바뀐다
  * ★ 다른 서비스 탭에서 바꾼 값은 이 탭으로 돌아올 때(visibilitychange·focus) 다시 읽어 맞춘다
- * ★ 버튼은 nav 오른쪽 로그아웃(또는 사용자 칩·로그인) 왼쪽에 DOMContentLoaded 에 만든다. Bootstrap 드롭다운 사용
  * ★ 바뀔 때 document 에 'tw:pref' 이벤트(detail = {font, mode, theme, zoom}) — 차트처럼 색을 JS 로 그리는 화면용
  * ★ 글자 크기(2026-12-20): html[data-tw-zoom] = 80·90·110·120 (100 이면 속성 없음), 쿠키 값 z= — 본문·창만 css zoom
  * ★ 설정 UI(2026-12-20, 3안): 로그인 화면이면 사용자 칩 메뉴(.tw-user-menu) 안에 테마·글꼴·글자 크기·기본값으로.
- *   칩이 없는 화면(로그인 전)은 예전 nav 버튼(글꼴 Aa·테마). '사용 팁 보기'는 help v1 이 같은 메뉴에 넣는다
+ *   칩이 없는 화면(로그인 전)은 설정을 보이지 않는다(누구인지 몰라 사람별 저장 불가, 12-20 사용자 결정). '사용 팁 보기'는 help v1 이 같은 메뉴에 넣는다
  */
 /* 사용자별 화면 설정 서버 보관 — TwStore (2026-12-11)
  *
@@ -398,12 +397,9 @@
     var ICON = {
         auto: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 15A7 7 0 1 0 8 1v14zm0 1A8 8 0 1 1 8 0a8 8 0 0 1 0 16z"/></svg>',
         light: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0zm0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13zm8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5zM3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8zm10.66-5.66a.5.5 0 0 1 0 .71l-1.42 1.41a.5.5 0 1 1-.7-.7l1.41-1.42a.5.5 0 0 1 .71 0zM4.46 11.54a.5.5 0 0 1 0 .71l-1.41 1.41a.5.5 0 0 1-.71-.7l1.41-1.42a.5.5 0 0 1 .71 0zm9.2 2.12a.5.5 0 0 1-.7 0l-1.42-1.41a.5.5 0 1 1 .71-.71l1.41 1.41a.5.5 0 0 1 0 .71zM4.46 4.46a.5.5 0 0 1-.71 0L2.34 3.05a.5.5 0 1 1 .7-.71l1.42 1.41a.5.5 0 0 1 0 .71z"/></svg>',
-        dark: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278z"/></svg>',
-        check: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.485 1.431a1.473 1.473 0 0 1 2.104 2.062l-7.84 9.801a1.473 1.473 0 0 1-2.12.04L.431 8.138a1.473 1.473 0 0 1 2.084-2.083l4.111 4.112 6.82-8.69a.486.486 0 0 1 .04-.045z"/></svg>'
+        dark: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278z"/></svg>'
     };
-    var FONT_LABEL = { 'default': '기본', fustat: 'Fustat', vera: 'Bitstream' };
     var FONT_SUB = { 'default': 'Pretendard', fustat: '영문·숫자 Fustat, 한글 Pretendard', vera: '영문·숫자 Bitstream, 한글 Pretendard' };
-    var MODE_LABEL = { auto: 'Auto', light: 'Light', dark: 'Dark' };
 
     function hhmm(d) {
         return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
@@ -428,58 +424,9 @@
         return e;
     }
 
-    function item(kind, value, label, sub, icon) {
-        var li = el('li');
-        var a = el('a', 'dropdown-item tw-pref-item');
-        a.href = '#';
-        a.setAttribute('role', 'menuitemradio');
-        a.setAttribute('data-tw-pref', kind);
-        a.setAttribute('data-value', value);
-        a.innerHTML = (icon ? '<span class="tw-pref-ico">' + icon + '</span>' : '') +
-            '<span class="tw-pref-txt"><span class="tw-pref-name"></span><small class="tw-pref-sub"></small></span>' +
-            '<span class="tw-pref-check">' + ICON.check + '</span>';
-        a.querySelector('.tw-pref-name').textContent = label;
-        a.querySelector('.tw-pref-sub').textContent = sub;
-        li.appendChild(a);
-        return li;
-    }
-
-    function menu(tag, kind, title, btnHtml, items) {
-        var wrap = el(tag, 'nav-item dropdown tw-pref tw-pref-' + kind);
-        var btn = el('a', 'tw-pref-btn dropdown-toggle', btnHtml);
-        btn.href = '#';
-        btn.setAttribute('role', 'button');
-        btn.setAttribute('data-bs-toggle', 'dropdown');
-        btn.setAttribute('aria-expanded', 'false');
-        btn.setAttribute('title', title);
-        var ul = el('ul', 'dropdown-menu dropdown-menu-end tw-pref-menu');
-        var head = el('li');
-        head.appendChild(el('h6', 'dropdown-header', title));
-        ul.appendChild(head);
-        items.forEach(function (li) { ul.appendChild(li); });
-        wrap.appendChild(btn);
-        wrap.appendChild(ul);
-        return wrap;
-    }
-
-    // 로그아웃 링크·사용자 칩·로그인 링크 중 nav 오른쪽 것을 찾는다 → 그 앞에 끼운다
-    function anchor(nav) {
-        var chip = nav.querySelector('.tw-user');
-        if (chip) {
-            return chip;
-        }
-        var links = nav.querySelectorAll('a[href]');
-        for (var i = links.length - 1; i >= 0; i--) {
-            if (/\/(logout|login)(\?|#|$)/.test(links[i].getAttribute('href'))) {
-                return links[i];
-            }
-        }
-        return null;
-    }
-
     // ── 사용자 칩 메뉴 안 설정 칸(2026-12-20 사용자 결정 3안) ──────────────
     //   로그인 상태(access_token)면 nav v1 이 그리는 사용자 칩 메뉴(.tw-user-menu) 머리글 아래에 테마·글꼴·글자 크기·기본값으로.
-    //   '사용 팁 보기'·'? 버튼 다시 켜기'는 help v1 이 같은 메뉴 구분선 뒤에 넣는다. 칩이 없는 화면(로그인 등)은 예전 nav 버튼
+    //   '사용 팁 보기'는 help v1 이 같은 메뉴 구분선 뒤에 넣는다. 칩이 없는 화면(로그인 전)은 설정을 보이지 않는다
     var FONT_SHORT = { 'default': '기본', fustat: 'Fustat', vera: 'Bitstream' };
     var MODE_KO = { auto: '자동', light: '라이트', dark: '다크' };
 
@@ -561,7 +508,7 @@
             return true;
         }
         // access_token 은 HttpOnly 라 스크립트가 못 읽는다 → nav 모양으로 판단.
-        // 로그인 링크만 있는 화면(로그인 전)은 칩이 안 생기므로 바로 예전 버튼, 그 밖은 nav v1 이 칩을 그릴 때까지 기다린다
+        // 로그인 링크만 있는 화면(로그인 전)은 칩이 안 생기므로 설정 없음, 그 밖은 nav v1 이 칩을 그릴 때까지 기다린다
         var nav = document.querySelector('nav.navbar');
         if (!nav || nav.querySelector('.tw-user')) {
             return !!nav;
@@ -580,16 +527,11 @@
 
     function buildUi() {
         var nav = document.querySelector('nav.navbar');
-        if (!nav) {
+        // 로그인 전(사용자 칩 없음)에는 설정을 보이지 않는다 — 누구인지 몰라 사람별로 저장할 수 없다(2026-12-20 사용자 결정)
+        if (!nav || !hasLogin() || buildPanel()) {
             return;
         }
-        if (!hasLogin() || buildPanel()) {
-            if (!hasLogin()) {
-                buildButtons();
-            }
-            return;
-        }
-        // 칩은 nav v1 이 /api/me 응답 뒤 그린다 → 생기면 끼우고, 5초 안에 안 생기면(admin 장애 등) 예전 버튼으로
+        // 칩은 nav v1 이 /api/me 응답 뒤 그린다 → 생기면 끼운다. 5초 안에 안 생기면 그만 기다린다
         var mo = global.MutationObserver ? new MutationObserver(function () {
             if (buildPanel()) {
                 mo.disconnect();
@@ -597,69 +539,8 @@
         }) : null;
         if (mo) {
             mo.observe(nav, { childList: true, subtree: true });
+            setTimeout(function () { mo.disconnect(); }, 5000);
         }
-        setTimeout(function () {
-            if (!buildPanel()) {
-                if (mo) {
-                    mo.disconnect();
-                }
-                buildButtons();
-            }
-        }, 5000);
-    }
-
-    // 예전 nav 버튼(글꼴 Aa·테마) — 로그인 전 화면처럼 사용자 칩이 없을 때만
-    function buildButtons() {
-        var nav = document.querySelector('nav.navbar');
-        if (!nav || nav.querySelector('.tw-pref')) {
-            return;
-        }
-        // 끼울 자리: 로그아웃(칩·로그인) 앞. 없으면 nav 오른쪽 끝
-        var a = anchor(nav);
-        var before = a ? (a.closest('li') || a) : null;
-        var parent;
-        if (before && before.parentNode) {
-            parent = before.parentNode;
-        } else {
-            before = null;
-            parent = nav.querySelector('.navbar-nav.ms-auto');
-            if (!parent) {
-                parent = el('div', 'd-flex align-items-center ms-auto tw-pref-holder');
-                (nav.querySelector('.container-fluid, .container') || nav).appendChild(parent);
-            }
-        }
-        var tag = /^(UL|OL)$/.test(parent.tagName) ? 'li' : 'div';   // ul 밖(div 등)이면 div 로
-
-        var fontMenu = menu(tag, 'font', '글꼴', '<span class="tw-pref-aa">Aa</span><span class="tw-pref-label"></span>', [
-            item('font', 'default', FONT_LABEL['default'], FONT_SUB['default']),
-            item('font', 'fustat', FONT_LABEL.fustat, FONT_SUB.fustat),
-            item('font', 'vera', FONT_LABEL.vera, FONT_SUB.vera)
-        ]);
-        var themeMenu = menu(tag, 'theme', '테마', '<span class="tw-pref-ico"></span><span class="tw-pref-label"></span>', [
-            item('mode', 'auto', MODE_LABEL.auto, '', ICON.auto),
-            item('mode', 'light', MODE_LABEL.light, '', ICON.light),
-            item('mode', 'dark', MODE_LABEL.dark, '', ICON.dark)
-        ]);
-        parent.insertBefore(fontMenu, before);
-        parent.insertBefore(themeMenu, before);
-
-        nav.addEventListener('click', function (e) {
-            var it = e.target.closest('.tw-pref-item');
-            if (!it) {
-                return;
-            }
-            e.preventDefault();
-            var kind = it.getAttribute('data-tw-pref');
-            var v = it.getAttribute('data-value');
-            set(kind === 'font' ? { font: v } : { mode: v });
-        });
-        // 메뉴를 열 때 Auto 의 일출·일몰 시각을 오늘 기준으로 다시 적는다
-        nav.addEventListener('show.bs.dropdown', function (e) {
-            if (e.target.closest && e.target.closest('.tw-pref')) {
-                refreshUi();
-            }
-        });
-        refreshUi();
     }
 
     function refreshUi() {
@@ -678,25 +559,6 @@
         });
         nav.querySelectorAll('.tw-pref-panel .tw-pref-reset').forEach(function (b) {
             b.disabled = current.font === DEFAULT.font && current.mode === DEFAULT.mode && current.zoom === DEFAULT.zoom;
-        });
-        nav.querySelectorAll('.tw-pref-font .tw-pref-label').forEach(function (s) {
-            s.textContent = FONT_LABEL[current.font];
-        });
-        nav.querySelectorAll('.tw-pref-theme .tw-pref-btn').forEach(function (b) {
-            b.querySelector('.tw-pref-ico').innerHTML = ICON[current.mode];
-            b.querySelector('.tw-pref-label').textContent = MODE_LABEL[current.mode];
-            b.setAttribute('title', '테마: ' + MODE_LABEL[current.mode] +
-                (current.mode === 'auto' ? ' (지금 ' + (current.theme === 'dark' ? 'Dark' : 'Light') + ')' : ''));
-        });
-        nav.querySelectorAll('.tw-pref-item').forEach(function (a) {
-            var kind = a.getAttribute('data-tw-pref');
-            var v = a.getAttribute('data-value');
-            var on = kind === 'font' ? current.font === v : current.mode === v;
-            a.classList.toggle('active', on);
-            a.setAttribute('aria-checked', on ? 'true' : 'false');
-            if (kind === 'mode') {
-                a.querySelector('.tw-pref-sub').textContent = modeSub(v);
-            }
         });
     }
 

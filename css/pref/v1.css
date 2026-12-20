@@ -1,4 +1,4 @@
-/* 사내 서비스 공통 사용자 설정 v1 — 글꼴(기본·Fustat)·테마(Auto·Light·Dark), js/pref/v1.js 와 함께 쓴다
+/* 사내 서비스 공통 사용자 설정 v1 — 글꼴·테마·글자 크기(로그인 후 사용자 칩 메뉴), js/pref/v1.js 와 함께 쓴다
  *
  * <link rel="stylesheet" href="https://yklovett.github.io/common/css/pref/v1.css">
  *   ★ 서비스 CSS·공통 CSS(theme·toast·confirm·ui·pager·nav) 를 모두 읽은 뒤 맨 마지막에 둔다
@@ -11,119 +11,6 @@
  *   - 선택자는 html[...] 로 시작해 :root 변수 정의(서비스 theme.css 포함)보다 우선한다
  */
 @import url("https://fonts.googleapis.com/css2?family=Fustat:wght@400;500;600;700&display=swap");
-
-/* ── nav 버튼 (로그아웃 왼쪽 글꼴·테마) — 사용자 칩과 같은 알약 모양 ───────────── */
-.tw-pref {
-    display: flex;
-    align-items: center;
-    margin-right: .5rem;
-    list-style: none;
-}
-
-/* 로그아웃 링크가 없는 nav(cfversion·로그인 화면 등): 버튼 자리(.tw-pref-holder)가 먼저 생기고 nav JS 가 사용자 칩 자리(.navbar-nav.ms-auto)를
-   뒤에 붙인다 — 둘 다 ms-auto 면 빈 공간을 나눠 버튼이 가운데로 뜨므로 칩 쪽 자동 여백을 없애 칩 바로 왼쪽에 붙인다 */
-nav.navbar .tw-pref-holder ~ .navbar-nav.ms-auto {
-    margin-left: 0 !important;
-}
-
-nav.navbar .tw-pref-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 32px;
-    padding: 0 12px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, .12);
-    color: #fff !important;
-    font-size: 14px;
-    font-weight: 500 !important;
-    line-height: 1;
-    text-decoration: none;
-    white-space: nowrap;
-    transition: background-color .15s;
-}
-
-nav.navbar .tw-pref-btn:hover,
-nav.navbar .tw-pref-btn.show {
-    background: rgba(255, 255, 255, .22);
-    color: #fff !important;
-}
-
-nav.navbar .tw-pref-btn:focus-visible {
-    outline: 2px solid rgba(255, 255, 255, .7);
-    outline-offset: 2px;
-}
-
-nav.navbar .tw-pref-btn.dropdown-toggle::after {
-    margin-left: .2rem !important;
-}
-
-.tw-pref-aa {
-    font-family: Fustat, "Pretendard Variable", Pretendard, sans-serif;
-    font-weight: 700;
-    letter-spacing: -.02em;
-}
-
-.tw-pref svg {
-    width: 14px;
-    height: 14px;
-    fill: currentColor;
-    display: block;
-}
-
-/* 메뉴: 위쪽 제목 + 항목(아이콘·이름·설명·체크) */
-nav.navbar .dropdown-menu.tw-pref-menu:not(#tw-nav) {
-    min-width: 236px;
-}
-
-.tw-pref-menu .dropdown-header {
-    font-size: 12px;
-    color: #667085;
-}
-
-nav.navbar .dropdown-menu.tw-pref-menu:not(#tw-nav) .dropdown-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: .35rem 1rem !important;
-    font-size: 14px !important;
-}
-
-.tw-pref-item .tw-pref-ico {
-    flex: none;
-    width: 16px;
-}
-
-.tw-pref-item .tw-pref-txt {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-width: 0;
-    line-height: 1.35;
-}
-
-.tw-pref-item .tw-pref-sub {
-    font-size: 12px;
-    font-weight: 400;
-    opacity: .7;
-    white-space: nowrap;
-}
-
-.tw-pref-item .tw-pref-check {
-    flex: none;
-    width: 14px;
-    visibility: hidden;
-}
-
-.tw-pref-item.active .tw-pref-check {
-    visibility: visible;
-}
-
-@media (max-width: 991.98px) {
-    .tw-pref {
-        margin: .25rem 0;
-    }
-}
 
 /* ── 글꼴: Windows 의 '기본' = 맑은 고딕 (2026-12-09) ─────────────────
  *   Pretendard(웹 글꼴)는 Windows ClearType 힌팅이 거의 안 먹어 저해상도 모니터에서 12~13px 글자가 흐리게 보임.
@@ -341,8 +228,7 @@ html[data-tw-theme="dark"] .dropdown-item.active {
     color: #ffffff;
 }
 
-html[data-tw-theme="dark"] .tw-user-menu .dropdown-header,
-html[data-tw-theme="dark"] .tw-pref-menu .dropdown-header {
+html[data-tw-theme="dark"] .tw-user-menu .dropdown-header {
     color: #c9d3da;
 }
 
