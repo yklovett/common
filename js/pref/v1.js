@@ -17,7 +17,10 @@
  *   일출 ~ 일몰 = Light, 나머지 = Dark. 경계 시각에 화면을 연 채로 있어도 저절로 바뀐다
  * ★ 다른 서비스 탭에서 바꾼 값은 이 탭으로 돌아올 때(visibilitychange·focus) 다시 읽어 맞춘다
  * ★ 버튼은 nav 오른쪽 로그아웃(또는 사용자 칩·로그인) 왼쪽에 DOMContentLoaded 에 만든다. Bootstrap 드롭다운 사용
- * ★ 바뀔 때 document 에 'tw:pref' 이벤트(detail = {font, mode, theme}) — 차트처럼 색을 JS 로 그리는 화면용
+ * ★ 바뀔 때 document 에 'tw:pref' 이벤트(detail = {font, mode, theme, zoom}) — 차트처럼 색을 JS 로 그리는 화면용
+ * ★ 글자 크기(2026-12-20): html[data-tw-zoom] = 80·90·110·120 (100 이면 속성 없음), 쿠키 값 z= — 본문·창만 css zoom
+ * ★ 설정 UI(2026-12-20, 3안): 로그인 화면이면 사용자 칩 메뉴(.tw-user-menu) 안에 테마·글꼴·글자 크기·기본값으로.
+ *   칩이 없는 화면(로그인 전)은 예전 nav 버튼(글꼴 Aa·테마). '사용 팁 보기'는 help v1 이 같은 메뉴에 넣는다
  */
 /* 사용자별 화면 설정 서버 보관 — TwStore (2026-12-11)
  *
@@ -158,7 +161,8 @@
     var G = { global: true };        // 모든 서비스 공통 값
     var FONTS = ['default', 'fustat', 'vera'];
     var MODES = ['auto', 'light', 'dark'];
-    var DEFAULT = { font: 'default', mode: 'light' };
+    var ZOOMS = ['80', '90', '100', '110', '120'];   // 글자 크기(%) — 본문·창만(nav 그대로), css 의 data-tw-zoom
+    var DEFAULT = { font: 'default', mode: 'light', zoom: '100' };
     var LAT = 37.5665, LNG = 126.9780;     // 서울
     var root = document.documentElement;
     var timer = null;
@@ -176,7 +180,8 @@
         p = p || {};
         return {
             font: FONTS.indexOf(p.font) >= 0 ? p.font : DEFAULT.font,
-            mode: MODES.indexOf(p.mode) >= 0 ? p.mode : DEFAULT.mode
+            mode: MODES.indexOf(p.mode) >= 0 ? p.mode : DEFAULT.mode,
+            zoom: ZOOMS.indexOf(String(p.zoom)) >= 0 ? String(p.zoom) : DEFAULT.zoom
         };
     }
 
@@ -196,13 +201,16 @@
                 out.font = v;
             } else if (k === 'm') {
                 out.mode = v;
+            } else if (k === 'z') {
+                out.zoom = v;
             }
         });
         return (out.font || out.mode) ? out : null;
     }
 
+    // "f=fustat&m=auto&z=110" — 글자 크기는 100% 가 아닐 때만 붙인다(기존 값과 같은 모양 유지)
     function serialize(p) {
-        return 'f=' + p.font + '&m=' + p.mode;
+        return 'f=' + p.font + '&m=' + p.mode + (p.zoom && p.zoom !== '100' ? '&z=' + p.zoom : '');
     }
 
     function cookieDomain() {
@@ -306,9 +314,10 @@
 
     function apply(p) {
         var theme = resolve(p.mode);
-        var changed = !current || current.font !== p.font || current.mode !== p.mode || current.theme !== theme;
+        var changed = !current || current.font !== p.font || current.mode !== p.mode || current.theme !== theme ||
+            current.zoom !== p.zoom;
         var first = !current;
-        current = { font: p.font, mode: p.mode, theme: theme };
+        current = { font: p.font, mode: p.mode, theme: theme, zoom: p.zoom };
         schedule();
         function paint() {
             if (p.font === 'default') {
@@ -319,10 +328,15 @@
             root.setAttribute('data-tw-theme-mode', p.mode);
             root.setAttribute('data-tw-theme', theme);
             root.setAttribute('data-bs-theme', theme);
+            if (p.zoom === '100') {
+                root.removeAttribute('data-tw-zoom');
+            } else {
+                root.setAttribute('data-tw-zoom', p.zoom);
+            }
             refreshUi();
             if (changed) {
                 try {
-                    document.dispatchEvent(new CustomEvent('tw:pref', { detail: { font: p.font, mode: p.mode, theme: theme } }));
+                    document.dispatchEvent(new CustomEvent('tw:pref', { detail: { font: p.font, mode: p.mode, theme: theme, zoom: p.zoom } }));
                 } catch (e) { /* 오래된 브라우저 — 이벤트 없이 */ }
             }
         }
@@ -364,7 +378,8 @@
     function set(p) {
         p = sanitize({
             font: p && p.font !== undefined ? p.font : current.font,
-            mode: p && p.mode !== undefined ? p.mode : current.mode
+            mode: p && p.mode !== undefined ? p.mode : current.mode,
+            zoom: p && p.zoom !== undefined ? p.zoom : current.zoom
         });
         write(p);
         apply(p);
@@ -373,7 +388,8 @@
     // 다른 탭·다른 서비스에서 바꾼 값 맞추기
     function resync() {
         var p = read();
-        if (!current || current.font !== p.font || current.mode !== p.mode || current.theme !== resolve(p.mode)) {
+        if (!current || current.font !== p.font || current.mode !== p.mode || current.theme !== resolve(p.mode) ||
+            current.zoom !== p.zoom) {
             apply(p);
         }
     }
@@ -461,7 +477,120 @@
         return null;
     }
 
+    // ── 사용자 칩 메뉴 안 설정 칸(2026-12-20 사용자 결정 3안) ──────────────
+    //   로그인 상태(access_token)면 nav v1 이 그리는 사용자 칩 메뉴(.tw-user-menu) 머리글 아래에 테마·글꼴·글자 크기·기본값으로.
+    //   '사용 팁 보기'·'? 버튼 다시 켜기'는 help v1 이 같은 메뉴 구분선 뒤에 넣는다. 칩이 없는 화면(로그인 등)은 예전 nav 버튼
+    var FONT_SHORT = { 'default': '기본', fustat: 'Fustat', vera: 'Bitstream' };
+    var MODE_KO = { auto: '자동', light: '라이트', dark: '다크' };
+
+    function seg(kind, label, opts) {
+        var row = el('div', 'tw-pref-row');
+        row.appendChild(el('span', 'tw-pref-row-label', label));
+        var g = el('div', 'tw-pref-seg tw-pref-seg-' + kind);
+        g.setAttribute('role', 'radiogroup');
+        g.setAttribute('aria-label', label);
+        opts.forEach(function (o) {
+            var b = el('button', 'tw-pref-opt', o.html);
+            b.type = 'button';
+            b.setAttribute('role', 'radio');
+            b.setAttribute('data-tw-pref', kind);
+            b.setAttribute('data-value', o.value);
+            if (o.title) {
+                b.setAttribute('title', o.title);
+                b.setAttribute('aria-label', o.title);
+            }
+            g.appendChild(b);
+        });
+        row.appendChild(g);
+        return row;
+    }
+
+    function buildPanel() {
+        var menu = document.querySelector('nav.navbar .tw-user-menu');
+        if (!menu) {
+            return false;
+        }
+        if (menu.querySelector('.tw-pref-panel')) {
+            return true;
+        }
+        var li = el('li', 'tw-pref-panel');
+        li.appendChild(seg('mode', '테마', MODES.map(function (m) {
+            return { value: m, html: ICON[m], title: MODE_KO[m] };
+        })));
+        li.appendChild(seg('font', '글꼴', FONTS.map(function (f) {
+            return { value: f, html: '<span class="tw-pref-fpv tw-pref-fpv-' + f + '"></span>', title: FONT_SHORT[f] + ' — ' + FONT_SUB[f] };
+        })));
+        li.appendChild(seg('zoom', '글자 크기', ZOOMS.map(function (z) {
+            return { value: z, html: z, title: '글자 크기 ' + z + '%' };
+        })));
+        var foot = el('div', 'tw-pref-foot', '<span class="tw-pref-saved">모든 사이트에 저장</span>');
+        var reset = el('button', 'tw-pref-reset', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2v1z"/><path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466z"/></svg>기본값으로');
+        reset.type = 'button';
+        reset.title = '테마 라이트 · 글꼴 기본 · 글자 크기 100% 로';
+        foot.appendChild(reset);
+        li.appendChild(foot);
+        li.querySelectorAll('.tw-pref-fpv').forEach(function (s) {
+            s.textContent = FONT_SHORT[s.className.split('tw-pref-fpv-')[1]];
+        });
+        // 메뉴 안 클릭은 Bootstrap 이 메뉴를 닫지 않게 여기서 멈춘다(여러 칸을 이어서 고를 수 있게)
+        li.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var b = e.target.closest('.tw-pref-opt');
+            if (b) {
+                var k = b.getAttribute('data-tw-pref'), v = b.getAttribute('data-value');
+                set(k === 'font' ? { font: v } : k === 'mode' ? { mode: v } : { zoom: v });
+            } else if (e.target.closest('.tw-pref-reset')) {
+                set({ font: DEFAULT.font, mode: DEFAULT.mode, zoom: DEFAULT.zoom });
+            }
+        });
+        var head = menu.querySelector('.dropdown-header');
+        var headLi = head ? head.closest('li') : null;
+        menu.insertBefore(li, headLi ? headLi.nextSibling : menu.firstChild);
+        // 메뉴를 열 때 자동(Auto)의 오늘 일출·일몰 시각을 다시 적는다
+        var box = menu.closest('.tw-user');
+        if (box) {
+            box.addEventListener('show.bs.dropdown', refreshUi);
+        }
+        refreshUi();
+        return true;
+    }
+
+    function hasLogin() {
+        return /(?:^|;\s*)access_token=/.test(document.cookie);
+    }
+
     function buildUi() {
+        var nav = document.querySelector('nav.navbar');
+        if (!nav) {
+            return;
+        }
+        if (!hasLogin() || buildPanel()) {
+            if (!hasLogin()) {
+                buildButtons();
+            }
+            return;
+        }
+        // 칩은 nav v1 이 /api/me 응답 뒤 그린다 → 생기면 끼우고, 5초 안에 안 생기면(admin 장애 등) 예전 버튼으로
+        var mo = global.MutationObserver ? new MutationObserver(function () {
+            if (buildPanel()) {
+                mo.disconnect();
+            }
+        }) : null;
+        if (mo) {
+            mo.observe(nav, { childList: true, subtree: true });
+        }
+        setTimeout(function () {
+            if (!buildPanel()) {
+                if (mo) {
+                    mo.disconnect();
+                }
+                buildButtons();
+            }
+        }, 5000);
+    }
+
+    // 예전 nav 버튼(글꼴 Aa·테마) — 로그인 전 화면처럼 사용자 칩이 없을 때만
+    function buildButtons() {
         var nav = document.querySelector('nav.navbar');
         if (!nav || nav.querySelector('.tw-pref')) {
             return;
@@ -519,6 +648,18 @@
         if (!nav || !current) {
             return;
         }
+        nav.querySelectorAll('.tw-pref-panel .tw-pref-opt').forEach(function (b) {
+            var k = b.getAttribute('data-tw-pref'), v = b.getAttribute('data-value');
+            var on = current[k] === v;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-checked', on ? 'true' : 'false');
+            if (k === 'mode' && v === 'auto') {
+                b.setAttribute('title', '자동 — ' + modeSub('auto'));
+            }
+        });
+        nav.querySelectorAll('.tw-pref-panel .tw-pref-reset').forEach(function (b) {
+            b.disabled = current.font === DEFAULT.font && current.mode === DEFAULT.mode && current.zoom === DEFAULT.zoom;
+        });
         nav.querySelectorAll('.tw-pref-font .tw-pref-label').forEach(function (s) {
             s.textContent = FONT_LABEL[current.font];
         });
@@ -647,7 +788,8 @@
     });
 
     global.TwPref = {
-        get: function () { return { font: current.font, mode: current.mode, theme: current.theme }; },
+        get: function () { return { font: current.font, mode: current.mode, theme: current.theme, zoom: current.zoom }; },
+        reset: function () { set({ font: DEFAULT.font, mode: DEFAULT.mode, zoom: DEFAULT.zoom }); },
         set: set,
         sunTimes: function (date) { return sunTimes(date || new Date()); }
     };

@@ -744,3 +744,132 @@ html[data-tw-theme="dark"] .tw-msec.danger > h6 > i { color: var(--tw-c-red); }
 html[data-tw-theme="dark"] .tw-mtarget { color: #c4ccd6; }
 html[data-tw-theme="dark"] .tw-mauto { border-color: var(--tw-c-blue-line); background: var(--tw-c-blue-soft); color: var(--tw-c-blue); }
 html[data-tw-theme="dark"] .tw-mauto.warn { border-color: var(--tw-c-amber-line); background: var(--tw-c-amber-soft); color: var(--tw-c-amber); }
+
+/* ── 글자 크기(2026-12-20) — html[data-tw-zoom] = 80·90·110·120(%) ─────────────────
+ *   본문·창만 키운다(nav 그대로, 사용자 결정 A안). 서비스 CSS 가 px 고정이라 zoom 으로 표·버튼·입력칸을 함께 키움
+ *   대상: .app-main, .app-main 이 없는 서비스(reservation·md)는 body 바로 아래 main·.container·.container-fluid,
+ *   그 밖에 놓인 창(.modal). 이미 키운 영역 안의 창·영역은 다시 키우지 않는다(zoom 은 곱해짐) */
+html[data-tw-zoom="80"] :is(.app-main, body > :is(main, .container, .container-fluid):not(.app-main):not(:has(.app-main))),
+html[data-tw-zoom="80"] .modal:not(.app-main .modal):not(body > :is(main, .container, .container-fluid) .modal) { zoom: .8; }
+html[data-tw-zoom="90"] :is(.app-main, body > :is(main, .container, .container-fluid):not(.app-main):not(:has(.app-main))),
+html[data-tw-zoom="90"] .modal:not(.app-main .modal):not(body > :is(main, .container, .container-fluid) .modal) { zoom: .9; }
+html[data-tw-zoom="110"] :is(.app-main, body > :is(main, .container, .container-fluid):not(.app-main):not(:has(.app-main))),
+html[data-tw-zoom="110"] .modal:not(.app-main .modal):not(body > :is(main, .container, .container-fluid) .modal) { zoom: 1.1; }
+html[data-tw-zoom="120"] :is(.app-main, body > :is(main, .container, .container-fluid):not(.app-main):not(:has(.app-main))),
+html[data-tw-zoom="120"] .modal:not(.app-main .modal):not(body > :is(main, .container, .container-fluid) .modal) { zoom: 1.2; }
+
+/* ── 사용자 칩 메뉴 안 설정 칸(테마·글꼴·글자 크기·기본값으로) ───────────────────── */
+nav.navbar .tw-user-menu:has(.tw-pref-panel) {
+    min-width: 300px;
+}
+.tw-pref-panel {
+    padding: 4px 0 2px;
+    border-top: 1px solid var(--bs-border-color-translucent, #eaecf0);
+    margin-top: 4px;
+}
+.tw-pref-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 14px;
+}
+.tw-pref-row-label {
+    font-size: 12.5px;
+    color: var(--bs-secondary-color, #667085);
+    white-space: nowrap;
+}
+.tw-pref-seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    flex: 0 0 190px;
+    background: var(--bs-tertiary-bg, #f2f4f7);
+    border-radius: 9px;
+    padding: 3px;
+    gap: 2px;
+}
+.tw-pref-seg-font {
+    flex-basis: 200px;
+}
+nav.navbar .tw-pref-opt {
+    border: 0;
+    background: transparent;
+    color: var(--bs-secondary-color, #667085);
+    border-radius: 7px;
+    height: 26px;
+    padding: 0 2px;
+    font-size: 12px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    transition: background-color .15s, color .15s, box-shadow .15s;
+}
+nav.navbar .tw-pref-opt:hover {
+    color: var(--bs-emphasis-color, #1d2939);
+}
+nav.navbar .tw-pref-opt.active {
+    background: var(--bs-body-bg, #fff);
+    color: var(--bs-emphasis-color, #1d2939);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, .14);
+}
+nav.navbar .tw-pref-opt:focus-visible {
+    outline: 2px solid #8aa1d8;
+    outline-offset: 1px;
+}
+.tw-pref-opt svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+    display: block;
+}
+/* 글꼴 이름은 그 글꼴로 — nav 가 Pretendard 를 !important 로 고정하므로 같은 방식으로 덮는다 */
+html body nav.navbar .tw-user-menu .tw-pref-fpv-fustat {
+    font-family: Fustat, "Pretendard Variable", Pretendard, sans-serif !important;
+}
+html body nav.navbar .tw-user-menu .tw-pref-fpv-vera {
+    font-family: "TwVeraMono", "Pretendard Variable", Pretendard, monospace !important;
+    font-size: 11.5px;
+}
+.tw-pref-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 14px 8px;
+    font-size: 12px;
+    color: var(--bs-secondary-color, #667085);
+}
+nav.navbar .tw-pref-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid var(--bs-border-color, #d0d5dd);
+    background: var(--bs-body-bg, #fff);
+    color: var(--bs-emphasis-color, #1d2939);
+    border-radius: 7px;
+    padding: 3px 10px;
+    font-size: 12px;
+}
+nav.navbar .tw-pref-reset:hover:not(:disabled) {
+    background: var(--bs-tertiary-bg, #f2f4f7);
+}
+nav.navbar .tw-pref-reset:disabled {
+    opacity: .45;
+    cursor: default;
+}
+.tw-pref-reset svg {
+    width: 12px;
+    height: 12px;
+    fill: currentColor;
+}
+html[data-tw-theme="dark"] .tw-pref-seg {
+    background: #262c38;
+}
+html[data-tw-theme="dark"] nav.navbar .tw-pref-opt.active {
+    background: #3a4252;
+    color: #e4e7ec;
+}
