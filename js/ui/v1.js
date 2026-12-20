@@ -3617,3 +3617,69 @@
         }
     };
 })(window);
+
+/* 표 행 체크 Shift 범위 선택 (2026-12-20 사용자 결정, 전 서비스 공통)
+ *   따로 부를 것 없음. 머리글에 전체 선택 체크박스가 있는 표의 행 체크박스를 하나 누른 뒤
+ *   Shift+클릭하면 두 행 사이의 행을 모두 방금 누른 칸과 같은 상태(선택 또는 해제)로 맞춘다
+ *   - 사이 행은 checkbox.click() 으로 바꾼다 → 서비스의 click·change 처리(선택 수·버튼 상태)가 그대로 돈다
+ *     한 번 누를 때마다 표를 다시 그리는 화면도 되도록 매번 다시 찾는다(같은 열·같은 tbody 순번 기준)
+ *   - 대상: thead 의 같은 열에 체크박스가 있는 표의 tbody 체크박스. 머리글 체크박스가 없는 표는 table 에 data-tw-range 를 붙이면 대상
+ *   - 제외: TwPicker(.tw-picker — 자체 Shift 범위), table 에 data-tw-range="off"(서비스 자체 처리), 비활성·숨은 행
+ *   - Shift+클릭 때 글자가 끌려 선택되는 것도 막는다
+ */
+(function (global) {
+    'use strict';
+    if (global.__twRange) return;
+    global.__twRange = true;
+    var last = new WeakMap();   // tbody → 마지막으로 누른 체크박스의 행 순번
+    var busy = false;
+
+    function ctx(cb) {
+        if (!cb || cb.type !== 'checkbox') return null;
+        var td = cb.closest('td'), tbody = td && td.parentElement && td.parentElement.parentElement;
+        var table = tbody && tbody.tagName === 'TBODY' && tbody.parentElement;
+        if (!table || table.tagName !== 'TABLE' || table.closest('.tw-picker')) return null;
+        var opt = table.getAttribute('data-tw-range');
+        if (opt === 'off') return null;
+        var col = td.cellIndex;
+        if (opt == null) {
+            var hr = table.tHead && table.tHead.rows[table.tHead.rows.length - 1];
+            var th = hr && hr.cells[col];
+            if (!th || !th.querySelector('input[type="checkbox"]')) return null;
+        }
+        return { tbody: tbody, col: col };
+    }
+    function boxes(c) {
+        var out = [];
+        Array.prototype.forEach.call(c.tbody.rows, function (tr) {
+            var td = tr.cells[c.col];
+            var cb = td && td.querySelector('input[type="checkbox"]');
+            out.push(cb && !cb.disabled && tr.offsetParent !== null ? cb : null);
+        });
+        return out;
+    }
+
+    document.addEventListener('mousedown', function (e) {
+        if (e.shiftKey && ctx(e.target)) e.preventDefault();
+    }, true);
+    document.addEventListener('click', function (e) {
+        if (busy) return;
+        var cb = e.target, c = ctx(cb);
+        if (!c) return;
+        var list = boxes(c), idx = list.indexOf(cb);
+        if (idx < 0) return;
+        var from = last.get(c.tbody);
+        last.set(c.tbody, idx);
+        if (!e.shiftKey || from == null || from === idx) return;
+        var on = cb.checked, a = Math.min(from, idx), b = Math.max(from, idx);
+        busy = true;
+        try {
+            for (var i = a; i <= b; i++) {
+                if (i === idx) continue;
+                var x = boxes(c)[i];             // 다시 그리는 화면 대비 매번 다시 찾음
+                if (x && x.checked !== on) x.click();
+            }
+        } finally { busy = false; }
+        try { global.getSelection().removeAllRanges(); } catch (err) { /* 무시 */ }
+    });
+})(window);
