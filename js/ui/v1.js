@@ -1619,9 +1619,14 @@
  *   opts.fire      복원한 칸에 change 이벤트를 보낼지(기본 false). 검색 드롭다운 등 부품 동기화가 필요하면 true
  *   opts.onRestore(values)  복원한 뒤 한 번 호출(저장값이 있을 때만). 화면이 직접 다시 조회·부품 갱신
  *   opts.restore   false 면 저장만 하고 복원하지 않음(서버가 이미 제출된 조건으로 그린 결과 화면 등)
+ *   opts.fromQuery 주소 조건을 필터 칸에 채움(다른 화면·서비스에서 '이 프로젝트로 열기' 링크용, 기본 끔)
+ *                  true → 주소 키가 칸의 id 또는 name 과 같으면 채움 / { project: '#filterErpProject', version: '#fVer' } → 주소 키별 칸 지정
+ *                  select 는 선택지에 있는 값만, checkbox 는 '1'·'true'·'on' 이면 체크. 채운 칸은 저장하지 않음(다음 방문은 저장값 그대로)
+ *   opts.onQuery(values)  주소 조건을 하나라도 채웠을 때 한 번 호출({칸 키: 값}). 화면이 직접 다시 조회
+ *                  ★ 주소 조건이 있으면 skipIfQuery 로 저장값 복원은 건너뛰므로, 주소에 없는 칸은 화면 기본값
  *   ★ 같은 필터를 여러 경로에서 쓰면 opts.key 를 같은 값으로 고정할 것(경로마다 따로 저장돼 서로 어긋남)
  *
- *   반환: { save(), clear(), restore(), values() }
+ *   반환: { save(), clear(), restore(), values(), queryApplied }  — queryApplied = 주소 조건으로 채운 칸 수
  *   ★ 값이 바뀔 때(input·change) 자동 저장. 저장값은 TwStore(localStorage + admin 서버 사본) — 캐시를 지워도 로그인하면 되살아남
  *   ★ bind 하는 순간 복원한다 → select 선택지를 JS 로 채우는 화면은 채운 뒤에 bind(없어진 선택지 값은 버림)
  *   ★ 화면 기본값(오늘 날짜 등)을 JS 로 넣는 화면은 기본값을 넣은 뒤에 bind 해야 저장값이 이김
@@ -1724,7 +1729,34 @@
             try { restore(); } finally { restoring = false; }
         }
 
-        return { save: save, clear: clear, restore: restore, values: values };
+        // 주소 조건 → 필터 칸(opts.fromQuery)
+        function applyQuery() {
+            if (!opts.fromQuery || location.search.length <= 1) return 0;
+            var q = new URLSearchParams(location.search), map = opts.fromQuery, applied = {}, changed = [];
+            q.forEach(function (v, name) {
+                var f = null;
+                if (map === true) f = root.querySelector('#' + (global.CSS && CSS.escape ? CSS.escape(name) : name)) || root.querySelector('[name="' + name.replace(/"/g, '') + '"]');
+                else if (map[name]) f = typeof map[name] === 'string' ? root.querySelector(map[name]) : map[name];
+                if (!f || SKIP_TYPES[f.type]) return;
+                if (f.type === 'checkbox') {
+                    var on = /^(1|true|on|y)$/i.test(v);
+                    if (f.checked !== on) { f.checked = on; changed.push(f); }
+                } else {
+                    if (f.tagName === 'SELECT' && !Array.prototype.some.call(f.options, function (o) { return o.value === v; })) return;
+                    if (f.value !== v) { f.value = v; changed.push(f); }
+                }
+                applied[fieldKey(f) || name] = v;
+            });
+            var n = Object.keys(applied).length;
+            if (opts.fire) changed.forEach(function (f) { f.dispatchEvent(new Event('change', { bubbles: true })); });
+            if (n && opts.onQuery) opts.onQuery(applied);
+            return n;
+        }
+        var queryApplied = 0;
+        restoring = true;   // 주소로 채운 값은 저장하지 않음
+        try { queryApplied = applyQuery(); } finally { restoring = false; }
+
+        return { save: save, clear: clear, restore: restore, values: values, queryApplied: queryApplied };
     }
 
     global.TwFilterStore = { bind: bind };
