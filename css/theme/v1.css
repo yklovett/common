@@ -493,3 +493,54 @@ body {
 .app-main .tw-fw-long   { flex: 0 0 auto; width: 200px; }
 .app-main .tw-fw-wide   { flex: 0 0 auto; width: 260px; }
 .app-main .tw-fw-select { flex: 0 0 auto; width: auto; min-width: 110px; }
+
+/* ── 좁은 화면(휴대폰, 2026-12-20) ─────────────────────────────
+ * 화면을 따로 만들지 않고 PC 화면이 휴대폰에서 깨지지 않을 만큼만 맞춘다.
+ *   표: 좁은 폭에 맞춰 줄이면 글자가 한두 자씩 잘려 읽을 수 없다 → 열 수에 따라 최소 폭을 주고 표 묶음을 가로 스크롤
+ *   필터·버튼 줄: 넘치면 다음 줄로
+ *   입력칸 글자: 휴대폰(터치)에서 16px 미만이면 iOS Safari 가 누를 때마다 화면을 확대한다 → 16px
+ */
+@media (max-width: 767.98px) {
+    .app-main {
+        padding: 12px 12px 24px;   /* 좌우 12px = Bootstrap .row 음수 여백(-12px)과 같게(작으면 가로로 넘친다) */
+    }
+    .app-main > .filter-row {
+        padding: 10px 6px 12px;
+    }
+    /* 필터·버튼 줄 — 넘칠 때만 다음 줄로(넘치지 않으면 모양 그대로). 표 칸 안은 제외 */
+    .app-main .d-flex:not(:is(td, th) *) {
+        flex-wrap: wrap;
+    }
+    /* 안쪽 줄도 화면 폭을 넘지 않게 — 넘으면 그 안의 가로 스크롤 묶음(아래 .btn-group)이 줄어들지 못한다 */
+    .app-main .d-flex:not(:is(td, th) *) > .d-flex {
+        max-width: 100%;
+    }
+
+    /* 서비스가 한 줄로 고정한 필터 줄(.row.flex-nowrap — Bootstrap 이 !important) */
+    .app-main .row.flex-nowrap {
+        flex-wrap: wrap !important;
+    }
+    /* 보기 전환 버튼 묶음(전체·LEGACY·… 처럼 항목이 많은 것)은 묶음 안에서 가로 스크롤 — 드롭다운이 든 묶음은 메뉴가 잘리므로 제외 */
+    .app-main .btn-group:not(:has(.dropdown-menu)):not(:is(td, th) *) {
+        max-width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    /* 표 묶음은 가로 스크롤(손가락으로 밀기) */
+    .app-main :is(.table-container, .table-responsive, .card-body):has(> table.table) {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    /* 열 수(머리글 첫 줄 칸 수)에 따라 최소 폭 — 열이 적은 표는 그대로 화면 폭 */
+    .app-main table.table:has(> thead > tr:first-child > th:nth-child(4))  { min-width: 560px; }
+    .app-main table.table:has(> thead > tr:first-child > th:nth-child(6))  { min-width: 760px; }
+    .app-main table.table:has(> thead > tr:first-child > th:nth-child(9))  { min-width: 1000px; }
+    .app-main table.table:has(> thead > tr:first-child > th:nth-child(13)) { min-width: 1300px; }
+}
+@media (max-width: 767.98px) and (pointer: coarse) {
+    :is(.app-main, .modal) :is(input.form-control, textarea.form-control, .form-select),
+    .select2-container--bootstrap-5 .select2-search .select2-search__field {
+        font-size: 16px !important;
+    }
+}

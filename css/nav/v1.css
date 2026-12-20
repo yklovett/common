@@ -347,3 +347,20 @@ html[data-tw-theme="dark"] nav.navbar #serviceDropdownMenu.tw-svc-menu::before {
 @media (max-width: 760px) {
     #serviceDropdownMenu .tw-svc-cols { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 좁은 화면(2026-12-20) — 메뉴를 접는 영역(.navbar-collapse) 밖에 둔 서비스(pkg·pmo·telcocipher·edr·md·bcommit)는
+   메뉴 글자가 한 자씩 세로로 꺾였다 → 메뉴 줄을 줄바꿈하고 메뉴 이름은 꺾지 않는다 */
+@media (max-width: 991.98px) {
+    nav.navbar > .container-fluid > .d-flex {
+        flex-wrap: wrap;
+        min-width: 0;
+        flex: 1 1 0;
+    }
+    nav.navbar > .container-fluid > .d-flex .d-flex {
+        flex-wrap: wrap;
+        column-gap: 0;
+    }
+    nav.navbar .nav-link {
+        white-space: nowrap;
+    }
+}
