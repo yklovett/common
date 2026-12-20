@@ -16,8 +16,9 @@
  */
 (function (global) {
     'use strict';
-    // 사용 팁 안의 시연 화면(help/stage.html)은 window.TW_HELP_OFF — 그 nav 에는 ? 버튼을 넣지 않는다
     if (global.TwHelp || global.TW_HELP_OFF) return;
+    // 사용 팁 안의 시연 화면(help/stage.html)은 window.TW_HELP_STAGE — ? 와 퀘스트 마커(!)는 그대로, 말풍선만 안 띄우고 눌러도 열지 않음
+    var STAGE = !!global.TW_HELP_STAGE;
 
     // 안내 화면 주소 — 시험할 때만 window.TW_HELP_BASE 로 바꿔 끼운다
     var BASE = global.TW_HELP_BASE || 'https://yklovett.github.io/common/help/';
@@ -69,11 +70,11 @@
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 
     function apply() {
-        var st = read(), s = state(st);
+        var st = read(), s = STAGE ? 'new' : state(st);
         if (box) {
             box.setAttribute('data-state', s);
             box.classList.remove('callout-on');
-            if (s === 'new' && !sessionStorage.getItem('tw-help-callout-x')) {
+            if (s === 'new' && !STAGE && !sessionStorage.getItem('tw-help-callout-x')) {
                 setTimeout(function () { if (box.getAttribute('data-state') === 'new') box.classList.add('callout-on'); }, 700);
             }
         }
@@ -106,7 +107,7 @@
         box.appendChild(btn);
         box.appendChild(callout);
         before.parentNode.insertBefore(box, before);
-        btn.addEventListener('click', open);
+        if (!STAGE) btn.addEventListener('click', open);
         callout.addEventListener('click', function (e) {
             if (e.target.closest('.tw-help-x')) {
                 e.stopPropagation();
