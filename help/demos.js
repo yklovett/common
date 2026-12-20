@@ -291,7 +291,7 @@
 
     D.push({
         g: '표', id: 'remark', ic: 'bi-chat-left-text', t: '비고와 지난 비고 보기', d: '비고 칸을 누르면 작성·이력',
-        where: 'bcommit·ccommit·qpkg 의 비고 칸',
+        where: 'bcommit·ccommit·qpkg·pkg 빌드 이력의 비고 칸',
         steps: ['비고 칸을 누르면 비고 창', '지난 비고를 작성자·시각별로 골라 보기', '권한이 있으면 바로 고쳐 저장'],
         html: function () {
             var cols = COLS.slice(0, 2).concat([{ k: 'r', t: '비고' }, { k: 's', t: '상태' }, { k: 'd', t: '빌드 일시' }]);
