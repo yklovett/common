@@ -13,7 +13,8 @@
     //   첫 그리기가 늦어 애니메이션이 화면에 보이기 전에 끝나 버린다(실측: 시작 527ms·첫 그리기 1216ms).
     //   그때까지는 시작 위치(위로 숨김)로 둔다. 3초 안에 신호가 없으면 그냥 시작(숨은 채 남지 않게)
     try {
-        if (!sessionStorage.getItem('tw-nav-intro') &&
+        // 사용 팁 시연 화면(help/stage.html)은 시연마다 저장소를 비우고 다시 열어 매번 처음처럼 재생됨 → 애니메이션 없이(2026-12-20)
+        if (!window.TW_HELP_STAGE && !sessionStorage.getItem('tw-nav-intro') &&
             !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
             sessionStorage.setItem('tw-nav-intro', '1');
             var root = document.documentElement;
