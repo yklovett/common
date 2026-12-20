@@ -560,7 +560,22 @@
         if (global.TW_HELP_STAGE) {
             return true;
         }
-        return /(?:^|;\s*)access_token=/.test(document.cookie);
+        // access_token 은 HttpOnly 라 스크립트가 못 읽는다 → nav 모양으로 판단.
+        // 로그인 링크만 있는 화면(로그인 전)은 칩이 안 생기므로 바로 예전 버튼, 그 밖은 nav v1 이 칩을 그릴 때까지 기다린다
+        var nav = document.querySelector('nav.navbar');
+        if (!nav || nav.querySelector('.tw-user')) {
+            return !!nav;
+        }
+        var login = false, logout = false;
+        nav.querySelectorAll('a[href]').forEach(function (a) {
+            var h = a.getAttribute('href');
+            if (/\/logout(\?|#|$)/.test(h)) {
+                logout = true;
+            } else if (/\/login(\?|#|$)/.test(h)) {
+                login = true;
+            }
+        });
+        return logout || !login;
     }
 
     function buildUi() {
