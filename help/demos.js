@@ -411,7 +411,8 @@
             var q = P.$('#sp'); await P.move(q, .2); await P.click(q); q.focus(); q.dispatchEvent(new P.W.Event('focus'));
             await P.type(q, 'SM', 220);
             await P.wait(500);
-            await P.key('↓', q, 'ArrowDown'); await P.key('↓', q, 'ArrowDown');
+            // 글자를 치면 첫 항목(SMF)이 이미 강조됨 → ↓ 한 번이면 다음 항목(SMSF), Enter 로 고름
+            await P.key('↓', q, 'ArrowDown');
             await P.key('Enter ↵', q, 'Enter');
             await P.wait(600); P.step(1);
             var b = P.$('#ckBtn'); await P.move(b); await P.click(b);
@@ -554,7 +555,10 @@
             var done = P.W.__collect();
             await P.wait(900); P.step(1);
             await P.move(P.$('#tb tr[data-i="1"]'), .6, .5, 1200);
-            await done; P.step(2);
+            await done;
+            // 맨 위에 새 행이 들어와 행이 한 칸씩 밀림 — 커서는 그대로이므로 hover 표시도 커서 아래 행(같은 자리)으로
+            P.hoverState(P.$('#tb').rows[1].cells[0]);
+            P.step(2);
             await P.wait(2600);
         }
     });
