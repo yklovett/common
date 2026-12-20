@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>시연 화면</title>
     <script>
+        window.TW_STAGE_V = encodeURIComponent(new URLSearchParams(location.search).get('v') || '1');   // 로더도 사용 팁 버전으로 받아 캐시 갱신
         window.TW_HELP_STAGE = true;   // 시연 화면 nav: ? 와 퀘스트 마커는 실제처럼, 말풍선은 없이
         // 시연 화면: 실제 사용자 정보(admin /api/me)·서버 설정 보관을 부르지 않는다
         (function () {
@@ -16,10 +17,10 @@
             };
         })();
     </script>
-    <script src="https://yklovett.github.io/common/js/loader/v1.js" data-part="base"></script>
-    <script src="https://yklovett.github.io/common/js/loader/v1.js" data-part="theme"></script>
-    <script src="https://yklovett.github.io/common/js/loader/v1.js" data-part="ui"></script>
-    <script src="https://yklovett.github.io/common/js/loader/v1.js" data-part="pref"></script>
+    <script>document.write('<script src="https://yklovett.github.io/common/js/loader/v1.js?v=' + TW_STAGE_V + '" data-part="base"><\/script>');</script>
+    <script>document.write('<script src="https://yklovett.github.io/common/js/loader/v1.js?v=' + TW_STAGE_V + '" data-part="theme"><\/script>');</script>
+    <script>document.write('<script src="https://yklovett.github.io/common/js/loader/v1.js?v=' + TW_STAGE_V + '" data-part="ui"><\/script>');</script>
+    <script>document.write('<script src="https://yklovett.github.io/common/js/loader/v1.js?v=' + TW_STAGE_V + '" data-part="pref"><\/script>');</script>
     <script>document.write('<script src="demos.js?v=' + encodeURIComponent(new URLSearchParams(location.search).get('v') || '1') + '"><\/script>');</script>
     <style>
         /* 시안 전용: 가짜 커서가 올라간 요소 = 실제 :hover 와 같은 공통 규칙(theme v1 행 hover · ui v1 복사 아이콘) */
@@ -68,6 +69,6 @@
             document.write(TwDemo.html(id));
         })();
     </script>
-    <script src="https://yklovett.github.io/common/js/loader/v1.js" data-part="body"></script>
+    <script>document.write('<script src="https://yklovett.github.io/common/js/loader/v1.js?v=' + TW_STAGE_V + '" data-part="body"><\/script>');</script>
 </body>
 </html>
