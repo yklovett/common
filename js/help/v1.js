@@ -3,10 +3,10 @@
  * 로더(js/loader/v1.js)의 pref 부분이 css/help/v1.css·js/help/v1.js 를 넣는다 → 서비스 수정 없음
  *
  * ★ 버튼: 글꼴(Aa) 버튼 왼쪽. 아직 안 연 항목이 있으면 퀘스트 마커(!)·금빛 맥박·말풍선, 한 번 열면 평범한 ?
- *   '다시 보지 않음'으로 닫으면 ? 숨김 → 사용자 칩 메뉴의 '사용 팁 보기'로 언제든 열고 '? 버튼 다시 켜기'로 되살림
+ *   '다시 보지 않음'으로 닫으면 ? 숨김 → 사용자 칩 메뉴의 '사용 팁 보기'로 열어 체크를 풀고 닫으면 ? 가 다시 나옴(2026-12-20)
  * ★ 안내 화면: help/index.html 을 iframe 모달로 띄운다(Pages). postMessage 로 주고받음
  *     부모 → {type:'tw-help:init', seen:[id], off:0|1, dept:[부서]|null}
- *     자식 → {type:'tw-help:ready'} / {type:'tw-help:seen', id} / {type:'tw-help:close', off:bool}
+ *     자식 → {type:'tw-help:ready'} / {type:'tw-help:seen', id} / {type:'tw-help:off', off:bool}(체크 바꿀 때) / {type:'tw-help:close', off:bool}
  * ★ 사용자별 기록: 쿠키 tw_help(.telcoware.com — 모든 서비스 공유, pref 와 같은 방식) + TwStore 공통 값 'tw-help'(admin 서버 사본)
  *     {k:[안내를 열 때 있던 항목], s:[끝까지 본 항목], o:다시 보지 않음}
  *     마커 = IDS 중 k 에 없는 항목이 있을 때(처음 방문 또는 항목이 새로 늘었을 때)
@@ -78,8 +78,6 @@
                 setTimeout(function () { if (box.getAttribute('data-state') === 'new') box.classList.add('callout-on'); }, 700);
             }
         }
-        var on = document.querySelector('.tw-user-menu .tw-help-on');
-        if (on) on.hidden = s !== 'off';
     }
 
     function build() {
@@ -120,21 +118,16 @@
         apply();
     }
 
-    // 사용자 칩 메뉴(nav v1 이 /api/me 응답 뒤 그림)에 '사용 팁 보기'·'? 버튼 다시 켜기'
+    // 사용자 칩 메뉴(nav v1 이 /api/me 응답 뒤 그림)에 '사용 팁 보기' — ? 를 숨겼어도 여기서 열 수 있다
     function addMenu() {
         var menu = document.querySelector('.tw-user-menu');
         if (!menu || menu.querySelector('.tw-help-menu')) return;
         var hr = menu.querySelector('hr.dropdown-divider');
         var anchor = hr ? hr.closest('li') : null;
         var li1 = el('li', 'tw-help-menu', '<a class="dropdown-item" href="#"><i class="bi bi-question-circle me-2"></i>사용 팁 보기</a>');
-        var li2 = el('li', 'tw-help-menu tw-help-on', '<a class="dropdown-item" href="#"><i class="bi bi-eye me-2"></i>? 버튼 다시 켜기</a>');
         li1.querySelector('a').addEventListener('click', function (e) { e.preventDefault(); open(); });
-        li2.querySelector('a').addEventListener('click', function (e) {
-            e.preventDefault();
-            var st = read(); st.o = 0; write(st); apply();
-        });
-        if (anchor) { menu.insertBefore(li1, anchor.nextSibling); menu.insertBefore(li2, li1.nextSibling); }
-        else { menu.appendChild(li1); menu.appendChild(li2); }
+        if (anchor) menu.insertBefore(li1, anchor.nextSibling);
+        else menu.appendChild(li1);
         apply();
     }
 
@@ -147,7 +140,7 @@
         return Promise.race([f, t]);
     }
 
-    var overlay = null, frame = null, dept = null, lastFocus = null;
+    var overlay = null, frame = null, dept = null, lastFocus = null, pendingOff = null;
     function open() {
         if (overlay) return;
         var st = read();
@@ -163,10 +156,11 @@
         frame.setAttribute('allow', 'clipboard-read; clipboard-write');
         frame.src = BASE + 'index.html?v=' + encodeURIComponent(VER);
         overlay.appendChild(frame);
-        overlay.addEventListener('click', function (e) { if (e.target === overlay) close(read().o); });
+        overlay.addEventListener('click', function (e) { if (e.target === overlay) close(current()); });
         document.body.appendChild(overlay);
         document.documentElement.classList.add('tw-help-open');
         dept = loadDept();
+        pendingOff = null;
     }
     function close(off) {
         if (!overlay) return;
@@ -188,11 +182,15 @@
         } else if (d.type === 'tw-help:seen' && typeof d.id === 'string') {
             var s2 = read();
             if (s2.s.indexOf(d.id) < 0) { s2.s.push(d.id); write(s2); }
+        } else if (d.type === 'tw-help:off') {
+            pendingOff = d.off ? 1 : 0;
         } else if (d.type === 'tw-help:close') {
             close(!!d.off);
         }
     });
-    document.addEventListener('keydown', function (e) { if (overlay && e.key === 'Escape') close(read().o); });
+    // 창 바깥 클릭·부모 Esc 로 닫을 때도 창 안 '다시 보지 않음' 체크 상태를 따른다
+    function current() { return pendingOff === null ? read().o : pendingOff; }
+    document.addEventListener('keydown', function (e) { if (overlay && e.key === 'Escape') close(current()); });
 
     function init() {
         build();

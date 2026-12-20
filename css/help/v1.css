@@ -101,7 +101,6 @@ nav.navbar .tw-help-x {
     padding: 2px;
 }
 nav.navbar .tw-help[data-state="off"] { display: none; }
-.tw-user-menu .tw-help-on[hidden] { display: none; }
 
 /* 안내 모달 틀 — 안의 내용은 help/index.html(iframe) */
 .tw-help-overlay {

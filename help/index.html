@@ -485,6 +485,8 @@ function close() {
   tell({ type: 'tw-help:close', off: document.getElementById('chkNever').checked });
 }
 document.getElementById('hmX').addEventListener('click', close);
+// 체크를 바꾸면 바로 알린다 — 창 바깥 클릭으로 닫아도 부모가 이 값으로 ? 를 숨기거나 되살린다
+document.getElementById('chkNever').addEventListener('change', function (e) { tell({ type: 'tw-help:off', off: e.target.checked }); });
 document.getElementById('hmDone').addEventListener('click', close);
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') close();
