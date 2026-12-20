@@ -600,18 +600,26 @@
 
     /* ── 화면 설정 ─────────────────────────────────────────── */
     D.push({
-        g: '화면 설정', id: 'pref', ic: 'bi-circle-half', t: '글꼴·다크 모드', d: '한 번 바꾸면 모든 사내 서비스에',
-        where: 'nav 오른쪽 Aa · 테마 버튼',
-        steps: ['nav 오른쪽의 테마 버튼', 'Dark 를 고르면 바로 적용 (Auto = 해 뜨고 질 때 자동)', '모든 사내 서비스에 같이 적용'],
+        g: '화면 설정', id: 'pref', ic: 'bi-circle-half', t: '테마·글꼴·글자 크기', d: '한 번 바꾸면 모든 사내 서비스에',
+        where: 'nav 오른쪽 내 이름(사용자 칩) 메뉴',
+        steps: ['nav 오른쪽 내 이름을 누르면 설정 메뉴', '테마 다크를 고르면 바로 적용 (자동 = 해 뜨고 질 때)', '글꼴·글자 크기도 같은 메뉴에서', '모든 사내 서비스에 같이 적용 ([기본값으로] = 처음 설정)'],
         html: function () { return page('빌드 이력', tableHtml({ n: 6 })); },
         run: async function (P) {
             P.step(0);
-            var btns = P.W.document.querySelectorAll('nav .tw-pref-btn');
-            var th = btns[btns.length - 1]; await P.move(th); await P.click(th);
-            await P.wait(800); P.step(1);
-            var dark = P.$('nav .tw-pref-item[data-tw-pref="mode"][data-value="dark"]') || P.find('nav .tw-pref-item', 'Dark');
-            if (dark) { await P.move(dark); await P.click(dark); }
-            await P.wait(1400); P.step(2);
+            var chip = await P.waitFor('nav .tw-user-chip');
+            await P.move(chip); await P.click(chip);
+            await P.waitFor('nav .tw-pref-panel');
+            await P.wait(900); P.step(1);
+            var pick = async function (kind, value, after) {
+                var b = P.$('nav .tw-pref-opt[data-tw-pref="' + kind + '"][data-value="' + value + '"]');
+                if (b) { await P.move(b); await P.click(b); }
+                await P.wait(after);
+            };
+            await pick('mode', 'dark', 1400);
+            P.step(2);
+            await pick('font', 'fustat', 1100);
+            await pick('zoom', '110', 1500);
+            P.step(3);
             P.services(['pkg', 'ccommit', 'areport', 'edr', 'jhelper']);
             await P.wait(3000);
         }

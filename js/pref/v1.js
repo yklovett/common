@@ -556,6 +556,10 @@
     }
 
     function hasLogin() {
+        // 사용 팁 시연 화면(help/stage.html)은 github.io 라 로그인 쿠키가 없지만, 칩 메뉴를 실제 로그인 화면처럼 그린다
+        if (global.TW_HELP_STAGE) {
+            return true;
+        }
         return /(?:^|;\s*)access_token=/.test(document.cookie);
     }
 
