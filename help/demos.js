@@ -466,13 +466,23 @@
             (function walk(list, up) { list.forEach(function (d) { nodes.push({ seq: d.DeptSeq, name: d.DeptName, up: d.UppDeptSeq != null ? d.UppDeptSeq : up }); if (d.children) walk(d.children, d.DeptSeq); }); })(data, null);
             var seqs = {}; nodes.forEach(function (n) { seqs[n.seq] = n; });
             var kids = function (seq) { return nodes.filter(function (n) { return n.up === seq; }); };
-            var top = nodes.filter(function (n) { return !seqs[n.up] && kids(n.seq).length; })[0] || nodes[0];
+            // 하위가 하나뿐인 단계(회사 → 대표이사)는 건너뛰고, 하위가 둘 이상인 첫 부서(부문·본부)를 고른다
+            var roots = nodes.filter(function (n) { return !seqs[n.up]; });
+            var c = roots.length === 1 ? roots[0] : null;
+            while (c && kids(c.seq).length === 1) c = kids(c.seq)[0];
+            var pool = c ? kids(c.seq) : roots;
+            var top = pool.filter(function (n) { return kids(n.seq).length >= 2; })[0] || pool.filter(function (n) { return kids(n.seq).length; })[0] || nodes[0];
             var sub = kids(top.seq).map(function (n) { return n.name; });
             var word = (sub[0] || top.name).slice(0, 2);
             await P.wait(300); P.step(0);
             var btn = P.$('#dp .tw-dp-btn'); await P.move(btn); await P.click(btn);
             await P.wait(1000); P.step(1);
             var n = P.find('.tw-dp-menu .tw-dp-nm', top.name);
+            if (!n) {   // 트리에서 접혀 있으면 이름으로 찾아 고름
+                var s0 = P.$('.tw-dp-menu .tw-dp-search input');
+                if (s0) { await P.move(s0, .3); s0.focus(); await P.type(s0, top.name, 160); await P.wait(500); }
+                n = P.find('.tw-dp-menu .tw-dp-hit', top.name) || P.find('.tw-dp-menu .tw-dp-nm', top.name);
+            }
             if (n) { await P.move(n); await P.click(n); }
             await P.wait(1300);
             P.note('<i class="bi bi-diagram-3"></i> ' + (sub.slice(0, 3).join('·') + (sub.length > 3 ? ' 등 ' + sub.length + '개' : '')) + '(그 아래까지) 모두 포함' + (P.W.__deptLive ? '' : ' · 예시 조직도'));

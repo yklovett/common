@@ -19,7 +19,7 @@
     <script src="https://yklovett.github.io/common/js/loader/v1.js" data-part="theme"></script>
     <script src="https://yklovett.github.io/common/js/loader/v1.js" data-part="ui"></script>
     <script src="https://yklovett.github.io/common/js/loader/v1.js" data-part="pref"></script>
-    <script src="demos.js"></script>
+    <script>document.write('<script src="demos.js?v=' + encodeURIComponent(new URLSearchParams(location.search).get('v') || '1') + '"><\/script>');</script>
     <style>
         /* 시안 전용: 가짜 커서가 올라간 요소 = 실제 :hover 와 같은 공통 규칙(theme v1 행 hover · ui v1 복사 아이콘) */
         .app-main table.table tbody tr.demo-hover > td { --bs-table-bg-state: var(--tw-row-hover); }

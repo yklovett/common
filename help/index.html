@@ -11,7 +11,11 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<script src="demos.js"></script>
+<script>
+  // 캐시 갱신 — 부모(js/help/v1.js)가 붙여 준 ?v= 를 시연 목록·시연 화면에도
+  var TW_HELP_V = new URLSearchParams(location.search).get('v') || '1';
+  document.write('<script src="demos.js?v=' + encodeURIComponent(TW_HELP_V) + '"><\/script>');
+</script>
 <style>
 :root{
   --ink:#1f2a3d; --muted:#6b7a90; --line:#e3e8f0; --bg:#f4f6fa; --accent:#1570ef; --navy:#194185;
@@ -201,7 +205,7 @@ var HOST = { dept: 'areport.telcoware.com/', remark: 'bcommit.telcoware.com/', d
 function showUrl() {
   var W = frame.contentWindow, u;
   try { u = new URL(W.location.href); } catch (e) { return; }
-  var id = u.searchParams.get('d'), q = new URLSearchParams(u.search); q.delete('d'); q.delete('r');
+  var id = u.searchParams.get('d'), q = new URLSearchParams(u.search); q.delete('d'); q.delete('r'); q.delete('v');
   var base = 'https://' + (HOST[id] || (id === 'other' ? 'pkg.telcoware.com/' : 'pkg.telcoware.com/build-history'));
   var qs = q.toString();
   document.getElementById('cUrl').innerHTML = base.replace(/[&<>]/g, '') + (qs ? '<b>?' + qs.replace(/[&<>]/g, function (c) { return c === '&' ? '&amp;' : ''; }) + '</b>' : '');
@@ -408,7 +412,7 @@ Player.prototype = {
     await this.wait(250);
   },
   go: async function (id) {   // 다른 화면으로 이동(실제 탐색)
-    var p = waitLoad(); this.W.location.href = 'stage.html?d=' + id; await p; this.chk();
+    var p = waitLoad(); this.W.location.href = 'stage.html?d=' + id + '&v=' + encodeURIComponent(TW_HELP_V); await p; this.chk();
   },
   chromeBack: async function (sameDoc) {
     var b = document.getElementById('cBack'); await this.moveParent(b); this.ripple(false); b.classList.add('press'); setTimeout(function () { b.classList.remove('press'); }, 200);
@@ -424,7 +428,7 @@ Player.prototype = {
 async function startDemo(f, id) {
   loadingEl.classList.remove('off'); clearOverlays(); clearStore();
   var p = waitLoad();
-  frame.src = 'stage.html?d=' + f.id + '&r=' + id;
+  frame.src = 'stage.html?d=' + f.id + '&r=' + id + '&v=' + encodeURIComponent(TW_HELP_V);
   await p;
   if (id !== runId) throw CANCEL;
   fit();
