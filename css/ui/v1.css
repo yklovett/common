@@ -541,6 +541,10 @@ html[data-tw-theme="dark"] .app-main .btn.tw-btn-help:hover, html[data-tw-theme=
     -webkit-mask-image: radial-gradient(closest-side, #000 60%, transparent); mask-image: radial-gradient(closest-side, #000 60%, transparent);
 }
 html[data-tw-theme="dark"] .tw-collect-halo { background: radial-gradient(closest-side, rgba(22, 26, 33, .6), transparent); }
+/* 좁은 화면(휴대폰): 흐림이 좌우 84px 씩 퍼져 화면 밖으로 넘쳐 화면 전체가 가로로 밀렸다(2026-12-20) */
+@media (max-width: 767.98px) {
+    .tw-collect-halo { inset: -16px -8px; }
+}
 .tw-collect-pill {
     position: relative;
     display: flex; align-items: center; gap: 9px;
