@@ -508,7 +508,7 @@ window.addEventListener('message', function (e) {
 });
 renderList();
 if (PARENT) tell({ type: 'tw-help:ready' });
-setTimeout(function () { if (!started) { started = true; start(); } }, PARENT ? 1500 : 0);
+setTimeout(function () { if (!started) { started = true; start(); } }, PARENT ? 3000 : 0);   // 부모는 조직도를 받은 뒤(최대 2.5초) init 을 보냄
 })();
 </script>
 </body>

@@ -452,8 +452,8 @@
             var given = null;
             try { given = W.parent && W.parent.__twHelpDept; } catch (e) { given = null; }
             var LIVE = 'https://areport.telcoware.com/api/department-hierarchy';
-            var load = (given && given.length ? Promise.resolve(given) : W.fetch(LIVE, { credentials: 'include' }))
-                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+            var load = (given && given.length ? Promise.resolve(given)
+                : W.fetch(LIVE, { credentials: 'include' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }))
                 .then(function (d) { var list = Array.isArray(d) ? d : (d.departments || d.hierarchy || []); if (!list.length) throw new Error('empty'); W.__deptLive = true; return list; })
                 .catch(function () { W.__deptLive = false; return SAMPLE; });
             W.__deptData = load;
