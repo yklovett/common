@@ -36,8 +36,9 @@
         if (c.k === 'r') return '<td class="text-center remark-cell" data-row="' + o.i + '">' + (v ? esc(v) : '<span class="tw-none">-</span>') + '</td>';
         var attrs = '';
         if (o.copy && (c.k === 'ip' || c.k === 'v')) attrs += ' data-tw-copy';
-        if (c.cls) attrs += ' class="' + c.cls + '"';
-        else attrs += ' class="text-center"';
+        var bold = c.k === 'p' ? ' fw-bold' : '';   // 프로젝트명 열은 굵게(사용자 결정 2026-12-20)
+        if (c.cls) attrs += ' class="' + c.cls + bold + '"';
+        else attrs += ' class="text-center' + bold + '"';
         return '<td' + attrs + '>' + (v ? esc(v) : '-') + '</td>';
     }
     function rowsHtml(rows, cols, o) {
