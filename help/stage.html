@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>시연 화면</title>
     <script>
-        // 시안 전용: 실제 사용자 정보(admin /api/me)·서버 설정 보관을 부르지 않는다
+        window.TW_HELP_OFF = true;   // 시연 화면 nav 에는 사용 팁(? 버튼)을 넣지 않음
+        // 시연 화면: 실제 사용자 정보(admin /api/me)·서버 설정 보관을 부르지 않는다
         (function () {
             var f = window.fetch;
             window.fetch = function (u) {

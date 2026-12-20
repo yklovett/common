@@ -16,7 +16,8 @@
  */
 (function (global) {
     'use strict';
-    if (global.TwHelp) return;
+    // 사용 팁 안의 시연 화면(help/stage.html)은 window.TW_HELP_OFF — 그 nav 에는 ? 버튼을 넣지 않는다
+    if (global.TwHelp || global.TW_HELP_OFF) return;
 
     // 안내 화면 주소 — 시험할 때만 window.TW_HELP_BASE 로 바꿔 끼운다
     var BASE = global.TW_HELP_BASE || 'https://yklovett.github.io/common/help/';
