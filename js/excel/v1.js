@@ -18,6 +18,7 @@
  *   숫자 오른쪽 #,##0, 글자 가운데, 비고·메모·설명 열 왼쪽+줄바꿈, 상태 글자색, 자동필터.
  *   열 너비: 글자당 전각 1.8·그 외 1.1, 머리글 *1.1+3, max(최대+2, 6), 100 초과는 100 고정+줄바꿈.
  *   줄바꿈 없음(2026-12-15): 시트에 noWrap: true 면 100 상한 없이 늘 한 줄(목록이 긴 열을 한 줄로 봐야 하는 화면)
+ *   칸 안 줄바꿈(2026-12-21): 값에 '\n' 이 있으면 noWrap 과 상관없이 그 칸만 줄 바꿈 서식(여러 값을 한 칸에 줄마다 — 열 너비는 가장 긴 줄 기준)
  *     TwExcel.downloadSheets('a.xlsx', [{name, headers, rows, noWrap: true}]) / TwExcel.download(파일명, 시트명, headers, rows, groups, { noWrap: true })
  * 파일명(2026-12-15 전 서비스 통일): TwExcel.filename(화면이름, 조건...) → '{화면이름}[_{조건}]_{YYYYMMDD_HHMM}.xlsx'
  *   화면이름 = 메뉴에 보이는 한글 이름(공백은 지움), 조건 = 결과를 가르는 것만(기간은 '20261201-20261231'), 빈 값은 건너뜀
@@ -130,7 +131,8 @@
         } else {
           var left = memo[c];
           s.alignment.horizontal = left ? 'left' : 'center';
-          if (left || wrapCol[c]) s.alignment.wrapText = true;
+          // 칸 안 줄바꿈(\n)은 noWrap 시트여도 줄 바꿈 서식을 켠다(꺼져 있으면 엑셀이 한 줄로 붙여 보임)
+          if (left || wrapCol[c] || (typeof v === 'string' && v.indexOf('\n') >= 0)) s.alignment.wrapText = true;
           if (status[c] && STATUS_COLOR[v]) s.font = { name: FONT, sz: 10, bold: true, color: { rgb: STATUS_COLOR[v] } };
         }
         if (wrapCol[c]) s.alignment.wrapText = true;
