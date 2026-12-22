@@ -328,3 +328,101 @@
 
     global.TwServiceMenu = { init: init };
 })(window);
+
+/* 서비스 제목 ↔ TW 로고 — 제목을 1분 보여 주고 잠깐 TW 로고로 바꿨다가 되돌리기를 반복한다(2026-12-23 사용자 결정)
+ * ★ 화면을 옮겨도 1분이 이어지도록 마지막으로 돌아온 시각을 sessionStorage(탭·서비스별)에 둔다
+ * ★ 로고는 제목 자리 가운데에 겹쳐 그려 화살표·옆 메뉴가 밀리지 않는다. 모양은 css/nav/v1.css 의 .tw-brand
+ */
+(function () {
+    'use strict';
+    var REST = 60000;    // 제목을 보여 주는 시간
+    var SHOW = 1400;     // 로고가 다 맞물린 뒤 머무는 시간
+    var KEY = 'tw-brand-at';
+    // img/tw.svg 와 같은 모양 — T·W 를 따로 움직이려고 경로를 나눠 넣는다
+    var LOGO = '<svg viewBox="0 0 44.3 24" fill="currentColor" focusable="false"><g transform="scale(.96)">' +
+        '<path d="M.8 .8L0 5.9H5.1L2.2 24.2H8.3L11.2 5.9H22.35L24.62 .8Z"/>' +
+        '<path d="M13.99 24.3H19.91L26.76 8.68L29.29 24.3H33.12L45.89 .55H41L32.45 17.39L29.9 .5H26.39L18.91 17.35L17.85 7.38H12.46L12.4 7.79Z"/>' +
+        '</g></svg>';
+
+    function init() {
+        var link = document.getElementById('navbarBrandDropdown');
+        // 사용 팁 시연 화면·동작 줄이기 설정·글자뿐이 아닌 제목은 그대로 둔다
+        if (!link || link.children.length || !link.textContent.trim() || window.TW_HELP_STAGE || !link.animate ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        var box = document.createElement('span');
+        var title = document.createElement('span');
+        var logo = document.createElement('span');
+        box.className = 'tw-brand';
+        title.className = 'tw-brand-title';
+        title.textContent = link.textContent.trim();
+        logo.className = 'tw-brand-logo';
+        logo.setAttribute('aria-hidden', 'true');
+        logo.innerHTML = LOGO;
+        box.appendChild(title);
+        box.appendChild(logo);
+        // 제목 뒤 공백을 남겨 화살표 간격을 원래대로 둔다
+        var tail = /\s$/.test(link.textContent) ? ' ' : '';
+        link.textContent = '';
+        link.appendChild(box);
+        link.appendChild(document.createTextNode(tail));
+        var t = logo.querySelectorAll('path')[0];
+        var w = logo.querySelectorAll('path')[1];
+
+        function mark() {
+            try { sessionStorage.setItem(KEY, String(Date.now())); } catch (e) { /* 저장소 차단 — 화면마다 새로 셈 */ }
+        }
+        function move(node, from, to, duration, delay, easing) {
+            return node.animate([from, to], { duration: duration, delay: delay, easing: easing || 'ease', fill: 'both' });
+        }
+        var on = { opacity: 1, transform: 'none' };
+        function shift(x) {
+            return { opacity: 0, transform: 'translate(' + x + 'px, 0)' };
+        }
+
+        function play() {
+            // 안 보는 탭·메뉴를 펼친 동안에는 미룬다
+            if (document.hidden || link.classList.contains('show')) {
+                setTimeout(play, 2000);
+                return;
+            }
+            var OUT = 'cubic-bezier(.2, .8, .2, 1)';
+            var list = [
+                move(title, { opacity: 1 }, { opacity: 0 }, 180, 0),
+                move(t, shift(-12), on, 380, 140, OUT),
+                move(w, shift(26), on, 460, 240, OUT)
+            ];
+            logo.style.visibility = 'visible';
+            setTimeout(function () {
+                list.push(
+                    move(w, on, shift(20), 240, 0, 'ease-in'),
+                    move(t, on, shift(-10), 220, 60, 'ease-in')
+                );
+                var back = move(title, { opacity: 0 }, { opacity: 1 }, 280, 240);
+                list.push(back);
+                back.onfinish = function () {
+                    logo.style.visibility = '';
+                    list.forEach(function (a) { a.cancel(); });
+                    mark();
+                    setTimeout(play, REST);
+                };
+            }, 700 + SHOW);
+        }
+
+        var at = 0;
+        try { at = Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { /* 저장소 차단 */ }
+        if (!at) {
+            at = Date.now();
+            mark();
+        }
+        // 화면을 옮긴 직후 바로 바뀌지 않게 최소 2초는 제목을 보여 준다
+        setTimeout(play, Math.min(REST, Math.max(2000, at + REST - Date.now())));
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();

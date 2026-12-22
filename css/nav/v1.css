@@ -32,6 +32,28 @@ nav.navbar.bg-primary:not(.sticky-top):not(.fixed-top):not(.fixed-bottom) {
     position: relative;
 }
 
+/* 서비스 제목 ↔ TW 로고 (js/nav/v1.js 가 제목 글자를 .tw-brand 로 감싼다). 로고는 제목 자리 가운데에 겹친다 */
+.tw-brand {
+    position: relative;
+    display: inline-block;
+    white-space: nowrap;
+}
+.tw-brand-logo {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    visibility: hidden;
+    pointer-events: none;
+}
+.tw-brand-logo svg {
+    flex: none;
+    width: 1.846em;
+    height: 1em;
+    overflow: visible;
+}
+
 /* 배경: 왼쪽 밝은 파랑 → 오른쪽 짙은 남색 */
 .navbar.bg-primary {
     background: linear-gradient(90deg, #1f56b3 0%, #194185 45%, #132f63 100%) !important;
