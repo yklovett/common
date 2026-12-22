@@ -287,6 +287,18 @@ body {
     color: #b42318;
 }
 
+.app-main .btn-outline-success {
+    background: var(--tw-surface);
+    border: 1px solid #abefc6;
+    color: #067647;
+}
+
+.app-main .btn-outline-success:hover {
+    background: #ecfdf3;
+    border-color: #47cd89;
+    color: #067647;
+}
+
 /* 보기 전환(라디오 버튼 묶음) — 선택된 쪽만 옅은 파랑 */
 .app-main .btn-check:checked + .btn {
     background: var(--tw-primary-soft);
