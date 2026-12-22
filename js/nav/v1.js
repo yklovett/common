@@ -191,7 +191,7 @@
         return;
     }
     var API = 'https://admin.telcoware.com/services?site=';
-    var LOGO = 'https://yklovett.github.io/common/img/telcoware.svg';
+    var LOGO = 'https://yklovett.github.io/common/img/tw-service.svg';
 
     function el(tag, cls, text) {
         var e = document.createElement(tag);
@@ -291,12 +291,12 @@
         });
         wrap.appendChild(cols);
         menu.appendChild(wrap);
-        // 오른쪽 아래 회사 로고(회색, 마우스 올리면 원래 색) — 2026-12-12 사용자 결정 B안
+        // 오른쪽 아래 TW service 로고(회색, 마우스 올리면 원래 색) — 2026-12-23 telcoware 로고에서 교체(J3-7안)
         var sig = el('li', 'tw-svc-sig');
-        sig.title = 'telcoware';
+        sig.title = 'TW service';
         var logo = document.createElement('img');
         logo.src = LOGO;
-        logo.alt = 'telcoware';
+        logo.alt = 'TW service';
         sig.appendChild(logo);
         menu.appendChild(sig);
     }
