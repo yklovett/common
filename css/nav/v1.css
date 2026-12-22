@@ -307,7 +307,7 @@ nav.navbar #serviceDropdownMenu.tw-svc-menu::before {
     overflow: hidden;
     white-space: normal;
 }
-/* 서비스 메뉴 오른쪽 아래 TW service 로고 — 회색으로 흐리게, 마우스 올리면 원래 색 (2026-12-23) */
+/* 서비스 메뉴 오른쪽 아래 TW 로고 — 회색으로 흐리게, 마우스 올리면 원래 색 (2026-12-23) */
 #serviceDropdownMenu .tw-svc-sig {
     list-style: none;
     display: flex;
