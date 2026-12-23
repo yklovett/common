@@ -339,8 +339,8 @@
     var SHOW = 1400;     // 로고가 다 맞물린 뒤 머무는 시간
     var KEY = 'tw-brand-at';
     // img/tw.svg 와 같은 모양 — T·W 를 따로 움직이려고 경로를 나눠 넣는다
-    var LOGO = '<svg viewBox="0 0 44.3 24" fill="currentColor" focusable="false"><g transform="scale(.96)">' +
-        '<path d="M.8 .8L0 5.9H5.1L2.2 24.2H8.3L11.2 5.9H22.35L24.62 .8Z"/>' +
+    var LOGO = '<svg viewBox="0 0 46.2 24" fill="currentColor" focusable="false"><g transform="translate(1.92 0) scale(.96)">' +
+        '<path d="M-1.2 .8L-2 5.9H5.1L2.2 24.2H8.3L11.2 5.9H22.35L24.62 .8Z"/>' +
         '<path d="M13.99 24.3H19.91L26.76 8.68L29.29 24.3H33.12L45.89 .55H41L32.45 17.39L29.9 .5H26.39L18.91 17.35L17.85 7.38H12.46L12.4 7.79Z"/>' +
         '</g></svg>';
 
