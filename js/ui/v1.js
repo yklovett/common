@@ -2107,15 +2107,35 @@
 (function (global) {
     'use strict';
     if (global.TwCollecting) return;
-    var state = null;   // { pill, target, tick, startMs, skew, dismissed, ro }
+    var state = null;   // { pill, target, tick, startMs, skew, dismissed, ro, gap }
     var GAP = 6;        // 알약 아랫변 ~ 표 카드 윗변 간격(px)
 
     // 알약을 대상 표 카드 윗변 바로 위 가운데에 놓는다. 표가 안 보이면(숨김) 화면 위 가운데(fixed)로
+    // 표 위에 알약이 들어갈 자리가 없으면(표가 nav 바로 아래 — image VNF 이미지 현황) 표 앞에 빈 자리(.tw-collect-gap)를
+    //   만들어 끼운다 — nav·표를 가리지 않게. 수집이 끝나거나 알약을 닫으면 걷는다(2026-12-23 사용자 B안)
+    function setGap(t, h) {
+        var g = state.gap;
+        if (h <= 0) { if (g) { g.remove(); state.gap = null; } return; }
+        if (!g || g.nextElementSibling !== t) {
+            if (g) g.remove();
+            g = state.gap = document.createElement('div');
+            g.className = 'tw-collect-gap';
+            g.setAttribute('aria-hidden', 'true');
+            t.parentNode.insertBefore(g, t);
+        }
+        if (g.style.height !== h + 'px') g.style.height = h + 'px';
+    }
     function place() {
         if (!state || !state.pill) return;
         var p = state.pill, t = state.target;   // p = 감싼 요소(.tw-collect)
         var r = t && t.offsetParent !== null ? t.getBoundingClientRect() : null;
-        if (!r || !r.width) { p.classList.remove('is-anchored'); p.style.left = p.style.top = ''; return; }
+        if (!r || !r.width) { setGap(t, 0); p.classList.remove('is-anchored'); p.style.left = p.style.top = ''; return; }
+        var nav = document.querySelector('nav.navbar');
+        var navBottom = nav ? nav.offsetTop + nav.offsetHeight : 0;
+        var cur = state.gap ? state.gap.offsetHeight : 0;
+        var room = r.top + window.scrollY - cur - navBottom;   // 빈 자리를 뺀 원래 여유
+        setGap(t, Math.ceil(p.offsetHeight + GAP * 2 - room));
+        r = t.getBoundingClientRect();
         p.classList.add('is-anchored');
         p.style.left = (r.left + window.scrollX + r.width / 2) + 'px';
         p.style.top = (r.top + window.scrollY - p.offsetHeight - GAP) + 'px';
@@ -2171,6 +2191,7 @@
             if (state.ro) { state.ro.disconnect(); state.ro = null; }
             pill.remove();
             state.pill = null;
+            setGap(null, 0);
         });
         document.body.appendChild(pill);
         state.pill = pill;
@@ -2187,6 +2208,7 @@
         window.removeEventListener('resize', place);
         if (state.ro) state.ro.disconnect();
         if (state.pill) state.pill.remove();
+        setGap(null, 0);
         if (state.target) state.target.classList.remove('tw-collect-busy');
         state = null;
     }
