@@ -1284,6 +1284,142 @@
     }
 
     global.TwDropdown = { setup: setupSearchableDropdown };
+
+    /* 필터 줄의 <select> — 펼침 목록만 공통 모양으로(2026-12-24, 자동 적용. 서비스 코드 불필요)
+     *   select 자체는 그대로 두고 브라우저 기본 목록 대신 .searchable-dropdown 을 연다 → 값·change 이벤트·TwFilterStore·초기화 코드가 그대로 동작
+     *   대상: 화면(모달·표·페이징 밖)의 select.form-select 중 자신이나 감싼 요소의 id·class 에 filter·search·req-bar 가 들어 있는 것
+     *         그 밖의 칸은 data-tw-select 로 켜고, 기본 목록을 쓸 칸은 data-tw-select="off"
+     *   선택지가 5개를 넘으면('전체' 제외, TwCheckMenu 와 같은 기준) 맨 위에 검색 칸
+     *   휴대폰·태블릿(손가락 터치)은 OS 의 고르기 화면이 더 편해서 그대로 둔다 */
+    var SEARCH_OVER = 5, NEAR = '[class*="filter" i], [id*="filter" i], [id*="search" i], .req-bar';
+    var touch = global.matchMedia && global.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    var sel = null, menu = null, box = null, at = -1;
+
+    function usable(t) {
+        if (touch || !t || t.nodeName !== 'SELECT' || t.disabled || t.multiple || t.size > 1) return false;
+        var opt = t.getAttribute('data-tw-select');
+        if (opt === 'off') return false;
+        if (opt !== null) return true;
+        return t.classList.contains('form-select') && !t.closest('.modal, table, .tw-pager') && (/filter/i.test(t.id) || !!t.closest(NEAR));
+    }
+    function choices() { return menu.querySelectorAll('.searchable-dropdown-item[data-i]'); }
+    function point(i) {
+        var els = choices();
+        at = i;
+        Array.prototype.forEach.call(els, function (el, n) {
+            el.classList.toggle('highlighted', n === i);
+            el.setAttribute('aria-selected', n === i ? 'true' : 'false');
+        });
+        var who = box || sel;
+        if (els[i]) { els[i].scrollIntoView({ block: 'nearest' }); who.setAttribute('aria-activedescendant', els[i].id); }
+        else who.removeAttribute('aria-activedescendant');
+    }
+    function place() {
+        if (!sel) return;
+        if (!sel.isConnected || !sel.getClientRects().length) { hide(); return; }
+        menu.style.width = 'max-content';
+        positionDropdown(sel, menu, Math.min(420, menu.offsetWidth + 2));
+    }
+    function hide(back) {
+        if (!sel) return;
+        var s = sel, had = menu.contains(document.activeElement);
+        sel = null;
+        s.removeAttribute('aria-activedescendant');
+        menu.remove(); menu = box = null; at = -1;
+        if (back || had) s.focus({ preventScroll: true });
+    }
+    function list(q) {
+        Array.prototype.slice.call(menu.children).forEach(function (el) { if (!el.classList.contains('sd-search')) el.remove(); });
+        var n = 0, cur = -1, group = null;
+        Array.prototype.forEach.call(sel.options, function (o, i) {
+            if (o.hidden || o.style.display === 'none') return;
+            if (q && o.text.toLowerCase().indexOf(q) < 0) return;
+            var g = o.parentNode.nodeName === 'OPTGROUP' ? o.parentNode : null, off = o.disabled || (g && g.disabled);
+            if (g && g !== group) { var h = document.createElement('div'); h.className = 'sd-group'; h.textContent = g.label; menu.appendChild(h); }
+            group = g;
+            var el = document.createElement('div');
+            el.className = ('searchable-dropdown-item ' + o.className + (off ? ' text-muted' : '')).trim();
+            el.textContent = o.text || '\u00a0';
+            el.title = o.text;
+            el.setAttribute('role', 'option');
+            if (!off) {
+                el.dataset.i = i; el.id = 'tw-sel-' + i;
+                if (i === sel.selectedIndex) { cur = n; el.classList.add('sd-now'); }
+                n++;
+            }
+            menu.appendChild(el);
+        });
+        if (!n && q) { var none = document.createElement('div'); none.className = 'searchable-dropdown-item text-muted'; none.textContent = '검색 결과 없음'; menu.appendChild(none); }
+        point(q ? (n ? 0 : -1) : Math.max(cur, n ? 0 : -1));
+    }
+    function pick(el) {
+        if (!el) return;
+        var s = sel, i = Number(el.dataset.i), changed = s.selectedIndex !== i;
+        hide(true);
+        if (!changed) return;
+        s.selectedIndex = i;
+        s.dispatchEvent(new Event('input', { bubbles: true }));
+        s.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    function show(t) {
+        hide();
+        sel = t;
+        menu = document.createElement('div');
+        menu.className = 'searchable-dropdown sd-select show';
+        menu.setAttribute('role', 'listbox');
+        if (Array.prototype.filter.call(t.options, function (o) { return !o.hidden && o.text.trim() !== '전체'; }).length > SEARCH_OVER) {
+            var w = document.createElement('div');
+            w.className = 'sd-search';
+            box = document.createElement('input');
+            box.type = 'text'; box.className = 'form-control form-control-sm'; box.placeholder = '검색'; box.autocomplete = 'off'; box.spellcheck = false;
+            box.setAttribute('aria-label', '목록 검색');
+            w.appendChild(box); menu.appendChild(w);
+            // 화면의 필터 저장·거르기 리스너가 이 칸을 자기 입력으로 보지 않게 막는다
+            ['input', 'change'].forEach(function (e) { w.addEventListener(e, function (ev) { ev.stopPropagation(); }); });
+            box.addEventListener('input', function () { list(box.value.trim().toLowerCase()); place(); });
+            box.addEventListener('keydown', keys);
+        }
+        menu.addEventListener('mousedown', function (e) {
+            if (e.target === box) return;
+            e.preventDefault();
+            if (e.button === 0) pick(e.target.closest('.searchable-dropdown-item[data-i]'));
+        });
+        document.body.appendChild(menu);
+        list('');
+        place();
+        point(at);
+        (box || t).focus({ preventScroll: true });
+    }
+    function keys(e) {
+        if (e.isComposing || e.keyCode === 229) return;
+        var n = choices().length, k = e.key;
+        if (k === 'Tab') { hide(true); return; }
+        if (k === 'Escape') hide(true);
+        else if (k === 'ArrowDown') { if (n) point((at + 1) % n); }
+        else if (k === 'ArrowUp') { if (n) point(at <= 0 ? n - 1 : at - 1); }
+        else if (k === 'Enter' || (k === ' ' && !box)) pick(choices()[at]);
+        else return;
+        e.preventDefault(); e.stopPropagation();
+    }
+    document.addEventListener('mousedown', function (e) {
+        var t = e.target;
+        if (sel && menu.contains(t)) return;
+        var again = sel === t;
+        hide();
+        if (e.button !== 0 || !usable(t)) return;
+        e.preventDefault();                      // 브라우저 기본 목록을 열지 않는다
+        if (again) t.focus({ preventScroll: true }); else show(t);
+    });
+    document.addEventListener('keydown', function (e) {
+        if (sel && e.target === sel) { keys(e); return; }
+        if (e.ctrlKey || e.metaKey || ['ArrowDown', 'ArrowUp', ' ', 'Enter', 'F4'].indexOf(e.key) < 0 || !usable(e.target)) return;
+        if (e.key === 'Enter' && e.target.form) return;      // 폼의 Enter(조회)는 그대로
+        e.preventDefault(); show(e.target);
+    }, true);
+    document.addEventListener('focusin', function (e) { if (sel && e.target !== sel && !menu.contains(e.target)) hide(); });
+    global.addEventListener('blur', function () { hide(); });
+    global.addEventListener('scroll', function (e) { if (sel && !menu.contains(e.target)) place(); }, true);
+    global.addEventListener('resize', place);
     if (!global.setupSearchableDropdown) global.setupSearchableDropdown = setupSearchableDropdown;
 })(window);
 
