@@ -1285,22 +1285,18 @@
 
     global.TwDropdown = { setup: setupSearchableDropdown };
 
-    /* 필터 줄의 <select> — 펼침 목록만 공통 모양으로(2026-12-24, 자동 적용. 서비스 코드 불필요)
+    /* <select> 의 펼침 목록을 공통 모양으로(2026-12-24, 필터·등록 폼·모달·표 안 모두 자동 적용. 서비스 코드 불필요)
      *   select 자체는 그대로 두고 브라우저 기본 목록 대신 .searchable-dropdown 을 연다 → 값·change 이벤트·TwFilterStore·초기화 코드가 그대로 동작
-     *   대상: 화면(모달·표·페이징 밖)의 select.form-select 중 자신이나 감싼 요소의 id·class 에 filter·search·req-bar 가 들어 있는 것
-     *         그 밖의 칸은 data-tw-select 로 켜고, 기본 목록을 쓸 칸은 data-tw-select="off"
-     *   선택지가 5개를 넘으면('전체' 제외, TwCheckMenu 와 같은 기준) 맨 위에 검색 칸
+     *   기본 목록을 쓸 칸은 data-tw-select="off". 페이징의 행 수(.tw-pager)와 Select2 가 덮은 칸은 제외
+     *   선택지가 5개를 넘으면('전체'·값이 빈 안내 항목 제외, TwCheckMenu 와 같은 기준) 맨 위에 검색 칸
      *   휴대폰·태블릿(손가락 터치)은 OS 의 고르기 화면이 더 편해서 그대로 둔다 */
-    var SEARCH_OVER = 5, NEAR = '[class*="filter" i], [id*="filter" i], [id*="search" i], .req-bar';
+    var SEARCH_OVER = 5;
     var touch = global.matchMedia && global.matchMedia('(hover: none) and (pointer: coarse)').matches;
     var sel = null, menu = null, box = null, at = -1;
 
     function usable(t) {
         if (touch || !t || t.nodeName !== 'SELECT' || t.disabled || t.multiple || t.size > 1) return false;
-        var opt = t.getAttribute('data-tw-select');
-        if (opt === 'off') return false;
-        if (opt !== null) return true;
-        return t.classList.contains('form-select') && !t.closest('.modal, table, .tw-pager') && (/filter/i.test(t.id) || !!t.closest(NEAR));
+        return t.getAttribute('data-tw-select') !== 'off' && !t.classList.contains('select2-hidden-accessible') && !t.closest('.tw-pager');
     }
     function choices() { return menu.querySelectorAll('.searchable-dropdown-item[data-i]'); }
     function point(i) {
@@ -1367,7 +1363,7 @@
         menu = document.createElement('div');
         menu.className = 'searchable-dropdown sd-select show';
         menu.setAttribute('role', 'listbox');
-        if (Array.prototype.filter.call(t.options, function (o) { return !o.hidden && o.text.trim() !== '전체'; }).length > SEARCH_OVER) {
+        if (Array.prototype.filter.call(t.options, function (o) { return !o.hidden && o.value !== '' && o.text.trim() !== '전체'; }).length > SEARCH_OVER) {
             var w = document.createElement('div');
             w.className = 'sd-search';
             box = document.createElement('input');
@@ -1379,12 +1375,15 @@
             box.addEventListener('input', function () { list(box.value.trim().toLowerCase()); place(); });
             box.addEventListener('keydown', keys);
         }
+        // 화면의 '바깥을 누르면 닫기·편집 취소' 처리가 목록을 바깥으로 보지 않게 한다
+        menu.addEventListener('click', function (e) { e.stopPropagation(); });
         menu.addEventListener('mousedown', function (e) {
+            e.stopPropagation();
             if (e.target === box) return;
             e.preventDefault();
             if (e.button === 0) pick(e.target.closest('.searchable-dropdown-item[data-i]'));
         });
-        document.body.appendChild(menu);
+        (t.closest('.modal, .offcanvas') || document.body).appendChild(menu);      // 모달은 포커스를 안에 가두므로 모달 안에 붙인다
         list('');
         place();
         point(at);
@@ -1409,15 +1408,18 @@
         if (e.button !== 0 || !usable(t)) return;
         e.preventDefault();                      // 브라우저 기본 목록을 열지 않는다
         if (again) t.focus({ preventScroll: true }); else show(t);
+    }, true);                                    // 표 안 편집 칸처럼 mousedown 을 막는 화면보다 먼저 받는다
+    // 검색 칸으로 옮겨 갈 뿐인데 '칸을 벗어나면 저장·취소' 처리가 돌지 않게 select 의 blur 를 알리지 않는다
+    ['blur', 'focusout'].forEach(function (n) {
+        global.addEventListener(n, function (e) { if (sel && e.target === sel && e.relatedTarget && menu.contains(e.relatedTarget)) e.stopImmediatePropagation(); }, true);
     });
     document.addEventListener('keydown', function (e) {
         if (sel && e.target === sel) { keys(e); return; }
-        if (e.ctrlKey || e.metaKey || ['ArrowDown', 'ArrowUp', ' ', 'Enter', 'F4'].indexOf(e.key) < 0 || !usable(e.target)) return;
-        if (e.key === 'Enter' && e.target.form) return;      // 폼의 Enter(조회)는 그대로
+        if (e.ctrlKey || e.metaKey || ['ArrowDown', 'ArrowUp', ' ', 'F4'].indexOf(e.key) < 0 || !usable(e.target)) return;      // Enter 는 화면의 조회·저장에 쓰인다
         e.preventDefault(); show(e.target);
     }, true);
     document.addEventListener('focusin', function (e) { if (sel && e.target !== sel && !menu.contains(e.target)) hide(); });
-    global.addEventListener('blur', function () { hide(); });
+    global.addEventListener('blur', function (e) { if (e.target === global) hide(); });
     global.addEventListener('scroll', function (e) { if (sel && !menu.contains(e.target)) place(); }, true);
     global.addEventListener('resize', place);
     if (!global.setupSearchableDropdown) global.setupSearchableDropdown = setupSearchableDropdown;

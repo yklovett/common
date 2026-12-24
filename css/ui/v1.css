@@ -371,7 +371,7 @@ html[data-tw-theme="dark"] .searchable-dropdown { background: #1f2427; box-shado
 .searchable-dropdown-item.highlighted { background-color: var(--tw-primary-soft, #e9ecef); }
 .searchable-dropdown-item.text-muted { cursor: default; background: none; }
 .searchable-dropdown .sd-badge { margin-left: 6px; font-weight: 600; }
-/* 필터 select 의 펼침 목록 — 지금 고른 항목은 굵게, 검색 칸은 스크롤해도 위에 고정 */
+/* select 의 펼침 목록 — 지금 고른 항목은 굵게, 검색 칸은 스크롤해도 위에 고정 */
 .searchable-dropdown.sd-select { max-height: 340px; min-width: 0; text-align: left; }
 .searchable-dropdown.sd-select .searchable-dropdown-item { font-size: 13px; }
 .searchable-dropdown.sd-select .sd-now { font-weight: 600; }
