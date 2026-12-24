@@ -138,7 +138,7 @@ function handleLoginFailure() {
         isLocked = true;
         startLockout(lockoutDuration);
 
-        notifyUser('error', '로그인 실패가 5회 누적되어 5분간 로그인이 제한됩니다.');
+        notifyUser('error', `로그인에 ${loginAttempts}번 실패해 5분 동안 로그인할 수 없습니다.`);
     } else if (loginAttempts >= 3) {
         // 3번 실패 시 1분 잠금
         const lockoutDuration = 1 * 60 * 1000; // 1분
@@ -148,7 +148,7 @@ function handleLoginFailure() {
         isLocked = true;
         startLockout(lockoutDuration);
 
-        notifyUser('warning', '로그인 실패가 3회 누적되어 1분간 로그인이 제한됩니다.');
+        notifyUser('warning', `로그인에 ${loginAttempts}번 실패해 1분 동안 로그인할 수 없습니다.`);
     }
 }
 
@@ -171,7 +171,7 @@ function startLockout(duration) {
     // 경고 메시지 표시
     if (attemptsWarning) {
         attemptsWarning.style.display = 'block';
-        attemptsWarning.textContent = `로그인 실패: ${loginAttempts}회 (최대 5회)`;
+        attemptsWarning.textContent = `로그인 ${loginAttempts}번 실패 (5번부터는 5분 동안 로그인 불가)`;
     }
 
     // 카운트다운 시작
@@ -191,7 +191,7 @@ function startLockout(duration) {
                 // 카운트다운 표시
                 const minutes = Math.floor(remainingTime / 60);
                 const seconds = remainingTime % 60;
-                countdownDiv.textContent = `잠금 해제까지: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+                countdownDiv.textContent = `다시 로그인할 수 있을 때까지 ${minutes}:${seconds.toString().padStart(2, '0')}`;
             }
         }, 1000);
     }
@@ -229,7 +229,7 @@ function unlockLogin() {
 function validateLoginForm(event) {
     if (isLocked) {
         event.preventDefault();
-        notifyUser('warning', '로그인이 일시적으로 제한되었습니다. 잠시 후 다시 시도해주세요.');
+        notifyUser('warning', '로그인에 여러 번 실패해 잠시 로그인할 수 없습니다. 화면에 표시된 시간이 지난 뒤 다시 시도해 주세요.');
         return false;
     }
 
@@ -239,7 +239,7 @@ function validateLoginForm(event) {
     if (!userid || !userpw) return true;
 
     if (!userid.value.trim() || !userpw.value.trim()) {
-        notifyUser('warning', 'ID와 비밀번호를 모두 입력해주세요.');
+        notifyUser('warning', 'ID와 비밀번호를 모두 입력해 주세요.');
         return false;
     }
 

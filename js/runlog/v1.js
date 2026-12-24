@@ -64,7 +64,7 @@
             const r = msg.match(/^(?:전송\s*)?(성공|실패|예외 발생)\s*(?:[-:]\s*)?/);
             if (r) {
                 if (kind === 'sys') kind = r[1] === '성공' ? 'ok' : 'fail';
-                msg = (r[1] === '예외 발생' ? '예외 발생: ' : '') + msg.slice(r[0].length);
+                msg = (r[1] === '예외 발생' ? '오류: ' : '') + msg.slice(r[0].length);
             }
         }
         // 끝 집계("성공: 4대, 실패: 2대")는 안내 줄 그대로
@@ -150,7 +150,7 @@
             el.hidden = false;
         }
         const set = (sel, v) => { const el = q(sel); if (el) el.textContent = v; };
-        const LOCK_TIP = '실행 중에는 닫을 수 없음 — 실행 취소 또는 끝난 뒤 닫기';
+        const LOCK_TIP = '실행이 끝난 뒤 닫을 수 있음';
         /** 실행 중(true): 실행 취소 보임·닫기 잠김 / 끝(false): 실행 취소 숨김·닫기 풀림(바닥 닫기 = 주 버튼) */
         function lock(running) {
             root.querySelectorAll('[data-rl-cancel]').forEach(b => { b.hidden = !running; b.disabled = false; });

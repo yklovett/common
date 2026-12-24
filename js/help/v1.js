@@ -96,11 +96,11 @@
         box = el(tag, 'tw-help');
         btn = el('button', 'tw-help-btn', '<i class="bi bi-question-lg"></i><span class="tw-quest" aria-hidden="true">!</span>');
         btn.type = 'button';
-        btn.title = '사용 팁 — 모든 사내 서비스 공통 기능';
+        btn.title = '사용 팁 — 모든 TW 서비스 공통 기능';
         btn.setAttribute('aria-label', '사용 팁');
         var callout = el('div', 'tw-help-callout',
             '<button type="button" class="tw-help-x" aria-label="닫기"><i class="bi bi-x"></i></button>' +
-            '<b>사내 서비스 공통 기능</b>을 짧은 영상으로 보여 드립니다.');
+            '<b>TW 서비스 공통 기능</b>을 짧은 영상으로 보여 드립니다.');
         callout.setAttribute('role', 'status');
         box.appendChild(btn);
         box.appendChild(callout);

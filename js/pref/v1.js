@@ -428,7 +428,7 @@
     //   로그인 상태(access_token)면 nav v1 이 그리는 사용자 칩 메뉴(.tw-user-menu) 머리글 아래에 테마·글꼴·글자 크기·기본값으로.
     //   '사용 팁 보기'는 help v1 이 같은 메뉴 구분선 뒤에 넣는다. 칩이 없는 화면(로그인 전)은 설정을 보이지 않는다
     var FONT_SHORT = { 'default': '기본', fustat: 'Fustat', vera: 'Bitstream' };
-    var MODE_KO = { auto: '자동', light: '라이트', dark: '다크' };
+    var MODE_KO = { auto: '자동', light: '밝게', dark: '어둡게' };
 
     function seg(kind, label, opts) {
         var row = el('div', 'tw-pref-row');
@@ -470,10 +470,10 @@
         li.appendChild(seg('zoom', '글자 크기', ZOOMS.map(function (z) {
             return { value: z, html: z, title: '글자 크기 ' + z + '%' };
         })));
-        var foot = el('div', 'tw-pref-foot', '<span class="tw-pref-saved">모든 사이트에 저장</span>');
+        var foot = el('div', 'tw-pref-foot', '<span class="tw-pref-saved">모든 TW 서비스에 적용</span>');
         var reset = el('button', 'tw-pref-reset', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2v1z"/><path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466z"/></svg>기본값으로');
         reset.type = 'button';
-        reset.title = '테마 라이트 · 글꼴 기본 · 글자 크기 100% 로';
+        reset.title = '밝은 테마, 기본 글꼴, 글자 크기 100%로 바꿈';
         foot.appendChild(reset);
         li.appendChild(foot);
         li.querySelectorAll('.tw-pref-fpv').forEach(function (s) {

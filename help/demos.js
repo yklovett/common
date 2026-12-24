@@ -115,7 +115,7 @@
                 await P.wait(700);
             }
             await P.move(P.$('main h4'), .9); await P.mousedown(P.$('main h4'));
-            P.step(2); P.note('<i class="bi bi-cloud-check"></i> 새로고침·캐시 삭제·다른 PC 에서도 유지 · 엑셀에는 숨긴 열도 포함');
+            P.step(2); P.note('<i class="bi bi-cloud-check"></i> 새로고침하거나 다른 PC 에서 열어도 유지 · 엑셀에는 숨긴 열도 포함');
             await P.wait(2800);
         }
     });
@@ -142,7 +142,7 @@
             await P.wait(1500); P.step(1);
             await P.click(th);
             await P.wait(1300); P.step(2);
-            P.note('<i class="bi bi-bookmark-check"></i> "-" 인 행은 오름·내림 모두 맨 아래 · 다음에 열어도 같은 정렬');
+            P.note('<i class="bi bi-bookmark-check"></i> "-" 인 행은 항상 맨 아래 · 다음에 열어도 같은 정렬');
             await P.wait(2800);
         }
     });
@@ -186,9 +186,9 @@
     });
 
     D.push({
-        g: '표', id: 'rowrefresh', ic: 'bi-arrow-clockwise', t: '행마다 바로 재수집', d: '행의 갱신 아이콘 = 그 행만 새로',
-        where: 'pkg·ccommit·bcommit·qpkg·areport 표의 갱신 아이콘',
-        steps: ['행 맨 앞(또는 오른쪽 위) 갱신 아이콘을 누르면', '그 행만 다시 수집 — 꽃잎이 도는 동안 기다림', '끝나면 녹색 체크 후 그 행이 새 값으로'],
+        g: '표', id: 'rowrefresh', ic: 'bi-arrow-clockwise', t: '한 행만 다시 수집', d: '행의 갱신 아이콘 = 그 행만 새로',
+        where: 'PKG·Coverity·Bitbucket·견적-패키지 조회·Atlassian 보고서 표의 갱신 아이콘',
+        steps: ['행 맨 앞(또는 오른쪽 위) 갱신 아이콘을 누르면', '그 행만 다시 수집 — 아이콘이 도는 동안 기다림', '끝나면 녹색 체크 후 그 행이 새 값으로'],
         html: function () {
             var cols = [{ k: 'refresh', t: '', nosort: true }].concat(COLS);
             return page('빌드 이력', tableHtml({ cols: cols, n: 6 }));
@@ -250,7 +250,7 @@
     D.push({
         g: '표', id: 'pos', ic: 'bi-geo-alt', t: '보던 위치 기억', d: '새로고침·뒤로 가기 해도 보던 페이지 그대로',
         where: '페이지 넘기기가 있는 모든 화면',
-        steps: ['3페이지을 보다가 다른 화면으로 이동', '뒤로 가기(또는 새로고침)를 하면', '1페이지이 아니라 보던 페이지으로 돌아옴'],
+        steps: ['3페이지를 보다가 다른 화면으로 이동', '뒤로 가기(또는 새로고침)를 하면', '1페이지가 아니라 보던 페이지로 돌아옴'],
         html: function () { return page('빌드 이력', tableHtml({ n: 1, pager: true })); },
         setup: pagerSetup,
         run: async function (P) {
@@ -270,9 +270,9 @@
     });
 
     D.push({
-        g: '표', id: 'excel', ic: 'bi-file-earmark-excel', t: '엑셀로 내려받기', d: '조회 결과를 xlsx 로',
+        g: '표', id: 'excel', ic: 'bi-file-earmark-excel', t: '엑셀로 내려받기', d: '조회 결과를 엑셀 파일로',
         where: '엑셀 버튼이 있는 화면',
-        steps: ['엑셀 버튼을 누르면', '조회 결과를 xlsx 로 내려받기', '연한 머리글·글자 폭에 맞춘 열 너비'],
+        steps: ['엑셀 버튼을 누르면', '조회 결과를 엑셀 파일로 내려받기', '연한 머리글·글자 폭에 맞춘 열 너비'],
         html: function () { return page('빌드 이력', filterCard(field('프로젝트명', '<input class="form-control form-control-sm" placeholder="프로젝트명">', 180) + BTN_SEARCH, BTN_EXCEL) + tableHtml({ n: 5 })); },
         setup: function (W) {
             W.document.getElementById('excelBtn').addEventListener('click', function () {
@@ -292,7 +292,7 @@
 
     D.push({
         g: '표', id: 'remark', ic: 'bi-chat-left-text', t: '비고와 지난 비고 보기', d: '비고 칸을 누르면 작성·이력',
-        where: 'bcommit·ccommit·qpkg·pkg 빌드 이력의 비고 칸',
+        where: 'Bitbucket·Coverity·견적-패키지 조회·PKG 빌드 이력의 비고 칸',
         steps: ['비고 칸을 누르면 비고 창', '지난 비고를 작성자·시각별로 골라 보기', '권한이 있으면 바로 고쳐 저장'],
         html: function () {
             var cols = COLS.slice(0, 2).concat([{ k: 'r', t: '비고' }, { k: 's', t: '상태' }, { k: 'd', t: '빌드 일시' }]);
@@ -365,7 +365,7 @@
     });
 
     D.push({
-        g: '조회', id: 'date', ic: 'bi-calendar3', t: '날짜는 숫자만 쳐도 OK', d: '20261201 → 2026-12-01, 달력도 있음',
+        g: '조회', id: 'date', ic: 'bi-calendar3', t: '날짜는 숫자만으로 입력', d: '20261201 → 2026-12-01, 달력도 있음',
         where: '모든 날짜 칸',
         steps: ['날짜 칸에 숫자만 입력 (20261201·2026.12.1 모두 인식)', '칸을 누르면 달력 — 일요일 빨강·오늘 테두리', "아래 '오늘'·'지우기'로 한 번에"],
         html: function () {
@@ -391,9 +391,9 @@
     });
 
     D.push({
-        g: '조회', id: 'dd', ic: 'bi-menu-button-wide', t: '목록에서 글자로 찾기·여러 개 고르기', d: '쳐서 찾고 ↑↓ Enter, 체크로 여러 개',
-        where: '검색 드롭다운·체크 드롭다운 필터',
-        steps: ['검색 드롭다운은 글자를 치면 바로 걸러짐 — ↑↓ Enter 로 고르기', '체크 드롭다운은 여러 개 선택 (항목이 5개를 넘으면 검색칸)', "버튼에 'N개 선택'으로 요약"],
+        g: '조회', id: 'dd', ic: 'bi-menu-button-wide', t: '목록에서 글자로 찾기·여러 개 고르기', d: '글자로 찾아 Enter 로 선택, 체크로 여러 개 선택',
+        where: '검색칸이나 체크 상자가 있는 필터 목록',
+        steps: ['글자를 입력하면 목록이 바로 걸러짐 — ↑↓ 로 옮기고 Enter 로 고르기', '체크 상자가 있는 목록은 여러 개 선택 (항목이 5개를 넘으면 검색칸)', "버튼에 'N개 선택'으로 요약"],
         html: function () {
             var os = ['RHEL 7', 'RHEL 8', 'RHEL 9', 'Rocky 9', 'Ubuntu 22.04', 'Windows Server'];
             var menu = '<div class="dropdown tw-check-menu" data-empty="전체"><button class="btn btn-outline-secondary btn-sm dropdown-toggle w-100 form-control-sm" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" id="ckBtn"><span class="tw-check-text">전체</span></button><ul class="dropdown-menu" id="ckMenu">' +
@@ -431,7 +431,7 @@
 
     D.push({
         g: '조회', id: 'dept', ic: 'bi-diagram-3', t: '부서 필터는 하위 부서까지', d: '조직도에서 고르면 아래 팀 포함',
-        where: 'areport·aigw 의 부서 필터',
+        where: 'Atlassian 보고서·AI Gateway 의 부서 필터',
         steps: ['부서 칸을 누르면 조직도', '본부를 고르면 그 아래 팀까지 모두 포함', '부서 이름 검색 · × 로 전체 부서'],
         html: function () {
             return page('Atlassian 보고서', filterCard(field('부서', '<div id="dp"></div><input type="hidden" id="dpv">') + BTN_SEARCH) + tableHtml({ n: 5 }));
@@ -504,7 +504,7 @@
     D.push({
         g: '조회', id: 'enter', ic: 'bi-keyboard', t: 'Enter 로 조회', d: '검색칸에서 Enter = 조회 버튼',
         where: '검색칸이 있는 화면',
-        steps: ['검색칸에 입력하고 Enter', '조회 중에는 자리 잡힌 회색 줄', '바로 결과'],
+        steps: ['검색칸에 입력하고 Enter', '조회 중에는 표에 회색 줄 표시', '바로 결과'],
         html: function () {
             return page('빌드 이력', '<form id="ff" data-tw-js="#searchBtn">' + filterCard(field('호스트명', '<input type="text" class="form-control form-control-sm" id="q" placeholder="호스트명">', 220) + BTN_SEARCH) + '</form>' + tableHtml({ n: 6 }));
         },
@@ -531,8 +531,8 @@
 
     D.push({
         g: '조회', id: 'collect', ic: 'bi-arrow-repeat', t: '데이터 수집 중 표시', d: '정기 수집 중이면 표 위에 알림, 끝나면 자동 반영',
-        where: 'pkg·ccommit·bcommit·qpkg·areport·server·cfversion 수집 화면',
-        steps: ['정기 수집이 돌기 시작하면 표 위에 알림 — 따로 누를 것 없음', '수집 중에도 화면은 그대로 사용(알림 뒤만 흐리게) · 표 윗변에 흐르는 파란 선', '끝나면 목록이 저절로 새로 반영'],
+        where: '정기 수집이 있는 화면(PKG·Coverity·서버 관리 등)',
+        steps: ['정기 수집이 돌기 시작하면 표 위에 알림 — 따로 누를 것 없음', '수집 중에도 화면은 그대로 사용 가능 · 표 위쪽에 움직이는 파란 선 표시', '끝나면 목록이 저절로 새로 반영'],
         html: function () {
             return page('빌드 이력', filterCard(field('프로젝트명', '<input class="form-control form-control-sm" placeholder="프로젝트명">', 180) + BTN_SEARCH, BTN_EXCEL) + tableHtml({ n: 6 }));
         },
@@ -566,8 +566,8 @@
     /* ── 상세 창 ─────────────────────────────────────────── */
     D.push({
         g: '상세 창', id: 'link', ic: 'bi-link-45deg', t: '상세 창 링크 공유', d: '링크 아이콘이 있는 상세 창만',
-        where: '머리에 링크 아이콘이 있는 상세 창(이력 화면 일부)',
-        steps: ['링크 아이콘이 있는 상세 창은 열 때 주소도 같이 바뀜', '링크 아이콘으로 주소 복사 → 메신저로 공유', '브라우저 뒤로 가기 = 상세 창만 닫힘'],
+        where: '제목 줄에 링크 아이콘이 있는 상세 창(일부 이력 화면)',
+        steps: ['상세 창을 열면 브라우저 주소도 그 창의 주소로 바뀜', '링크 아이콘으로 주소 복사 → 메신저로 공유', '브라우저 뒤로 가기 = 상세 창만 닫힘'],
         html: function () {
             return page('빌드 이력', tableHtml({ n: 6 })) +
                 '<div class="modal fade" id="detailModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">' +
@@ -605,9 +605,9 @@
 
     /* ── 화면 설정 ─────────────────────────────────────────── */
     D.push({
-        g: '화면 설정', id: 'pref', ic: 'bi-circle-half', t: '테마·글꼴·글자 크기', d: '한 번 바꾸면 모든 사내 서비스에',
-        where: 'nav 오른쪽 내 이름(사용자 칩) 메뉴',
-        steps: ['nav 오른쪽 내 이름을 누르면 설정 메뉴', '테마 다크를 고르면 바로 적용 (자동 = 해 뜨고 질 때)', '글꼴·글자 크기도 같은 메뉴에서', '모든 사내 서비스에 같이 적용 ([기본값으로] = 처음 설정)'],
+        g: '화면 설정', id: 'pref', ic: 'bi-circle-half', t: '테마·글꼴·글자 크기', d: '한 번 바꾸면 모든 TW 서비스에',
+        where: '화면 오른쪽 위 내 이름 메뉴',
+        steps: ['화면 오른쪽 위 내 이름을 누르면 설정 메뉴', '테마에서 어둡게를 고르면 바로 적용 (자동 = 낮에는 밝게, 밤에는 어둡게)', '글꼴·글자 크기도 같은 메뉴에서', '모든 TW 서비스에 같이 적용 ([기본값으로] = 처음 설정)'],
         html: function () { return page('빌드 이력', tableHtml({ n: 6 })); },
         run: async function (P) {
             P.step(0);

@@ -2290,7 +2290,7 @@
 
     function pillHtml(o) {
         var parts = [];
-        if (o.period) parts.push(esc(o.period) + ' 주기 수행');
+        if (o.period) parts.push(esc(o.period) + (/:/.test(o.period) ? '' : '마다') + ' 자동 실행');
         parts.push('경과 <span class="tw-collect-elapsed">0초</span>');
         if (o.usual) parts.push('보통 ' + esc(o.usual));
         return '<span class="tw-refresh-anim" aria-hidden="true">' + new Array(13).join('<i></i>') + '</span>'
@@ -2402,7 +2402,7 @@
             },
             every: function () { return shown ? busyMs : idle; },
             immediate: !o.startedAt,
-            failNotice: '수집 상태 확인을 멈췄습니다. 서버 연결을 확인한 뒤 [다시 시도]를 눌러 주세요.',
+            failNotice: '데이터 수집 상태를 확인하지 못했습니다. 잠시 후 [다시 시도]를 눌러 주세요.',
             onData: function (res) {
                 if (res.now) skew = kstToMs(res.now) - Date.now();
                 if (res.collecting) { on(res.started_at || res.now || kstNow(skew)); return; }
@@ -2448,7 +2448,7 @@
 (function (global) {
     'use strict';
     if (global.TwPoll) return;
-    var NOTICE = '자동 새로고침을 멈췄습니다. 서버 연결을 확인한 뒤 [다시 시도]를 눌러 주세요.';
+    var NOTICE = '최신 내용을 가져오지 못해 자동 새로고침을 멈췄습니다. 잠시 후 [다시 시도]를 눌러 주세요.';
 
     function start(o) {
         o = o || {};
@@ -2613,7 +2613,7 @@
             onStop: function (why) {
                 if (why === 'manual') return;
                 busy(btn, false);
-                if (why === 'fail') toast('error', '수동 스캔 진행 상태를 확인하지 못했습니다. 스캔은 계속 진행 중일 수 있으니 잠시 후 화면을 새로 고쳐 확인해 주세요.');
+                if (why === 'fail') toast('error', '수동 스캔이 끝났는지 확인하지 못했습니다. 잠시 후 화면을 새로고침해 주세요.');
             }
         });
     }
