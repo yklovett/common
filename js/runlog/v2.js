@@ -163,10 +163,16 @@
             set('[data-rl-lines]', filtered ? `${st.lines.filter(visible).length}줄 / 전체 ${st.lines.length}줄` : `${st.lines.length}줄`);
             set('[data-rl-bads]', st.bads ? `오류·경고 ${st.bads}줄` : '');
         }
+        // 시각 칸은 첫 줄에 시각이 있는 로그에만 둔다. 아니면 어쩌다 시각이 붙은 줄도 원문 그대로 보인다
+        function timed(l) {
+            if (view !== 'raw' || l.kind === 'hd') return;
+            if (st.timed == null) { st.timed = !!l.time; box.classList.toggle('rl-timed', st.timed); }
+            if (!st.timed && l.time && l.raw != null) { l.msg = l.raw; l.time = ''; }
+        }
         function append(ls) {
             if (!ls.length) return;
             watch();       // 스크롤 이벤트가 오기 전에 줄이 붙어도 위로 올린 화면을 끌어내리지 않게
-            ls.forEach(l => { l.n = ++st.n; if (isBad(l)) st.bads++; if (l.time && view === 'raw') box.classList.add('rl-timed'); });
+            ls.forEach(l => { l.n = ++st.n; if (isBad(l)) st.bads++; timed(l); });
             st.lines.push(...ls);
             const shown = ls.filter(visible);
             if (shown.length) {
@@ -271,7 +277,7 @@
             });
         }
         function wipe() {
-            st.lines = []; st.n = 0; st.bads = 0; st.text = ''; st.miss = 0;
+            st.lines = []; st.n = 0; st.bads = 0; st.text = ''; st.miss = 0; st.timed = null;
             box.innerHTML = ''; box.classList.remove('rl-timed'); newBtn.hidden = true; setFollow(true); foot();
         }
 
