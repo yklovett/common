@@ -536,7 +536,7 @@ body {
         display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; gap: 6px;
     }
     .app-main :is(.filter-row, .row):not(.modal *) > :is([class*="col"], .filter-item):has(> .form-label + :is(input, select, textarea, .input-group, .form-select, .form-control, .dropdown, .searchable-input-wrapper)) > .form-label {
-        margin: 0 !important; flex: none; white-space: nowrap; font-size: 12px;
+        margin: 0 !important; flex: none; width: auto !important; white-space: nowrap; font-size: 12px;   /* 서비스가 라벨을 width:100% 로 둬도 */
     }
     .app-main :is(.filter-row, .row):not(.modal *) > :is([class*="col"], .filter-item):has(> .form-label + :is(input, select, textarea, .input-group, .form-select, .form-control, .dropdown, .searchable-input-wrapper)) > .form-label + * {
         flex: 1 1 0; width: auto !important; min-width: 0 !important; max-width: none !important;
