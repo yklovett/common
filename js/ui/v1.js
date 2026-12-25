@@ -23,7 +23,7 @@
  *   TwFmt.emptyIcon(t)  → 사용자가 채울 수 있는 빈 칸(비고 등)의 점 세 개 아이콘 HTML. t=마우스 오버 문구(기본 '없음')
  *   TwFmt.isNone(v)     → 위 '값 없음' 판정
  *   TwFmt.ip(v)         → IP 표시(.tw-ip 고정폭 청록). 값이 없으면 '-', 쉼표로 여러 개면 각각 감쌈
- *   TwFmt.project(v)·TwFmt.person(v) → 프로젝트 이름(남색)·사람 이름(갈색) 글자. 표는 셀 대신 머리글에 <th data-tw-type="project|person"> 만 적는다
+ *   TwFmt.project(v)·TwFmt.person(v) → 프로젝트 이름(올리브)·사람 이름(갈색) 글자. 표는 셀 대신 머리글에 <th data-tw-type="project|person"> 만 적는다
  *   TwFmt.rate(v, o)    → 비율·진행률(.tw-rate 숫자+얇은 막대, 구간 색). v=숫자 또는 '45%'. o.invert=높을수록 나쁨, o.text=숫자 대신 표시 글자. 값 없으면 '-'
  *   ★ 내용이 '-' 뿐인 td·dd 에는 자동으로 .tw-none(연한 회색)이 붙는다(나중에 그려진 행 포함)
  *
