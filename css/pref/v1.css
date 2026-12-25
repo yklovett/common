@@ -241,7 +241,7 @@ html[data-tw-theme="dark"] nav.navbar .dropdown-divider {
 }
 
 /* 본문 테마 v1 에 숫자로 박힌 색 */
-html[data-tw-theme="dark"] .app-main .form-control::placeholder {
+html[data-tw-theme="dark"] :is(.app-main, .modal) .form-control::placeholder {
     color: #6b757f;
 }
 
@@ -264,7 +264,7 @@ html[data-tw-theme="dark"] .modal .btn-primary:hover {
     color: #101314;
 }
 
-html[data-tw-theme="dark"] .app-main :is(.btn-secondary, .btn-light, .btn-outline-secondary):hover,
+html[data-tw-theme="dark"] :is(.app-main, .modal) :is(.btn-secondary, .btn-light, .btn-outline-secondary):hover,
 html[data-tw-theme="dark"] .app-main .filter-row .btn-success:hover {
     border-color: #56606a;
 }
@@ -284,7 +284,7 @@ html[data-tw-theme="dark"] :is(.app-main, .modal) .btn-outline-danger:hover {
     color: #ecc0b9;
 }
 
-html[data-tw-theme="dark"] .app-main .btn-check:checked + .btn {
+html[data-tw-theme="dark"] :is(.app-main, .modal) .btn-check:checked + .btn {
     border-color: rgba(232, 241, 246, .30);
 }
 
