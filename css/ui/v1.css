@@ -242,7 +242,8 @@ table[data-tw-columns="on"] > thead { user-select: none; }
     border: 1px solid var(--tw-border, #dee2e6);
     border-radius: var(--tw-radius-sm, 8px);
     box-shadow: var(--tw-shadow, 0 8px 24px rgba(15, 23, 42, .12));
-    font-size: .875rem;
+    font-family: var(--tw-font, inherit);   /* body 에 붙으므로 서비스 body 글꼴(Arial 등)을 물려받지 않게 */
+    font-size: 13px;
     animation: tw-colmenu-in .12s ease-out;
 }
 .tw-colmenu[hidden] { display: none; }
