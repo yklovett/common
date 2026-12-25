@@ -284,6 +284,18 @@ html[data-tw-theme="dark"] :is(.app-main, .modal) .btn-outline-danger:hover {
     color: #ecc0b9;
 }
 
+/* 테마 v1 이 글자·테두리를 숫자로 칠해 아래 --bs-btn-* 값이 안 먹던 것 — 어두운 면에 진한 녹색 글자라 안 보였다(2026-12-25) */
+html[data-tw-theme="dark"] :is(.app-main, .modal) .btn-outline-success {
+    border-color: var(--tw-c-green-line);
+    color: var(--tw-c-green);
+}
+
+html[data-tw-theme="dark"] :is(.app-main, .modal) .btn-outline-success:hover {
+    background: var(--tw-c-green-soft);
+    border-color: var(--tw-c-green);
+    color: #c9dab4;
+}
+
 html[data-tw-theme="dark"] :is(.app-main, .modal) .btn-check:checked + .btn {
     border-color: rgba(232, 241, 246, .30);
 }
