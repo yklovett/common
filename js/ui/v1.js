@@ -4014,7 +4014,14 @@
             }).observe(t, { childList: true, subtree: true, characterData: true });
         });
     }
+    // 버튼 칸 위의 빈 라벨(&nbsp; — PC 에서 버튼 높이를 맞추는 용도)은 휴대폰에서 줄만 차지하므로 표시해 둠(CSS 가 숨김)
+    function markEmptyLabels() {
+        document.querySelectorAll('.app-main .form-label').forEach(function (l) {
+            if (!l.textContent.replace(/\u00a0/g, ' ').trim() && !l.children.length) l.classList.add('tw-mlabel-empty');
+        });
+    }
     function start() {
+        markEmptyLabels();
         scan();
         // 나중에 붙는 표(탭 전환·조회 뒤 그리기)
         new MutationObserver(function (ms) {

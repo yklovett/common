@@ -542,6 +542,11 @@ body {
         flex: 1 1 0; width: auto !important; min-width: 0 !important; max-width: none !important;
     }
 
+    .app-main :is(.filter-row, .row):not(.modal *):has(> :is([class*="col"], .filter-item) > .form-label + :is(input, select, textarea, .input-group, .form-select, .form-control, .dropdown, .searchable-input-wrapper)) {
+        row-gap: 6px;   /* 라벨 옆 배치로 줄이 낮아져 위아래 칸이 붙지 않게 */
+    }
+    .app-main .form-label.tw-mlabel-empty { display: none !important; }   /* 버튼 칸 위 빈 라벨(ui v1.js 가 표시) */
+
     /* 서비스가 한 줄로 고정한 필터 줄(.row.flex-nowrap — Bootstrap 이 !important) */
     .app-main .row.flex-nowrap {
         flex-wrap: wrap !important;
