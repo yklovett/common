@@ -101,6 +101,10 @@ nav.navbar .tw-help-x {
     padding: 2px;
 }
 nav.navbar .tw-help[data-state="off"] { display: none; }
+/* 말풍선 — 다크 */
+html[data-tw-theme="dark"] nav.navbar .tw-help-callout { background: #1f2427; color: #e8f1f6; box-shadow: 0 0 0 1px #3d454c, 0 10px 30px rgba(0, 0, 0, .5); }
+html[data-tw-theme="dark"] nav.navbar .tw-help-callout::before { background: #1f2427; box-shadow: -1px -1px 0 #3d454c; }
+html[data-tw-theme="dark"] nav.navbar .tw-help-callout b { color: #8aa1d8; }
 
 /* 안내 모달 틀 — 안의 내용은 help/index.html(iframe) */
 .tw-help-overlay {

@@ -300,7 +300,8 @@ html[data-tw-theme="dark"] :is(.app-main, .modal) .btn-check:checked + .btn {
     border-color: rgba(232, 241, 246, .30);
 }
 
-html[data-tw-theme="dark"] .app-main table.table {
+/* 창(.modal)은 .app-main 밖이라 함께 적는다 — 빠지면 창 안 표가 창보다 어두운 띠로 보인다(2026-12-25) */
+html[data-tw-theme="dark"] :is(.app-main, .modal) table.table {
     --bs-table-bg: var(--tw-surface);
     --bs-table-color: var(--tw-text);
     --bs-table-striped-bg: rgba(232, 241, 246, .03);
@@ -376,11 +377,13 @@ html[data-tw-theme="dark"] {
 :where(html[data-tw-theme="dark"]) .text-danger { color: var(--tw-c-red) !important; }
 :where(html[data-tw-theme="dark"]) .text-info { color: var(--tw-c-sky) !important; }
 :where(html[data-tw-theme="dark"]) :is(.text-dark, .text-black, .text-body) { color: var(--tw-text) !important; }
-:where(html[data-tw-theme="dark"]) .text-secondary { color: var(--tw-muted) !important; }
+:where(html[data-tw-theme="dark"]) :is(.text-secondary, .link-secondary) { color: var(--tw-muted) !important; }
 
 /* 체크박스·라디오·스위치 — 미선택 테두리가 바탕에 묻히고, 선택은 원색 파랑 */
 :where(html[data-tw-theme="dark"]) .form-check-input { border-color: #56606a; }
-:where(html[data-tw-theme="dark"]) .form-check-input:is(:checked, :indeterminate) { background-color: var(--tw-c-blue); border-color: var(--tw-c-blue); }
+:where(html[data-tw-theme="dark"]) .form-check-input:checked,
+/* 고르지 않은 라디오 묶음도 :indeterminate 라 checkbox 로 한정 */
+:where(html[data-tw-theme="dark"]) .form-check-input[type="checkbox"]:indeterminate { background-color: var(--tw-c-blue); border-color: var(--tw-c-blue); }
 :where(html[data-tw-theme="dark"]) .form-check-input:focus { border-color: var(--tw-c-blue); box-shadow: 0 0 0 3px rgba(138, 161, 216, .25); }
 
 /* 채운 색 버튼(본문·모달) — Gothic 색 면 + 어두운 글자. 면 색을 직접 칠하지 않고 Bootstrap 버튼 변수만 바꾼다:
@@ -603,6 +606,10 @@ html[data-tw-theme="dark"] .tw-tip.tw-tip-below::after { border-top-color: trans
 
 /* 비율 막대 .tw-rate 바탕(12-18) */
 :where(html[data-tw-theme="dark"]) .tw-rate-bar { background: rgba(255, 255, 255, .12); }
+html[data-tw-theme="dark"] .tw-rate.r0 .tw-rate-bar > i { background: var(--tw-c-red); }
+html[data-tw-theme="dark"] .tw-rate.r1 .tw-rate-bar > i { background: var(--tw-c-amber); }
+html[data-tw-theme="dark"] .tw-rate.r2 .tw-rate-bar > i { background: var(--tw-c-blue); }
+html[data-tw-theme="dark"] .tw-rate.r3 .tw-rate-bar > i { background: var(--tw-c-green); }
 
 /* OS 구분 .tw-os·대상 고르기 TwPicker 다크(12-18) — 글자 색은 밝게 */
 html[data-tw-theme="dark"] .tw-os-linux { color: #75e0a7; }
@@ -632,7 +639,7 @@ html[data-tw-theme="dark"] .tw-picker-split::before { background: #475467; }
 html[data-tw-theme="dark"] .tw-picker-split:hover::before,
 html[data-tw-theme="dark"] .tw-picker-split.tw-picker-drag::before { background: #6b9bff; }
 html[data-tw-theme="dark"] .tw-picker-item:hover { background: rgba(240, 68, 56, .12); }
-html[data-tw-theme="dark"] .tw-picker-empty i { color: #475467; }
+html[data-tw-theme="dark"] .tw-picker-empty i { color: var(--tw-c-dim); }
 /* 일반 모달 .tw-modal (ui v1, 2026-12-18) — 다크 */
 html[data-tw-theme="dark"] .modal.tw-modal .tw-modal-ico { background: var(--tw-c-blue-soft); color: var(--tw-c-blue); }
 html[data-tw-theme="dark"] .modal.tw-modal .tw-modal-ico.danger { background: var(--tw-c-red-soft); color: var(--tw-c-red); }
