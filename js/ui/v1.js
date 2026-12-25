@@ -968,6 +968,7 @@
         if (refit || over || (st.hidden.size && !st.fitted && hasData(table))) {
             // 사용자가 열을 바꾼 게 아니라 넘쳐서 맞추는 경우만 '억지로 줄이지 않기'(20% 넘게 줄여야 하면 가로 스크롤 유지)
             var auto = over && !refit && !st.hidden.size && !st.touched;
+            st.boxW = table.parentElement ? table.parentElement.clientWidth : 0;   // 창 크기 변경 때 다시 맞출지 판단용
             if (!global.TwTable.fitColumns(table, st.leaves, auto ? { minCap: 110 } : null)) {
                 if (table.hasAttribute('data-tw-wide')) {
                     // 줄일 수 없는 표 — 카드(overflow: clip) 등에 오른쪽 열이 잘려 안 보이지 않게 표 묶음에 가로 스크롤
@@ -1064,15 +1065,39 @@
     document.addEventListener('mousedown', function (e) { if (menu && !menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu && !menu.hidden) closeMenu(); });
     window.addEventListener('resize', closeMenu);
-    // 창을 줄여 표가 넘치게 되면 다시 맞춘다(넓힐 때는 % 폭이라 그대로 꽉 참)
+    // 창 크기가 바뀌면 열 폭을 다시 맞춘다(2026-12-25)
+    //   - 공통이 이미 맞춘 표(data-tw-fit)는 table-layout: fixed + 폭 100% 라 넘치지 않으므로 '넘칠 때만' 으로는 다시 맞출 수 없음
+    //     → 표 묶음 폭이 바뀌면 그 폭 기준으로 내용 폭을 다시 재서 나눈다(줄이면 짧은 열은 그대로·긴 열만 깎고, 넓히면 잘렸던 열이 다시 펴짐)
+    //   - 줄이지 못해 가로 스크롤로 둔 표(data-tw-wide)도 창을 넓히면 다시 시도
+    //   - 아직 맞춘 적 없는 표는 예전처럼 넘칠 때만 맞춘다
     var resizeTimer = 0;
     window.addEventListener('resize', function () {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(function () {
-            // 넘쳐서 맞추는 것이므로 '억지로 줄이지 않기' 한도를 그대로 적용(apply 를 refit 없이)
-            state.forEach(function (st, t) { if (overflows(t) && !t.hasAttribute('data-tw-wide')) { st.fitted = false; apply(t); } });
+            state.forEach(function (st, t) {
+                if (t.hasAttribute('data-tw-fit-self')) return;
+                var box = t.parentElement, w = box ? box.clientWidth : 0;
+                if (!w) return;
+                if (t.hasAttribute('data-tw-fit') || t.hasAttribute('data-tw-wide')) {
+                    if (st.boxW && Math.abs(st.boxW - w) <= 1) return;
+                    refitResize(st, t, w);
+                } else if (overflows(t)) {
+                    // 넘쳐서 맞추는 것이므로 '억지로 줄이지 않기' 한도를 그대로 적용(apply 를 refit 없이)
+                    st.fitted = false; apply(t);
+                }
+            });
         }, 200);
     });
+    function refitResize(st, t, w) {
+        if (!global.TwTable) return;
+        // 사용자가 열을 숨기거나 바꾼 표는 그때처럼 한도 없이, 넘쳐서 맞춘 표는 '억지로 줄이지 않기' 한도(110px) 그대로
+        var auto = !st.hidden.size && !st.touched;
+        if (!global.TwTable.fitColumns(t, st.leaves, auto ? { minCap: 110 } : null) && t.hasAttribute('data-tw-wide')) {
+            var box = t.parentElement;
+            if (box && getComputedStyle(box).overflowX === 'visible') box.style.setProperty('overflow-x', 'auto', 'important');
+        }
+        st.boxW = w;
+    }
     window.addEventListener('scroll', function (e) { if (menu && !menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
     // 접힌 탭·접이식 안 표는 폭을 못 재므로 보일 때 다시 맞춘다
     ['shown.bs.tab', 'shown.bs.collapse'].forEach(function (ev) {
