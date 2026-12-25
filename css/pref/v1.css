@@ -543,11 +543,6 @@ html[data-tw-theme="dark"] .tw-state-error > td {
     color: #e0a39b;
 }
 
-html[data-tw-theme="dark"] .tw-spinner {
-    border-color: #3d454c;
-    border-top-color: #8aa1d8;
-}
-
 html[data-tw-theme="dark"] th.sortable::after {
     color: #56606a;
 }
