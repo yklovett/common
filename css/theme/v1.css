@@ -531,7 +531,7 @@ body {
     /* 필터 칸(라벨 + 입력 하나) — 라벨을 입력칸 왼쪽에 붙이고 칸을 폭에 맞춰 나눔(2026-12-25 '필터 4개인데 높이를 너무 차지')
        라벨이 위에 한 줄을 따로 차지하지 않아 필터 2~3개는 한 줄, 4~5개는 두 줄 */
     .app-main .filter-row > :is([class*="col"], .filter-item):has(> .form-label + :is(input, select, textarea, .input-group, .form-select, .form-control)) {
-        flex: 1 1 120px; max-width: 100%; width: auto;
+        flex: 1 1 120px; min-width: 0; max-width: 100%; width: auto;
         flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; gap: 6px;
     }
     .app-main .filter-row > :is([class*="col"], .filter-item):has(> .form-label + :is(input, select, textarea, .input-group, .form-select, .form-control)) > .form-label {
