@@ -3940,6 +3940,16 @@
 (function (global) {
     'use strict';
     var TABLE = '.app-main table.table';
+    // 머리글 글자 — 안에 줄을 나눠 넣은 글자(<br>·작은 글씨)는 띄어 씀('형상 구분클라우드' → '형상 구분 클라우드')
+    function thText(th) {
+        var out = [];
+        (function walk(n) {
+            if (n.nodeType === 3) { var t = n.textContent.trim(); if (t) out.push(t); return; }
+            if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return;
+            for (var i = 0; i < n.childNodes.length; i++) walk(n.childNodes[i]);
+        })(th);
+        return out.join(' ').replace(/\s+/g, ' ');
+    }
     // 머리글 칸 이름을 열마다 펼친다 — 묶음 머리(두 줄, colspan·rowspan)는 '묶음 이름 + 칸 이름'
     function headNames(t) {
         var grid = [], rows = t.tHead.rows;
@@ -3948,7 +3958,7 @@
             var c = 0;
             Array.prototype.forEach.call(rows[r].cells, function (th) {
                 while (grid[r][c] !== undefined) c++;
-                var txt = th.textContent.trim();
+                var txt = thText(th);
                 for (var dr = 0; dr < th.rowSpan; dr++) {
                     grid[r + dr] = grid[r + dr] || [];
                     for (var dc = 0; dc < th.colSpan; dc++) grid[r + dr][c + dc] = txt;
