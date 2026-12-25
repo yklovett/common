@@ -4002,12 +4002,13 @@
             label(t);
             if (seen.has(t)) return;
             seen.add(t);
-            var busy = false;
+            // 칸 추가·교체(childList)만 본다 — data-label·class 변경은 속성이라 다시 부르지 않음.
+            // 여러 번 바뀌어도 한 번으로 모아 마지막 모양에 단다(버리면 머리글을 다시 그리는 중의 빈 이름이 남음)
+            var timer = 0;
             new MutationObserver(function () {
-                if (busy) return;
-                busy = true;                                   // data-label 을 다는 동안 생기는 변경은 무시
-                try { label(t); } finally { setTimeout(function () { busy = false; }, 0); }
-            }).observe(t, { childList: true, subtree: true });
+                clearTimeout(timer);
+                timer = setTimeout(function () { label(t); }, 0);
+            }).observe(t, { childList: true, subtree: true, characterData: true });
         });
     }
     function start() {
