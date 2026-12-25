@@ -1034,16 +1034,38 @@
         var first = menu.querySelector('input:not([disabled])');
         if (first) first.focus({ preventScroll: true });
 
+        // 머리글 한 칸에 보기별 이름을 함께 두고 CSS 로 하나만 보이는 표(server 장비 관리) — 지금 보이는 이름만.
+        //   저장은 원래 이름(labels)으로 하므로 숨김 설정은 그대로다
+        function shownText(el) {
+            return Array.prototype.map.call(el.childNodes, function (n) {
+                if (n.nodeType === 3) return n.nodeValue;
+                return n.nodeType === 1 && getComputedStyle(n).display !== 'none' ? shownText(n) : '';
+            }).join('');
+        }
+        function menuName(th, label) {
+            if (label !== (th.textContent || '').replace(/\s+/g, ' ').trim()) return label;   // data-label·묶음 머리글 등은 정한 이름 그대로
+            return shownText(th).replace(/\s+/g, ' ').trim() || label;
+        }
+        // 서비스 CSS 가 숨긴 열(지금 보기에 없는 열)인지 — 이 메뉴로 숨긴 것(HIDE)은 제외하고 판정
+        function offByService(th) {
+            var had = th.classList.contains(HIDE);
+            if (had) th.classList.remove(HIDE);
+            var off = getComputedStyle(th).display === 'none';
+            if (had) th.classList.add(HIDE);
+            return off;
+        }
         function render() {
             var s = state.get(menuTable);
-            var shownCount = s.labels.length - s.hidden.size;
+            var off = s.leaves.map(offByService);
+            var shownCount = s.labels.filter(function (l, i) { return !off[i] && !s.hidden.has(i); }).length;
             var esc = global.TwFmt ? global.TwFmt.esc : function (v) { return String(v); };
             var html = '<div class="tw-colmenu-head"><span>열 표시</span>' +
                 '<button type="button" class="tw-colmenu-all"' + (s.hidden.size ? '' : ' disabled') + '>모두 표시</button></div><div class="tw-colmenu-list">';
             s.labels.forEach(function (label, i) {
+                if (off[i]) return;
                 var on = !s.hidden.has(i);
                 html += '<label class="tw-colmenu-item"><input type="checkbox" value="' + i + '"' + (on ? ' checked' : '') +
-                    (on && shownCount === 1 ? ' disabled title="마지막 한 열은 숨길 수 없습니다"' : '') + '><span>' + esc(label) + '</span></label>';
+                    (on && shownCount === 1 ? ' disabled title="마지막 한 열은 숨길 수 없습니다"' : '') + '><span>' + esc(menuName(s.leaves[i], label)) + '</span></label>';
             });
             menu.innerHTML = html + '</div>';
         }
