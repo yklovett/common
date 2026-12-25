@@ -34,7 +34,7 @@
     'use strict';
 
     // 공통 파일을 고쳤으면 이 값만 올린다(날짜+영문 한 글자). 모든 파일 주소 뒤에 ?v= 로 붙어 브라우저 캐시를 갱신한다
-    var VERSION = '20261225c';
+    var VERSION = '20261225d';
     var BASE = 'https://yklovett.github.io/common/';
     var CDN = 'https://cdn.jsdelivr.net/npm/';
 
@@ -81,6 +81,14 @@
         console.warn('[tw-loader] defer·async 없이 파싱 중에 불러야 합니다(data-part=' + part + ')');
         return;
     }
+
+    // 휴대폰(터치): 입력칸을 누를 때 iOS 가 화면을 확대하지 않게 viewport 에 maximum-scale=1(2026-12-25).
+    // 입력칸 글자를 16px 로 키우지 않고 주변 글자와 같은 크기로 두기 위함. 손가락 확대는 iOS 에서 그대로 됨
+    if (part === 'base' && isTouch()) {
+        var vp = document.querySelector('meta[name="viewport"]');
+        if (vp && !/maximum-scale/.test(vp.content)) vp.content = vp.content + ', maximum-scale=1';
+    }
+    function isTouch() { return window.matchMedia && window.matchMedia('(pointer: coarse)').matches; }
 
     var html = list.map(function (url) {
         // 공통 파일에만 버전을 붙인다(CDN 은 주소에 판이 들어 있음)

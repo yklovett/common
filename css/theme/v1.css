@@ -508,9 +508,9 @@ body {
 
 /* ── 좁은 화면(휴대폰, 2026-12-20) ─────────────────────────────
  * 화면을 따로 만들지 않고 PC 화면이 휴대폰에서 깨지지 않을 만큼만 맞춘다.
- *   표: 좁은 폭에 맞춰 줄이면 글자가 한두 자씩 잘려 읽을 수 없다 → 열 수에 따라 최소 폭을 주고 표 묶음을 가로 스크롤
+ *   표: 행마다 카드(칸마다 '머리글 — 값'), 머리글이 두 줄 이상인 표만 최소 폭 + 가로 스크롤(2026-12-25)
  *   필터·버튼 줄: 넘치면 다음 줄로
- *   입력칸 글자: 휴대폰(터치)에서 16px 미만이면 iOS Safari 가 누를 때마다 화면을 확대한다 → 16px
+ *   입력칸 글자: PC 와 같은 크기. iOS 자동 확대는 viewport maximum-scale=1(로더)로 막음(2026-12-25)
  */
 @media (max-width: 767.98px) {
     .app-main {
@@ -539,20 +539,43 @@ body {
         scrollbar-width: none;
     }
 
-    /* 표 묶음은 가로 스크롤(손가락으로 밀기) */
-    .app-main :is(.table-container, .table-responsive, .card-body):has(> table.table) {
+    /* 표 → 카드(2026-12-25 사용자 지적 '가로 스크롤 많은 모바일 페이지'): 머리글이 한 줄인 표는 ui v1.js 가 .tw-mcard 를 붙이고
+       칸마다 머리글 이름(data-label)을 단다 → 행마다 카드, 칸마다 '이름 — 값' 한 줄. 가로 스크롤 없음
+       머리글이 두 줄 이상(묶음 머리)이거나 data-tw-mcard="off" 인 표만 예전처럼 최소 폭 + 가로 스크롤 */
+    .app-main :is(.table-container, .table-responsive, .card-body):has(> table.table:not(.tw-mcard)) {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
     }
-    /* 열 수(머리글 첫 줄 칸 수)에 따라 최소 폭 — 열이 적은 표는 그대로 화면 폭 */
-    .app-main table.table:has(> thead > tr:first-child > th:nth-child(4))  { min-width: 560px; }
-    .app-main table.table:has(> thead > tr:first-child > th:nth-child(6))  { min-width: 760px; }
-    .app-main table.table:has(> thead > tr:first-child > th:nth-child(9))  { min-width: 1000px; }
-    .app-main table.table:has(> thead > tr:first-child > th:nth-child(13)) { min-width: 1300px; }
-}
-@media (max-width: 767.98px) and (pointer: coarse) {
-    :is(.app-main, .modal) :is(input.form-control, textarea.form-control, .form-select),
-    .select2-container--bootstrap-5 .select2-search .select2-search__field {
-        font-size: 16px !important;
+    .app-main table.table:not(.tw-mcard):has(> thead > tr:first-child > th:nth-child(4))  { min-width: 560px; }
+    .app-main table.table:not(.tw-mcard):has(> thead > tr:first-child > th:nth-child(6))  { min-width: 760px; }
+    .app-main table.table:not(.tw-mcard):has(> thead > tr:first-child > th:nth-child(9))  { min-width: 1000px; }
+    .app-main table.table:not(.tw-mcard):has(> thead > tr:first-child > th:nth-child(13)) { min-width: 1300px; }
+
+    .app-main :is(.table-container, .table-responsive, .card-body):has(> table.tw-mcard) { overflow: visible !important; }
+    .app-main table.tw-mcard, .app-main table.tw-mcard > tbody { display: block; width: 100% !important; min-width: 0 !important; max-width: none !important; table-layout: auto !important; }
+    .app-main table.tw-mcard > colgroup, .app-main table.tw-mcard > thead { display: none; }
+    .app-main table.tw-mcard > tbody > tr {
+        display: block; margin: 0 0 10px; padding: 6px 12px;
+        border: 1px solid var(--tw-border, #e4e7ec); border-radius: 10px; background: var(--tw-surface, #fff);
     }
+    .app-main table.tw-mcard > tbody > tr > td {
+        display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        width: auto !important; min-width: 0 !important; max-width: none !important; position: static !important;
+        padding: 6px 0 !important; border: 0 !important; border-top: 1px solid var(--tw-line, #eaecf0) !important;
+        text-align: right !important; white-space: normal !important; overflow: visible !important; overflow-wrap: anywhere;
+        background: none !important; box-shadow: none !important;
+    }
+    .app-main table.tw-mcard > tbody > tr > td:first-child { border-top: 0 !important; }
+    .app-main table.tw-mcard > tbody > tr > td::before {
+        content: attr(data-label); flex: none; max-width: 40%; text-align: left;
+        font-size: 12px; font-weight: 600; color: var(--tw-muted, #667085);
+    }
+    .app-main table.tw-mcard > tbody > tr > td:not([data-label])::before,
+    .app-main table.tw-mcard > tbody > tr > td[data-label=""]::before { content: none; }
+    .app-main table.tw-mcard > tbody > tr > td:not([data-label]),
+    .app-main table.tw-mcard > tbody > tr > td[data-label=""] { justify-content: flex-end; }
+    .app-main table.tw-mcard > tbody > tr > td.tw-mcard-full { display: block; text-align: center !important; }
+    .app-main table.tw-mcard > tbody > tr > td.tw-mcard-full::before { content: none; }
 }
+/* 입력칸 글자 16px 규칙은 2026-12-25 삭제 — 주변 글자(13px)와 크기가 달라 보였음.
+   iOS 의 입력칸 자동 확대는 로더(base)가 터치 화면에서 viewport 에 maximum-scale=1 을 더해 막는다 */

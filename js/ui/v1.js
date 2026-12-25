@@ -3928,3 +3928,65 @@
         try { global.getSelection().removeAllRanges(); } catch (err) { /* 무시 */ }
     });
 })(window);
+
+/* ── 휴대폰 표 → 카드(2026-12-25): 머리글이 한 줄인 표에 .tw-mcard 를 붙이고 칸마다 머리글 이름(data-label)을 단다.
+ *   모양은 theme v1.css 의 좁은 화면 규칙이 바꾼다(PC 는 영향 없음). 머리글이 두 줄 이상이거나 칸을 합친 머리글은 제외
+ *   빼려면 <table data-tw-mcard="off">. 다시 그리는 표는 MutationObserver 로 따라간다 */
+(function (global) {
+    'use strict';
+    var TABLE = '.app-main table.table';
+    function eligible(t) {
+        if (t.getAttribute('data-tw-mcard') === 'off' || t.closest('.modal')) return false;
+        var rows = t.tHead ? t.tHead.rows : [];
+        if (rows.length !== 1) return false;
+        for (var i = 0; i < rows[0].cells.length; i++) if (rows[0].cells[i].colSpan > 1) return false;
+        return true;
+    }
+    function label(t) {
+        if (!eligible(t)) { t.classList.remove('tw-mcard'); return; }
+        t.classList.add('tw-mcard');
+        var heads = Array.prototype.map.call(t.tHead.rows[0].cells, function (th) { return th.textContent.trim(); });
+        Array.prototype.forEach.call(t.tBodies, function (tb) {
+            Array.prototype.forEach.call(tb.rows, function (tr) {
+                Array.prototype.forEach.call(tr.cells, function (td, i) {
+                    if (td.colSpan > 1) { td.classList.add('tw-mcard-full'); return; }   // '결과 없음' 같은 한 칸 행
+                    var h = heads[i] || '';
+                    if (td.getAttribute('data-label') !== h) td.setAttribute('data-label', h);
+                });
+            });
+        });
+    }
+    var seen = new WeakSet();
+    function scan() {
+        document.querySelectorAll(TABLE).forEach(function (t) {
+            label(t);
+            if (seen.has(t)) return;
+            seen.add(t);
+            var busy = false;
+            new MutationObserver(function () {
+                if (busy) return;
+                busy = true;                                   // data-label 을 다는 동안 생기는 변경은 무시
+                try { label(t); } finally { setTimeout(function () { busy = false; }, 0); }
+            }).observe(t, { childList: true, subtree: true });
+        });
+    }
+    function start() {
+        scan();
+        // 나중에 붙는 표(탭 전환·조회 뒤 그리기)
+        new MutationObserver(function (ms) {
+            for (var i = 0; i < ms.length; i++) {
+                for (var j = 0; j < ms[i].addedNodes.length; j++) {
+                    var n = ms[i].addedNodes[j];
+                    if (n.nodeType === 1 && (n.matches('table.table') || n.querySelector('table.table'))) { scan(); return; }
+                }
+            }
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+    // 좁은 화면에서만 일한다(PC 는 아무것도 하지 않음). 창을 좁히면 그때 시작
+    var mq = global.matchMedia ? global.matchMedia('(max-width: 767.98px)') : null, started = false;
+    function maybe() { if (!started && mq && mq.matches) { started = true; start(); } }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', maybe);
+    else maybe();
+    if (mq) (mq.addEventListener ? mq.addEventListener('change', maybe) : mq.addListener(maybe));
+    global.TwMobileCard = { refresh: function () { if (started) scan(); } };
+})(window);
