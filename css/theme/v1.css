@@ -569,6 +569,8 @@ body {
     /* 칸 안 묶음(배지 여러 개·버튼 줄)은 카드 폭 안에서 줄바꿈 */
     .app-main table.tw-mcard > tbody > tr > td > * { min-width: 0; max-width: 100%; }
     .app-main table.tw-mcard > tbody > tr > td :is(.d-flex, .btn-group, .tw-badges, div) { flex-wrap: wrap; white-space: normal; }
+    /* 칸 안 격자(권한 배지 자리 등)는 고정 열 대신 카드 폭에 맞춰 감기 */
+    .app-main table.tw-mcard > tbody > tr > td [class*="grid"] { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)) !important; min-width: 0 !important; flex: 1; }
     .app-main table.tw-mcard > tbody > tr > td::before {
         content: attr(data-label); flex: none; max-width: 40%; text-align: left;
         font-size: 12px; font-weight: 600; color: var(--tw-muted, #667085);
