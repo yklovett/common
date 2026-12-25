@@ -782,6 +782,9 @@
                 widths = nat.map(function (w, i) { return fixed[i] ? w : Math.min(w, cap); });
                 unit = 'px';
                 tableWidth = widths.reduce(function (a, w, i) { return a + (vis[i] ? w : 0); }, 0) + 'px';
+                // 표가 표 묶음보다 넓어지므로 표 묶음에 가로 스크롤(overflow: visible 이면 표가 밖으로 삐져나오거나 잘림, 2026-12-25)
+                //   (.overflow-visible 처럼 !important 클래스가 붙은 표 묶음도 있어 important 로 건다)
+                if (getComputedStyle(box).overflowX === 'visible') box.style.setProperty('overflow-x', 'auto', 'important');
             }
         }
 
@@ -926,6 +929,7 @@
             if (i >= 0) st.hidden.add(i);
         });
         if (st.hidden.size >= st.labels.length) st.hidden.clear();
+        st.boxW0 = table.parentElement ? table.parentElement.clientWidth : 0;   // 처음 표 묶음 폭(창을 좁혔는지 판단용)
         state.set(table, st);
         table.setAttribute('data-tw-columns', 'on');
         if (st.hidden.size || overflows(table)) apply(table);
@@ -1084,10 +1088,24 @@
                 } else if (overflows(t)) {
                     // 넘쳐서 맞추는 것이므로 '억지로 줄이지 않기' 한도를 그대로 적용(apply 를 refit 없이)
                     st.fitted = false; apply(t);
+                } else if (squeezed(st, t, w)) {
+                    // 서비스 CSS 가 열 폭을 % 로 고정한 표(table-layout: fixed)는 넘치지 않고 열이 함께 눌려 글자가 잘린다
+                    //   → 처음보다 좁혀 잘린 칸이 생기면 공통 맞춤으로 넘긴다(그 뒤로는 위 data-tw-fit 경로로 창 크기마다 다시 맞춤)
+                    refitResize(st, t, w);
                 }
             });
         }, 200);
     });
+    function squeezed(st, t, w) {
+        if (!st.boxW0 || w >= st.boxW0 - 1 || getComputedStyle(t).tableLayout !== 'fixed') return false;
+        var b = t.tBodies[0];
+        if (!b) return false;
+        for (var r = 0; r < b.rows.length && r < 30; r++) {
+            var cells = b.rows[r].cells;
+            for (var c = 0; c < cells.length; c++) if (cells[c].offsetWidth && cells[c].scrollWidth > cells[c].clientWidth + 1) return true;
+        }
+        return false;
+    }
     function refitResize(st, t, w) {
         if (!global.TwTable) return;
         // 사용자가 열을 숨기거나 바꾼 표는 그때처럼 한도 없이, 넘쳐서 맞춘 표는 '억지로 줄이지 않기' 한도(110px) 그대로
@@ -1095,6 +1113,9 @@
         if (!global.TwTable.fitColumns(t, st.leaves, auto ? { minCap: 110 } : null) && t.hasAttribute('data-tw-wide')) {
             var box = t.parentElement;
             if (box && getComputedStyle(box).overflowX === 'visible') box.style.setProperty('overflow-x', 'auto', 'important');
+            // 처음 모양으로 되돌렸는데 그 모양이 서비스 CSS 의 table-layout: fixed + 폭 100% 라 넘치지 않으면
+            // 열이 글자보다 좁게 눌린다 → 한도 없이 맞춰 긴 열 최소 72px·표를 넓혀 가로 스크롤(2026-12-25 pkg 빌드 이력 등)
+            if (!overflows(t) && getComputedStyle(t).tableLayout === 'fixed') global.TwTable.fitColumns(t, st.leaves, null);
         }
         st.boxW = w;
     }
