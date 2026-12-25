@@ -657,22 +657,32 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
     font-size: 16px;
     line-height: 1.5;
 }
+/* 탭 — 화면·창 안에서 내용을 바꿔 보는 줄(밑줄형, 2026-12-25). 도움말 창과 같은 규칙.
+ *   <ul class="nav tw-tabs mb-3" role="tablist"><li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" …>
+ *   nav-tabs 를 함께 쓰지 말 것(Bootstrap 상자 모양이 섞임). 색은 테마 변수라 다크 짝이 따로 필요 없다 */
+.tw-tabs,
 .modal.tw-help .tw-help-tabs {
     gap: 4px;
-    margin-bottom: 16px;
     border-bottom: 1px solid var(--tw-line);
 }
+.modal.tw-help .tw-help-tabs {
+    margin-bottom: 16px;
+}
+.tw-tabs .nav-link,
 .modal.tw-help .tw-help-tabs .nav-link {
     border: 0;
     border-bottom: 2px solid transparent;
     border-radius: 0;
     padding: 8px 12px;
+    font-size: 13px;
     color: var(--tw-muted);
     background: transparent;
 }
+.tw-tabs .nav-link:hover,
 .modal.tw-help .tw-help-tabs .nav-link:hover {
     color: var(--tw-text);
 }
+.tw-tabs .nav-link.active,
 .modal.tw-help .tw-help-tabs .nav-link.active {
     color: var(--tw-primary);
     border-bottom-color: var(--tw-primary);
