@@ -23,6 +23,7 @@
  *   TwFmt.emptyIcon(t)  → 사용자가 채울 수 있는 빈 칸(비고 등)의 점 세 개 아이콘 HTML. t=마우스 오버 문구(기본 '없음')
  *   TwFmt.isNone(v)     → 위 '값 없음' 판정
  *   TwFmt.ip(v)         → IP 표시(.tw-ip 고정폭 청록). 값이 없으면 '-', 쉼표로 여러 개면 각각 감쌈
+ *   TwFmt.project(v)·TwFmt.person(v) → 프로젝트 이름(남색)·사람 이름(자주색) 글자. 표는 셀 대신 머리글에 <th data-tw-type="project|person"> 만 적는다
  *   TwFmt.rate(v, o)    → 비율·진행률(.tw-rate 숫자+얇은 막대, 구간 색). v=숫자 또는 '45%'. o.invert=높을수록 나쁨, o.text=숫자 대신 표시 글자. 값 없으면 '-'
  *   ★ 내용이 '-' 뿐인 td·dd 에는 자동으로 .tw-none(연한 회색)이 붙는다(나중에 그려진 행 포함)
  *
@@ -73,6 +74,8 @@
         return s === '' || s === '-' || s === 'N/A';
     }
 
+    function typed(type, v) { return isNone(v) ? '<span class="tw-none">-</span>' : '<span data-tw-type="' + type + '">' + esc(v) + '</span>'; }
+
     global.TwFmt = {
         date: function (v) { return fmt(v, false, false); },
         dateTime: function (v) { return fmt(v, true, false); },
@@ -88,6 +91,8 @@
             if (isNone(v)) return '<span class="tw-none">-</span>';
             return String(v).split(',').map(function (x) { return '<span class="tw-ip">' + esc(x.trim()) + '</span>'; }).join(', ');
         },
+        project: function (v) { return typed('project', v); },
+        person: function (v) { return typed('person', v); },
         rate: function (v, o) {
             o = o || {};
             if (isNone(v)) return '<span class="tw-none">-</span>';
@@ -118,17 +123,61 @@
         var list = node.querySelectorAll(NONE_SEL);
         for (var i = 0; i < list.length; i++) markNone(list[i]);
     }
+
+    // 타입별 글자색 — 머리글 <th data-tw-type> 의 열에 있는 칸(td)에 같은 속성을 붙인다(색은 ui v1.css)
+    // 열 위치는 colspan·rowspan 을 풀어서 센다. 여러 열에 걸친 칸(안내 문구·합계)은 제외
+    function eachCell(rows, fn) {
+        var carry = [];
+        Array.prototype.forEach.call(rows, function (tr) {
+            var col = 0;
+            Array.prototype.forEach.call(tr.cells, function (c) {
+                while (carry[col] > 0) carry[col++]--;
+                var span = c.colSpan || 1, rs = c.rowSpan || 1;
+                fn(c, col, span);
+                for (var k = 0; k < span; k++) carry[col + k] = rs - 1;
+                col += span;
+            });
+            for (; col < carry.length; col++) if (carry[col] > 0) carry[col]--;
+        });
+    }
+    function markTypes(table) {
+        if (!table.tHead || (!table._twTyped && !table.tHead.querySelector('th[data-tw-type]'))) return;
+        table._twTyped = true;
+        var types = [];
+        eachCell(table.tHead.rows, function (th, col, span) { if (span === 1) types[col] = th.getAttribute('data-tw-type'); });
+        Array.prototype.forEach.call(table.tBodies, function (body) {
+            eachCell(body.rows, function (td, col, span) {
+                if (td.tagName !== 'TD') return;
+                var type = span === 1 ? types[col] : null;
+                if (type) {
+                    if (td.getAttribute('data-tw-type') !== type) td.setAttribute('data-tw-type', type);
+                    td._twTyped = true;
+                } else if (td._twTyped) { td.removeAttribute('data-tw-type'); td._twTyped = false; }
+            });
+        });
+    }
+
     function startNoneMarker() {
         scan(document.body);
+        document.querySelectorAll('table').forEach(markTypes);
         if (!global.MutationObserver) return;
         new MutationObserver(function (muts) {
-            var seen = new Set();
+            var seen = new Set(), tables = new Set();
             muts.forEach(function (m) {
                 var t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
                 var cell = t && t.closest ? t.closest(NONE_SEL) : null;
                 if (cell && !seen.has(cell)) { seen.add(cell); markNone(cell); }
-                if (m.type === 'childList') m.addedNodes.forEach(function (n) { if (n.nodeType === 1) scan(n); });
+                if (m.type !== 'childList') return;
+                var tb = t && t.closest ? t.closest('table') : null;
+                if (tb && !cell) tables.add(tb);
+                m.addedNodes.forEach(function (n) {
+                    if (n.nodeType !== 1) return;
+                    scan(n);
+                    if (n.tagName === 'TABLE') tables.add(n);
+                    else n.querySelectorAll('table').forEach(function (x) { tables.add(x); });
+                });
             });
+            tables.forEach(markTypes);
         }).observe(document.body, { childList: true, subtree: true, characterData: true });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startNoneMarker);

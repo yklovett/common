@@ -486,6 +486,16 @@ button.tw-stat.active { box-shadow: inset 0 0 0 2px var(--tw-primary, #2f6fed); 
 .tw-ip { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .96em; font-weight: 600; color: #0f766e; }
 html[data-tw-theme="dark"] .tw-ip { color: #5eead4; }
 
+/* ── 타입별 글자색 data-tw-type (2026-12-25 사용자 선택 A안) — 프로젝트 이름 남색 · 사람 이름 자주색
+ *   표   : 머리글에만 <th data-tw-type="project|person"> → ui v1.js 가 그 열의 칸(td)에 같은 속성을 붙임(나중에 그려진 행 포함)
+ *   그 밖: <span data-tw-type="project">이름</span> 또는 JS 로 TwFmt.project(v)·TwFmt.person(v)(값 없으면 '-')
+ *   이름 값에만 쓴다 — 건수·상태·프로젝트 키·아이디 열은 대상 아님. 부서·호스트명·버전은 검정 유지 */
+:root { --tw-t-project: #3730a3; --tw-t-person: #86198f; }
+html[data-tw-theme="dark"] { --tw-t-project: #b4b8f5; --tw-t-person: #e3b1ea; }
+[data-tw-type="project"][data-tw-type]:not(th, .tw-none) { color: var(--tw-t-project); }
+[data-tw-type="person"][data-tw-type]:not(th, .tw-none) { color: var(--tw-t-person); }
+[data-tw-type][data-tw-type]:not(th) a:not(.btn, .dropdown-item) { color: inherit; }
+
 /* ── 바뀐 값 표시 ───────────────────────────────────────────────────────────
  *   값: <span class="tw-diff"><del>이전</del><i class="bi bi-arrow-right"></i><ins>이후</ins></span>
  *   줄: <div class="tw-diff-lines"><div class="same">…</div><div class="del">…</div><div class="add">…</div></div>
