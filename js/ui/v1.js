@@ -1140,8 +1140,15 @@
         });
         state.forEach(function (st, t) { if (!t.isConnected) state.delete(t); });
         roots.forEach(scan);
-        dirty.forEach(function (t) { apply(t); });   // forEach(apply) 는 둘째 인자가 refit 으로 들어가므로 감싼다
+        dirty.forEach(function (t) { noteBoxW(state.get(t), t); apply(t); });   // forEach(apply) 는 둘째 인자가 refit 으로 들어가므로 감싼다
     });
+    // 처음 표 묶음 폭 — 표가 붙는 순간은 화면 배치 전이라 좁게 잡힐 수 있어 데이터가 그려질 때·페이지 로드 뒤에 큰 값으로 고침
+    //   (창을 이보다 좁혀야 서비스 CSS 고정 배치 표를 공통 맞춤으로 넘김 — squeezed)
+    function noteBoxW(st, t) {
+        var w = st && t.parentElement ? t.parentElement.clientWidth : 0;
+        if (w > (st && st.boxW0 || 0)) st.boxW0 = w;
+    }
+    window.addEventListener('load', function () { state.forEach(function (st, t) { noteBoxW(st, t); }); });
 
     function start() {
         scan(document);
