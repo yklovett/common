@@ -3305,7 +3305,7 @@
 /* 날짜 칸 공통 달력 TwDate (2026-12-15 사용자 선택 A안, 전 서비스 공통)
  *   화면의 모든 <input type="date"> 를 자동으로 flatpickr(한국어) 달력으로 바꾼다. 서비스 코드는 바꿀 것 없음
  *   - 값은 그대로 'YYYY-MM-DD'. input.value 읽기·쓰기, change 이벤트, min·max 속성(나중에 바꿔도) 그대로 동작
- *   - 칸에 직접 입력 가능: 20261201 · 2026.12.01 · 2026-12-01 · 2026/12/1 모두 인식. 월·일만(0101 · 1.1 · 12/25)은 올해로
+ *   - 칸에 직접 입력 가능: 20261201 · 2026.12.01 · 2026-12-01 · 2026/12/1 모두 인식. 월·일만(0101 · 1.1 · 12/25)은 올해, 일만(01 · 1)은 올해 이번 달
  *   - 일요일 빨강·토요일 파랑, 오늘 테두리, 아래 '오늘'·'지우기'(required 칸은 '오늘'만)
  *   - 바뀐 칸은 type="text" + data-tw-date. TwFilterStore 는 이 칸도 날짜로 보고 저장하지 않음
  *   - 제외: data-tw-native 를 단 칸(브라우저 기본 달력 유지)
@@ -3318,11 +3318,14 @@
     var ymd = function (d) { return d ? d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) : ''; };
     function parse(s) {
         var m = /^\s*(\d{4})[-.\/ ]?(\d{1,2})[-.\/ ]?(\d{1,2})\s*$/.exec(s || '');
-        // 연도 없이 월·일만(0101 · 1.1 · 01-01 · 12/25)이면 올해(2026-12-25)
+        // 연도 없이 월·일만(0101 · 1.1 · 01-01 · 12/25)이면 올해, 일만(1 · 01)이면 올해 이번 달(2026-12-25)
         if (!m) {
+            var now = new Date();
             var md = /^\s*(?:(\d{2})(\d{2})|(\d{1,2})[-.\/ ](\d{1,2}))\s*$/.exec(s || '');
-            if (!md) return null;
-            m = [null, new Date().getFullYear(), md[1] || md[3], md[2] || md[4]];
+            var dd = /^\s*(\d{1,2})\s*$/.exec(s || '');
+            if (md) m = [null, now.getFullYear(), md[1] || md[3], md[2] || md[4]];
+            else if (dd) m = [null, now.getFullYear(), now.getMonth() + 1, dd[1]];
+            else return null;
         }
         var d = new Date(+m[1], +m[2] - 1, +m[3]);
         return d.getMonth() === +m[2] - 1 ? d : null;
