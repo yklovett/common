@@ -532,13 +532,13 @@ body {
        라벨이 위에 한 줄을 따로 차지하지 않아 필터 2~3개는 한 줄, 4~5개는 두 줄 */
     .app-main .filter-row > :is([class*="col"], .filter-item):has(> .form-label + :is(input, select, textarea, .input-group, .form-select, .form-control)) {
         flex: 1 1 120px; max-width: 100%; width: auto;
-        flex-direction: row !important; align-items: center !important; gap: 6px;
+        flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; gap: 6px;
     }
     .app-main .filter-row > :is([class*="col"], .filter-item):has(> .form-label + :is(input, select, textarea, .input-group, .form-select, .form-control)) > .form-label {
         margin: 0 !important; flex: none; white-space: nowrap; font-size: 12px;
     }
     .app-main .filter-row > :is([class*="col"], .filter-item):has(> .form-label + :is(input, select, textarea, .input-group, .form-select, .form-control)) > .form-label + * {
-        flex: 1 1 auto; width: auto !important; min-width: 0 !important; max-width: none !important;
+        flex: 1 1 0; width: auto !important; min-width: 0 !important; max-width: none !important;
     }
 
     /* 서비스가 한 줄로 고정한 필터 줄(.row.flex-nowrap — Bootstrap 이 !important) */
