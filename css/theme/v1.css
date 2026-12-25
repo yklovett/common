@@ -539,9 +539,9 @@ body {
         scrollbar-width: none;
     }
 
-    /* 표 → 카드(2026-12-25 사용자 지적 '가로 스크롤 많은 모바일 페이지'): 머리글이 한 줄인 표는 ui v1.js 가 .tw-mcard 를 붙이고
+    /* 표 → 카드(2026-12-25 사용자 지적 '가로 스크롤 많은 모바일 페이지'): ui v1.js 가 표에 .tw-mcard 를 붙이고
        칸마다 머리글 이름(data-label)을 단다 → 행마다 카드, 칸마다 '이름 — 값' 한 줄. 가로 스크롤 없음
-       머리글이 두 줄 이상(묶음 머리)이거나 data-tw-mcard="off" 인 표만 예전처럼 최소 폭 + 가로 스크롤 */
+       본문 칸을 세로로 합친 표·data-tw-mcard="off" 인 표만 예전처럼 최소 폭 + 가로 스크롤 */
     .app-main :is(.table-container, .table-responsive, .card-body):has(> table.table:not(.tw-mcard)) {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
@@ -566,6 +566,9 @@ body {
         background: none !important; box-shadow: none !important;
     }
     .app-main table.tw-mcard > tbody > tr > td:first-child { border-top: 0 !important; }
+    /* 칸 안 묶음(배지 여러 개·버튼 줄)은 카드 폭 안에서 줄바꿈 */
+    .app-main table.tw-mcard > tbody > tr > td > * { min-width: 0; max-width: 100%; }
+    .app-main table.tw-mcard > tbody > tr > td :is(.d-flex, .btn-group, .tw-badges, div) { flex-wrap: wrap; white-space: normal; }
     .app-main table.tw-mcard > tbody > tr > td::before {
         content: attr(data-label); flex: none; max-width: 40%; text-align: left;
         font-size: 12px; font-weight: 600; color: var(--tw-muted, #667085);

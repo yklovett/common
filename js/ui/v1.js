@@ -3934,29 +3934,54 @@
     });
 })(window);
 
-/* ── 휴대폰 표 → 카드(2026-12-25): 머리글이 한 줄인 표에 .tw-mcard 를 붙이고 칸마다 머리글 이름(data-label)을 단다.
- *   모양은 theme v1.css 의 좁은 화면 규칙이 바꾼다(PC 는 영향 없음). 머리글이 두 줄 이상이거나 칸을 합친 머리글은 제외
+/* ── 휴대폰 표 → 카드(2026-12-25): 표에 .tw-mcard 를 붙이고 칸마다 머리글 이름(data-label)을 단다.
+ *   모양은 theme v1.css 의 좁은 화면 규칙이 바꾼다(PC 는 영향 없음). 묶음 머리(두 줄)는 '묶음 이름 칸 이름', 본문 칸을 세로로 합친 표만 제외
  *   빼려면 <table data-tw-mcard="off">. 다시 그리는 표는 MutationObserver 로 따라간다 */
 (function (global) {
     'use strict';
     var TABLE = '.app-main table.table';
+    // 머리글 칸 이름을 열마다 펼친다 — 묶음 머리(두 줄, colspan·rowspan)는 '묶음 이름 + 칸 이름'
+    function headNames(t) {
+        var grid = [], rows = t.tHead.rows;
+        for (var r = 0; r < rows.length; r++) {
+            grid[r] = grid[r] || [];
+            var c = 0;
+            Array.prototype.forEach.call(rows[r].cells, function (th) {
+                while (grid[r][c] !== undefined) c++;
+                var txt = th.textContent.trim();
+                for (var dr = 0; dr < th.rowSpan; dr++) {
+                    grid[r + dr] = grid[r + dr] || [];
+                    for (var dc = 0; dc < th.colSpan; dc++) grid[r + dr][c + dc] = txt;
+                }
+                c += th.colSpan;
+            });
+        }
+        var n = Math.max.apply(null, grid.map(function (g) { return g.length; }));
+        var out = [];
+        for (var i = 0; i < n; i++) {
+            var parts = [];
+            grid.forEach(function (g) { var v = g[i]; if (v && parts[parts.length - 1] !== v) parts.push(v); });
+            out.push(parts.join(' '));
+        }
+        return out;
+    }
     function eligible(t) {
         if (t.getAttribute('data-tw-mcard') === 'off' || t.closest('.modal')) return false;
-        var rows = t.tHead ? t.tHead.rows : [];
-        if (rows.length !== 1) return false;
-        for (var i = 0; i < rows[0].cells.length; i++) if (rows[0].cells[i].colSpan > 1) return false;
-        return true;
+        if (!t.tHead || !t.tHead.rows.length) return false;
+        return !t.querySelector(':scope > tbody > tr > td[rowspan]:not([rowspan="1"])');   // 본문 칸을 세로로 합친 표는 칸 이름을 맞출 수 없음
     }
     function label(t) {
         if (!eligible(t)) { t.classList.remove('tw-mcard'); return; }
         t.classList.add('tw-mcard');
-        var heads = Array.prototype.map.call(t.tHead.rows[0].cells, function (th) { return th.textContent.trim(); });
+        var heads = headNames(t);
         Array.prototype.forEach.call(t.tBodies, function (tb) {
             Array.prototype.forEach.call(tb.rows, function (tr) {
-                Array.prototype.forEach.call(tr.cells, function (td, i) {
-                    if (td.colSpan > 1) { td.classList.add('tw-mcard-full'); return; }   // '결과 없음' 같은 한 칸 행
-                    var h = heads[i] || '';
+                var col = 0;
+                Array.prototype.forEach.call(tr.cells, function (td) {
+                    if (td.colSpan > 1 && tr.cells.length === 1) { td.classList.add('tw-mcard-full'); col += td.colSpan; return; }   // '결과 없음'·펼친 상세 행
+                    var h = heads[col] || '';
                     if (td.getAttribute('data-label') !== h) td.setAttribute('data-label', h);
+                    col += td.colSpan;
                 });
             });
         });
