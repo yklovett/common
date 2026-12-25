@@ -91,6 +91,8 @@
                 if (/\/(logout|login)(\?|#|$)/.test(links[i].getAttribute('href'))) { before = links[i].closest('li') || links[i]; break; }
             }
         }
+        // 칩이 먼저 그려졌으면 칩은 <li> 안에 있다 — 그 안에 끼우면 두 줄이 되므로 <li> 앞에 놓는다(2026-12-25)
+        if (before) before = before.closest('li') || before;
         if (!before || !before.parentNode) return;
         var tag = /^(UL|OL)$/.test(before.parentNode.tagName) ? 'li' : 'div';
         box = el(tag, 'tw-help');

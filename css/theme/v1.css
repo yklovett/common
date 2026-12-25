@@ -100,6 +100,11 @@ body {
     overflow: clip;
 }
 
+/* 카드 안 드롭다운을 연 동안만 — 목록이 카드 아래에서 잘리지 않게(2026-12-25) */
+.app-main .card:has(.dropdown-menu.show) {
+    overflow: visible;
+}
+
 .app-main .card-header {
     background: var(--tw-surface-2);
     border-bottom: 1px solid var(--tw-border);
@@ -532,19 +537,23 @@ body {
     /* 필터 칸(라벨 + 입력 하나) — 라벨을 입력칸 왼쪽에 붙이고 칸을 폭에 맞춰 나눔(2026-12-25 '필터 4개인데 높이를 너무 차지')
        라벨이 위에 한 줄을 따로 차지하지 않아 필터 2~3개는 한 줄, 4~5개는 두 줄
        .filter-row 가 아닌 일반 .row 필터(pkg·server)·체크 드롭다운·검색 목록 입력도 같이(모달 안은 제외) */
-    .app-main :is(.filter-row, .row):not(.modal *) > :is([class*="col"], .filter-item):has(> .form-label + :is(input, select, textarea, .input-group, .form-select, .form-control, .dropdown, .searchable-input-wrapper)) {
+    .app-main :is(.filter-row, .row):not(.modal *):not(:has(> * > .form-label ~ .form-text, > * > .form-label :is(.text-danger, .req-mark))) > :is([class*="col"], .filter-item):has(> .form-label + :is(input, select, textarea, .input-group, .form-select, .form-control, .dropdown, .searchable-input-wrapper)) {
         flex: 1 1 120px !important; min-width: 0; max-width: 100%; width: auto;   /* 서비스가 칸 폭을 고정해도(flex: 0 0 96px 등) 휴대폰은 폭에 맞춰 나눔 */
         display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; gap: 6px;
     }
-    .app-main :is(.filter-row, .row):not(.modal *) > :is([class*="col"], .filter-item):has(> .form-label + :is(input, select, textarea, .input-group, .form-select, .form-control, .dropdown, .searchable-input-wrapper)) > .form-label {
+    .app-main :is(.filter-row, .row):not(.modal *):not(:has(> * > .form-label ~ .form-text, > * > .form-label :is(.text-danger, .req-mark))) > :is([class*="col"], .filter-item):has(> .form-label + :is(input, select, textarea, .input-group, .form-select, .form-control, .dropdown, .searchable-input-wrapper)) > .form-label {
         margin: 0 !important; flex: none; width: auto !important; white-space: nowrap; font-size: 12px;   /* 서비스가 라벨을 width:100% 로 둬도 */
     }
-    .app-main :is(.filter-row, .row):not(.modal *) > :is([class*="col"], .filter-item):has(> .form-label + :is(input, select, textarea, .input-group, .form-select, .form-control, .dropdown, .searchable-input-wrapper)) > .form-label + * {
+    .app-main :is(.filter-row, .row):not(.modal *):not(:has(> * > .form-label ~ .form-text, > * > .form-label :is(.text-danger, .req-mark))) > :is([class*="col"], .filter-item):has(> .form-label + :is(input, select, textarea, .input-group, .form-select, .form-control, .dropdown, .searchable-input-wrapper)) > .form-label + * {
         flex: 1 1 0; width: auto !important; min-width: 0 !important; max-width: none !important;
     }
 
-    .app-main :is(.filter-row, .row):not(.modal *):has(> :is([class*="col"], .filter-item) > .form-label + :is(input, select, textarea, .input-group, .form-select, .form-control, .dropdown, .searchable-input-wrapper)) {
+    .app-main :is(.filter-row, .row):not(.modal *):not(:has(> * > .form-label ~ .form-text, > * > .form-label :is(.text-danger, .req-mark))):has(> :is([class*="col"], .filter-item) > .form-label + :is(input, select, textarea, .input-group, .form-select, .form-control, .dropdown, .searchable-input-wrapper)) {
         row-gap: 6px;   /* 라벨 옆 배치로 줄이 낮아져 위아래 칸이 붙지 않게 */
+    }
+    /* 등록·설정 폼(필수 표시나 설명 글이 붙은 줄)은 필터가 아니다 — 라벨을 위에 두고 한 줄에 한 칸. 옆에 붙이면 입력칸이 찌그러지고 글자가 겹친다 */
+    .app-main :is(.filter-row, .row):not(.modal *):has(> * > .form-label ~ .form-text, > * > .form-label :is(.text-danger, .req-mark)) > [class*="col"]:has(> .form-label) {
+        flex: 0 0 100% !important; width: 100% !important; max-width: 100% !important;
     }
     .app-main .form-label.tw-mlabel-empty { display: none !important; }   /* 버튼 칸 위 빈 라벨(ui v1.js 가 표시) */
 
