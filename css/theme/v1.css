@@ -561,6 +561,7 @@ body {
     .app-main table.tw-mcard > tbody > tr > td {
         display: flex; justify-content: space-between; align-items: center; gap: 12px;
         width: auto !important; min-width: 0 !important; max-width: none !important; position: static !important;
+        height: auto !important; min-height: 0 !important; max-height: none !important; flex-wrap: wrap;
         padding: 6px 0 !important; border: 0 !important; border-top: 1px solid var(--tw-line, #eaecf0) !important;
         text-align: right !important; white-space: normal !important; overflow: visible !important; overflow-wrap: anywhere;
         background: none !important; box-shadow: none !important;
