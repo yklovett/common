@@ -240,6 +240,8 @@ function validateLoginForm(event) {
 
     if (!userid.value.trim() || !userpw.value.trim()) {
         notifyUser('warning', 'ID와 비밀번호를 모두 입력해 주세요.');
+        var empty = !userid.value.trim() ? userid : userpw;
+        if (window.TwMotion) TwMotion.shake(empty); else empty.focus();
         return false;
     }
 
