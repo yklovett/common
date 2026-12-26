@@ -766,16 +766,16 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
 :is(.tw-tabs, .modal.tw-help .tw-help-tabs):not(.tw-tabs-js) .nav-link.active::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 2px; border-radius: 2px; background: var(--tw-primary);
 }
-/* 미끄러지는 밑줄 — 공통 JS 가 넣고 left·width 를 옮긴다 */
+/* 미끄러지는 밑줄 — 공통 JS 가 넣고 transform(translateX)·width 를 옮긴다 */
 .tw-tabs-ind {
     position: absolute; bottom: -1px; left: 0; width: 0; height: 2px; border-radius: 2px;
     background: var(--tw-primary); pointer-events: none; list-style: none;
-    transition: left .22s cubic-bezier(.3, .7, .2, 1), width .22s cubic-bezier(.3, .7, .2, 1);
+    transition: transform .22s cubic-bezier(.3, .7, .2, 1), width .22s cubic-bezier(.3, .7, .2, 1);
 }
 .tw-tabs-bg {
     position: absolute; top: 0; left: 0; width: 0; height: 30px; border-radius: 6px; z-index: 0;
     background: var(--tw-primary-soft); pointer-events: none; list-style: none;
-    transition: left .22s cubic-bezier(.3, .7, .2, 1), width .22s cubic-bezier(.3, .7, .2, 1);
+    transition: transform .22s cubic-bezier(.3, .7, .2, 1), width .22s cubic-bezier(.3, .7, .2, 1);
 }
 .tw-tabs-ind.tw-tabs-ind-now, .tw-tabs-bg.tw-tabs-ind-now { transition: none; }
 @media (prefers-reduced-motion: reduce) { .tw-tabs-ind, .tw-tabs-bg { transition: none; } .tw-tabs .nav-link { transition: none; } }
@@ -1386,3 +1386,8 @@ th.sortable:focus-visible,
     white-space: nowrap;
     z-index: 2;
 }
+
+/* TwBusy — 새로고침 아이콘(bi-arrow-clockwise·bi-arrow-repeat) 버튼은 스피너로 바꾸지 않고 그 아이콘이 처리 중 계속 돈다(12-26) */
+i.tw-busy-rot { display: inline-block; animation: tw-spin-smooth .8s linear infinite; }
+@keyframes tw-spin-smooth { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { i.tw-busy-rot { animation-duration: 2.4s; } }

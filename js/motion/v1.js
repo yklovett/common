@@ -301,6 +301,15 @@
         clearTimeout(tb.__twArmT);
         tb.__twArm = null;
     }
+    function rise(tb) {
+        var rows = tb.rows;
+        for (var i = 0, n = 0; i < rows.length && n < 12; i++) {
+            if (rows[i].classList.contains('tw-state-row')) continue;
+            rows[i].animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }],
+                { duration: 160, delay: n * 8, easing: EASE, fill: 'backwards' });
+            n++;
+        }
+    }
     function arm(tb) {
         if (!tb || !moving() || !global.MutationObserver) return;
         tb.__twLoadedAt = Date.now();
@@ -313,13 +322,10 @@
                 return;
             }
             disarm(tb);
-            if (!visible(tb)) return;
-            for (var i = 0, n = 0; i < rows.length && n < 12; i++) {
-                if (rows[i].classList.contains('tw-state-row')) continue;
-                rows[i].animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }],
-                    { duration: 160, delay: n * 8, easing: EASE, fill: 'backwards' });
-                n++;
-            }
+            if (visible(tb)) { rise(tb); return; }
+            // 모달을 열면서 불러온 표는 응답이 창보다 먼저 와 아직 안 보임 — 창이 다 열린 뒤 떠오르게(12-26 점검)
+            var m = tb.closest('.modal');
+            if (m) m.addEventListener('shown.bs.modal', function () { if (visible(tb)) rise(tb); }, { once: true });
         });
         tb.__twArm.observe(tb, { childList: true });
         tb.__twArmT = setTimeout(function () { disarm(tb); }, 60000);
@@ -339,6 +345,7 @@
 
     /* ── 7 정렬: 화살표 회전 + 행이 새 자리로 이동(FLIP, 행 300개 이하) ── */
     function rowKey(r) { return r.textContent.replace(/\s+/g, ' ').trim(); }
+    function shownRows(tb) { return Array.prototype.filter.call(tb.rows, function (r) { return r.getClientRects().length; }); }
     function sortOf(th) { return th.classList.contains('sort-asc') ? 'asc' : th.classList.contains('sort-desc') ? 'desc' : ''; }
     doc.addEventListener('click', function (e) {
         var th = e.target.closest && e.target.closest('th.sortable');
@@ -358,9 +365,10 @@
             setTimeout(function () { ao.disconnect(); }, 3000);
         }
         var tb = table.tBodies[0];
-        if (!tb || tb.rows.length < 2 || tb.rows.length > 300) return;
+        var vis = tb ? shownRows(tb) : [];
+        if (vis.length < 2 || vis.length > 300) return;
         var first = new Map();
-        Array.prototype.forEach.call(tb.rows, function (r) {
+        vis.forEach(function (r) {
             var k = rowKey(r);
             if (!first.has(k)) first.set(k, []);
             first.get(k).push(r.getBoundingClientRect().top);
@@ -373,9 +381,11 @@
             if (!rows.length || rows[0].classList.contains('tw-state-row')) return;   // 서버 정렬: 불러오는 중 행은 지나간다
             mo.disconnect();
             clearTimeout(moT);
-            if ((body.__twLoadedAt || 0) >= at || rows.length > 300) return;          // 불러오는 중 표시 뒤 첫 그림은 6 이 맡음
+            if ((body.__twLoadedAt || 0) >= at) return;                               // 불러오는 중 표시 뒤 첫 그림은 6 이 맡음
+            var now = shownRows(body);
+            if (now.length > 300) return;
             var vh = global.innerHeight;
-            Array.prototype.forEach.call(rows, function (r) {
+            now.forEach(function (r) {
                 var list = first.get(rowKey(r));
                 if (!list || !list.length) return;
                 var from = list.shift(), to = r.getBoundingClientRect().top, d = from - to;
@@ -396,8 +406,25 @@
         }
         return null;
     }
+    var pageT = null, pageAt = 0;
+    function pageShadow() {
+        if (!pageT || Date.now() - pageAt > 2000) {
+            pageAt = Date.now();
+            pageT = Array.prototype.filter.call(doc.querySelectorAll('table'), function (t) {
+                var c = t.tHead && t.tHead.rows[0] && t.tHead.rows[0].cells[0];
+                return c && t.getClientRects().length && getComputedStyle(c).position === 'sticky';
+            }).slice(0, 5);
+            pageT.forEach(function (t) { t.classList.add('tw-m-shead'); });
+        }
+        pageT.forEach(function (t) {
+            var c = t.tHead.rows[0].cells[0];
+            var on = c.getBoundingClientRect().top - t.getBoundingClientRect().top > 1;
+            if (on !== !!t.__twPageScrolled) { t.__twPageScrolled = on; if (!t.__twScrolled) t.classList.toggle('tw-m-scrolled', on); }
+        });
+    }
     doc.addEventListener('scroll', function (e) {
         var b = e.target;
+        if (b === doc) { pageShadow(); return; }
         if (!b || b.nodeType !== 1) return;
         var t = b.__twSTable;
         if (t && !b.contains(t)) t = undefined;
@@ -407,7 +434,7 @@
         }
         if (!t) return;
         var on = b.scrollTop > 0;
-        if (on !== !!t.__twScrolled) { t.__twScrolled = on; t.classList.toggle('tw-m-scrolled', on); }
+        if (on !== !!t.__twScrolled) { t.__twScrolled = on; t.classList.toggle('tw-m-scrolled', on || !!t.__twPageScrolled); }
     }, { capture: true, passive: true });
 
     /* ── 2 보기 전환 칩 — 사용자가 누르거나 키보드로 바꿀 때만(코드로 바꾼 복원 값은 움직이지 않음) ── */

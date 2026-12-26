@@ -327,6 +327,7 @@
     'use strict';
     if (global.TwBusy) return;
 
+    function isRefresh(i) { return i.classList.contains('bi-arrow-clockwise') || i.classList.contains('bi-arrow-repeat'); }
     global.TwBusy = async function (btn, fn) {
         if (!btn) return fn();
         if (btn.getAttribute('aria-busy') === 'true') return;
@@ -337,7 +338,9 @@
         var wasDisabled = btn.disabled;
         btn.setAttribute('aria-busy', 'true');
         btn.disabled = true;
-        if (icon) {
+        if (icon && isRefresh(icon)) {
+            spin = icon; icon.classList.add('tw-busy-rot');   // 새로고침 아이콘은 그 자리에서 계속 돎(공통 움직임 32)
+        } else if (icon) {
             icon.replaceWith(spin);
         } else {
             spin.style.marginRight = '.35em';
@@ -350,7 +353,7 @@
             global.TwErrorToast(e);
             throw e;
         } finally {
-            if (icon) spin.replaceWith(icon); else spin.remove();
+            if (spin === icon) icon.classList.remove('tw-busy-rot'); else if (icon) spin.replaceWith(icon); else spin.remove();
             btn.disabled = wasDisabled;
             btn.removeAttribute('aria-busy');
         }
@@ -375,13 +378,14 @@
             tracks.set(btn, t);
             btn.setAttribute('aria-busy', 'true');
             btn.disabled = true;
-            if (icon) icon.replaceWith(spin); else { spin.style.marginRight = '.35em'; btn.insertBefore(spin, btn.firstChild); }
+            if (icon && isRefresh(icon)) { t.spin = icon; icon.classList.add('tw-busy-rot'); }
+            else if (icon) icon.replaceWith(spin); else { spin.style.marginRight = '.35em'; btn.insertBefore(spin, btn.firstChild); }
         }
         t.n++;
         var done = function () {
             if (--t.n > 0) return;
             tracks.delete(btn);
-            if (t.icon) t.spin.replaceWith(t.icon); else t.spin.remove();
+            if (t.spin === t.icon) t.icon.classList.remove('tw-busy-rot'); else if (t.icon) t.spin.replaceWith(t.icon); else t.spin.remove();
             btn.disabled = t.wasDisabled;
             btn.removeAttribute('aria-busy');
         };
@@ -4179,7 +4183,7 @@
         // 창이 열리며 커지는 중(transform)에도 맞게 레이아웃 값(offset)으로 잰다 — ul 이 position: relative 라 offsetParent 가 ul
         var left = 0, top = 0, n = on;
         while (n && n !== ul) { left += n.offsetLeft; top += n.offsetTop; n = n.offsetParent; }
-        ms.forEach(function (el) { el.style.left = left + 'px'; el.style.width = on.offsetWidth + 'px'; });
+        ms.forEach(function (el) { el.style.transform = 'translateX(' + left + 'px)'; el.style.width = on.offsetWidth + 'px'; });   // left 대신 transform(화면이 바빠도 끊기지 않게)
         ms[0].style.top = top + 'px';
         ms[0].style.height = on.offsetHeight + 'px';
         if (now) ms.forEach(function (el) { void el.offsetWidth; el.classList.remove('tw-tabs-ind-now'); });

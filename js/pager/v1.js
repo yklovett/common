@@ -269,6 +269,7 @@
                 var label = v === 'auto' ? '자동(' + (mode === 'auto' ? size : autoSize()) + ')' : v;
                 return '<option value="' + v + '"' + (String(v) === mode ? ' selected' : '') + '>' + label + '</option>';
             }).join('');
+            var oldB = el.querySelector('.tw-pager-info b');
             el.innerHTML = info + '<span class="tw-pager-spacer"></span>' +
                 '<div class="tw-pager-pages">' +
                 '<button type="button" data-p="1" title="처음"' + first + '>«</button>' +
@@ -281,6 +282,17 @@
                 '<span class="tw-pager-jump"><input type="number" min="1" max="' + last + '" placeholder="' + page + '" data-role="jump">' +
                 '<button type="button" class="tw-pager-go" data-role="go">이동</button></span>';
             slideChip(prevX, prevOn ? Number(prevOn.dataset.p) : null, page);
+            rollTotal(oldB);
+        }
+
+        // 총 건수가 바뀌면 자리마다 굴림(공통 motion v1 TwMotion.count) — 첫 표시·0건에서 시작할 때는 그대로, 굴리는 중 다시 그리면 그 숫자를 옮겨 이어 감
+        var shownTotal = null;
+        function rollTotal(oldB) {
+            var b = el.querySelector('.tw-pager-info b');
+            if (!b) return;
+            if (oldB && oldB.__twOdo && oldB.__twCountT === fmt(total)) b.replaceWith(oldB);
+            else if (shownTotal > 0 && shownTotal !== total && global.TwMotion) { b.textContent = fmt(shownTotal); global.TwMotion.count(b, total, { format: fmt }); }
+            shownTotal = total;
         }
 
         // 칩은 움직이는 동안만 보이고, 멈추면 지금처럼 현재 쪽 버튼 자체의 테두리·바탕이 보인다(css/pager/v1.css .tw-pager-chip)
