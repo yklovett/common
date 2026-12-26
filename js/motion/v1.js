@@ -15,7 +15,7 @@
  *
  * 공통이 자동으로 하는 것(서비스 수정 없음)
  *   2 보기 전환(.tw-view-toggle) 칩 미끄러짐 · 3 nav 밑줄이 마우스를 따라감 · 4 .tw-tabs Bootstrap 탭 칸이 방향 따라 밀려 들어옴
- *   6 TwState.loading 뒤 첫 데이터 행이 차례로 떠오름(앞 20행, 30ms 간격) · 7 th.sortable 정렬 때 화살표 회전 + 행 이동(FLIP, 300행 이하)
+ *   6 TwState.loading 뒤 첫 데이터 행이 차례로 떠오름(앞 12행, 0.16초·8ms 간격 — 12-26 D안) · 7 th.sortable 정렬 때 화살표 회전 + 행 이동(FLIP, 300행 이하)
  *   11 스크롤 상자 안 sticky 머리글 아래 그림자 · 16 .is-invalid 가 새로 붙은 입력칸 흔들림 · 24 title 툴팁(0.25초)
  *   29 .tw-tab-cnt 값이 바뀌면 자리마다 굴림 · 30 Bootstrap collapse 머리(button·a·div)의 chevron 회전(aria-expanded 기준) · 32 새로고침 아이콘 한 바퀴
  * '동작 줄이기' 설정이면 움직임은 모두 하지 않는다(함수는 값·상태만 즉시 바꿈)
@@ -314,10 +314,10 @@
             }
             disarm(tb);
             if (!visible(tb)) return;
-            for (var i = 0, n = 0; i < rows.length && n < 20; i++) {
+            for (var i = 0, n = 0; i < rows.length && n < 12; i++) {
                 if (rows[i].classList.contains('tw-state-row')) continue;
-                rows[i].animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
-                    { duration: 320, delay: n * 30, easing: EASE, fill: 'backwards' });
+                rows[i].animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }],
+                    { duration: 160, delay: n * 8, easing: EASE, fill: 'backwards' });
                 n++;
             }
         });
