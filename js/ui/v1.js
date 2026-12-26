@@ -20,6 +20,7 @@
  *
  * 빈 값 표시 표준(css/ui/v1.css 참고)
  *   TwFmt.none(v)       → 값이 없으면(null·undefined·''·'-'·'N/A') '<span class="tw-none">-</span>', 있으면 esc(v)
+ *   TwFmt.check(t)     → 완료·정상을 뜻하는 굵은 녹색 체크 HTML. t=마우스 오버 문구(기본 '완료')
  *   TwFmt.emptyIcon(t)  → 사용자가 채울 수 있는 빈 칸(비고 등)의 점 세 개 아이콘 HTML. t=마우스 오버 문구(기본 '없음')
  *   TwFmt.isNone(v)     → 위 '값 없음' 판정
  *   TwFmt.ip(v)         → IP 표시(.tw-ip 고정폭 청록). 값이 없으면 '-', 쉼표로 여러 개면 각각 감쌈
@@ -103,6 +104,10 @@
             if (o.invert) band = 3 - band;
             var text = o.text != null ? o.text : (typeof v === 'number' ? (Math.round(n * 10) / 10) + '%' : String(v));
             return '<span class="tw-rate r' + band + '"><b>' + esc(text) + '</b><span class="tw-rate-bar"><i style="width:' + w + '%"></i></span></span>';
+        },
+        check: function (label) {
+            var t = esc(label || '완료');
+            return '<i class="bi bi-check-lg tw-check" role="img" title="' + t + '" aria-label="' + t + '"></i>';
         },
         emptyIcon: function (title) {
             var t = esc(title || '없음');

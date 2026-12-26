@@ -347,6 +347,21 @@ table[data-tw-columns="on"] > thead { user-select: none; }
 .tw-text-gray { color: var(--tw-c-gray); }
 .tw-text-dim  { color: var(--tw-c-dim); }
 
+/* ── 완료·정상 체크(12-26) — 얇은 녹색 체크는 읽기 어려워 굵게 통일. 새 코드는 TwFmt.check('완료')
+ *   <i class="bi bi-check-lg tw-check" role="img" aria-label="완료"></i>
+ *   녹색 글자(.text-success·.tw-text-ok)인 체크 아이콘과 그 바로 아래 아이콘도 자동으로 굵게(테두리 원 체크는 채운 원으로) 바뀐다. 버튼 아이콘은 대상 아님 */
+.tw-check { color: var(--tw-c-green, #067647); }
+i.bi.tw-check::before,
+i.bi:is(.bi-check, .bi-check2, .bi-check-lg):is(.text-success, .tw-text-ok)::before,
+:is(.text-success, .tw-text-ok) > i.bi:is(.bi-check, .bi-check2, .bi-check-lg)::before,
+.is-ok > i.bi-check2::before {
+    content: ""; width: 1.2em; height: 1.2em; vertical-align: -.25em; background: currentColor;
+    -webkit-mask: var(--tw-check-mask) center / contain no-repeat; mask: var(--tw-check-mask) center / contain no-repeat;
+}
+:root { --tw-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.8l5.2 5.2L20 6.6'/%3E%3C/svg%3E"); }
+i.bi:is(.bi-check-circle, .bi-check2-circle):is(.text-success, .tw-text-ok)::before,
+:is(.text-success, .tw-text-ok) > i.bi:is(.bi-check-circle, .bi-check2-circle)::before { content: "\f26a"; }
+
 /* ── 심각도 글자색(12-18) — 배지 없이 글자색만. Critical·High·Medium·Low(CVSS 숫자·요약 건수 포함)
  *   <span class="tw-sev tw-sev-critical">Critical</span> */
 .tw-sev          { font-weight: 600; white-space: nowrap; }
@@ -396,7 +411,7 @@ html[data-tw-theme="dark"] .searchable-dropdown { background: #1f2427; box-shado
 /* 선택: 복사 아이콘을 늘 보이게(복사되는 값임을 알려야 하는 곳) — <code data-tw-copy class="tw-copy-show">값</code> */
 [data-tw-copy].tw-copy-show::after { opacity: .75; }
 [data-tw-copy].tw-copy-show:hover::after { opacity: 1; }
-[data-tw-copy].tw-copied::after { content: "\F26E"; color: var(--tw-c-green, #067647); opacity: 1; }
+[data-tw-copy].tw-copied::after { content: "\F26E"; -webkit-text-stroke: .04em currentColor; color: var(--tw-c-green, #067647); opacity: 1; }
 /* 표 칸은 글자가 '…' 로 잘려도 아이콘이 보이게 칸 오른쪽 안쪽에 띄운다(position 은 명시도 0 — 서비스 sticky 등이 이김) */
 :where(td[data-tw-copy], th[data-tw-copy]) { position: relative; }
 :where(td, th)[data-tw-copy]::after { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); margin-left: 0; line-height: 1; vertical-align: baseline; }
