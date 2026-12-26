@@ -55,16 +55,13 @@ nav.navbar.tw-m-nav-on .tw-m-nav-ind { opacity: 1; }
 @keyframes tw-m-flash { 10% { opacity: .22; } 100% { opacity: 0; } }
 html[data-tw-theme="dark"] :is(.tw-m-flash-a::after, .tw-m-flash-b::before) { background: #f79009; }
 
-/* ── 11 sticky 머리글: 스크롤 상자를 내리면 머리글 아래 옅은 그림자(JS 가 표에 tw-m-scrolled) ── */
-table.tw-m-shead > thead > tr:last-child > th::before,
-table.tw-m-shead > thead > tr > th[rowspan]::before {
-    content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 8px;
-    background: linear-gradient(rgba(16, 24, 40, .12), transparent);
-    opacity: 0; pointer-events: none; transition: opacity .2s;
-}
-table.tw-m-shead.tw-m-scrolled > thead > tr:last-child > th::before,
-table.tw-m-shead.tw-m-scrolled > thead > tr > th[rowspan]::before { opacity: 1; }
-html[data-tw-theme="dark"] table.tw-m-shead > thead th::before { background: linear-gradient(rgba(0, 0, 0, .45), transparent); }
+/* ── 11 sticky 머리글: 스크롤 상자를 내리면 머리글 아래 옅은 그림자(JS 가 표에 tw-m-scrolled) ──
+ *   칸 자체의 box-shadow 로 그림(말줄임 때문에 overflow: hidden 인 머리글 칸에서도 잘리지 않음) */
+table.tw-m-shead > thead > tr:last-child > th,
+table.tw-m-shead > thead > tr > th[rowspan] { transition: box-shadow .2s; }
+table.tw-m-shead.tw-m-scrolled > thead > tr:last-child > th,
+table.tw-m-shead.tw-m-scrolled > thead > tr > th[rowspan] { box-shadow: 0 6px 6px -6px rgba(16, 24, 40, .22); }
+html[data-tw-theme="dark"] table.tw-m-shead.tw-m-scrolled > thead th { box-shadow: 0 6px 6px -6px rgba(0, 0, 0, .6); }
 
 /* ── 12·29 숫자: 자리마다 굴러감 + 늘면 위로 톡 튀며 초록(TwMotion.count, .tw-tab-cnt 자동) ── */
 .tw-m-odo { display: inline-flex; height: 1.2em; line-height: 1.2em; overflow: hidden; vertical-align: bottom; font-variant-numeric: tabular-nums; }
@@ -213,6 +210,6 @@ a.tw-link:not(.btn, .nav-link):is(:hover, :focus-visible)::after { transform: sc
     .btn:not(:disabled):not(.disabled):active,
     :is(.tw-lift, a.card, .card[role="button"], .card.clickable, .card[data-href]):hover { transform: none; }
     .modal.fade .modal-dialog { transition: none; transform: none; }
-    .tw-m-odo-col, .tw-m-tip, table.tw-m-shead th::before, [data-bs-toggle="collapse"] i, details > summary i,
+    .tw-m-odo-col, .tw-m-tip, table.tw-m-shead th, [data-bs-toggle="collapse"] i, details > summary i,
     :is(td, .tw-link) a::after { transition: none !important; }
 }
