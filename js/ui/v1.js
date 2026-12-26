@@ -1224,9 +1224,29 @@
         state.forEach(function (st, t) { if (!t.isConnected) state.delete(t); });
         roots.forEach(scan);
         dirty.forEach(function (t) { noteBoxW(state.get(t), t); apply(t); });   // forEach(apply) 는 둘째 인자가 refit 으로 들어가므로 감싼다
+        // 행을 먼저 그리고 칸 내용을 나중에 채우는 표(조회 뒤 상태를 따로 받아 채움 등): 폭을 잰 뒤 짧은 열(72px 미만)에서 글자가 잘리면 한 번 더 맞춘다(최대 3번)
+        dirty.forEach(function (t) {
+            var st = state.get(t);
+            if (!st || !st.fitted || st.hidden.size || st.touched || !t.hasAttribute('data-tw-fit') || (st.refix || 0) >= 3 || !narrowClipped(t)) return;
+            st.refix = (st.refix || 0) + 1;
+            st.fitted = false; st.headFit = true;
+            apply(t);
+        });
     });
     // 처음 표 묶음 폭 — 표가 붙는 순간은 화면 배치 전이라 좁게 잡힐 수 있어 데이터가 그려질 때·페이지 로드 뒤에 큰 값으로 고침
     //   (창을 이보다 좁혀야 서비스 CSS 고정 배치 표를 공통 맞춤으로 넘김 — squeezed)
+    function narrowClipped(t) {
+        var b = t.tBodies[0];
+        if (!b) return false;
+        for (var r = 0; r < b.rows.length && r < 30; r++) {
+            var cells = b.rows[r].cells;
+            for (var c = 0; c < cells.length; c++) {
+                var w = cells[c].offsetWidth;
+                if (w && w < 72 && cells[c].colSpan === 1 && cells[c].scrollWidth > cells[c].clientWidth + 1) return true;
+            }
+        }
+        return false;
+    }
     function noteBoxW(st, t) {
         var w = st && t.parentElement ? t.parentElement.clientWidth : 0;
         if (w > (st && st.boxW0 || 0)) st.boxW0 = w;
