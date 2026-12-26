@@ -4224,7 +4224,7 @@
             if (from === to || Date.now() - acted > 1000 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
             var a = anim = main.animate(
                 [{ maxWidth: from + 'px', marginInline: 'auto' }, { maxWidth: to + 'px', marginInline: 'auto' }],
-                { duration: 280, easing: 'cubic-bezier(.4, 0, .2, 1)' });
+                { duration: 200, easing: 'cubic-bezier(.4, 0, .2, 1)' });
             a.onfinish = function () { if (anim === a) { anim = null; width = main.offsetWidth; } };
         }).observe(main, { attributes: true, attributeFilter: ['class'] });
     }
