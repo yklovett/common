@@ -600,11 +600,18 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
 .tw-collect-busy { position: relative; }
 .tw-collect-busy::before {
     content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; z-index: 3; pointer-events: none;
-    border-radius: inherit;
-    background: linear-gradient(90deg, transparent, var(--tw-primary, #2f6fed), transparent) no-repeat;
-    background-size: 35% 100%; animation: tw-collect-run 1.5s ease-in-out infinite;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, var(--tw-primary, #2f6fed), transparent);
+    transform-origin: 0 0; will-change: transform; animation: tw-collect-run 1.5s ease-in-out infinite;
 }
-@keyframes tw-collect-run { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+/* 선은 transform 으로만 움직인다(2026-12-26) — 표 수백 행을 그리느라 화면 계산이 1초 가까이 묶여도 멈추지 않게(background-position 은 그 사이 멈춤).
+   상자 너비 선을 scaleX 로 줄여 35% 조각을 만들고 translateX 로 왼쪽→오른쪽으로 보낸다. 상자 밖으로 나가지 않아 가로 스크롤이 생기지 않음 */
+@keyframes tw-collect-run {
+    0%   { transform: translateX(0) scaleX(0); }
+    20%  { transform: translateX(0) scaleX(.35); }
+    80%  { transform: translateX(65%) scaleX(.35); }
+    100% { transform: translateX(100%) scaleX(0); }
+}
 /* 표 불러오는 중 윗변 흐르는 선(2026-12-26 전 서비스 공통) — 표 안에 공통 회색 줄(TwState.loading 의 .tw-sk)이 있으면
    표를 감싼 상자(.table-container, 없으면 .table-responsive, 둘 다 없으면 표의 바로 위 부모 — thead 가 없어도 됨)에 자동으로 나타나고 사라진다. JS 불필요.
    이미 .tw-collect-busy(수집 중)가 붙은 상자와 그 안쪽은 겹치지 않게 뺀다.
@@ -616,15 +623,15 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
 .table-responsive:has(tbody .tw-sk:not([hidden] *, .d-none *)):not(.table-container *, .tw-collect-busy, .tw-collect-busy *)::before,
 :has(> table > tbody .tw-sk:not([hidden] *, .d-none *)):not(.table-container, .table-container *, .table-responsive, .table-responsive *, .tw-collect-busy, .tw-collect-busy *)::before {
     content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; z-index: 3; pointer-events: none;
-    border-radius: inherit;
-    background: linear-gradient(90deg, transparent, var(--tw-primary, #2f6fed), transparent) no-repeat;
-    background-size: 35% 100%; animation: tw-collect-run 1.5s ease-in-out infinite;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, var(--tw-primary, #2f6fed), transparent);
+    transform-origin: 0 0; will-change: transform; animation: tw-collect-run 1.5s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
     .tw-collect { animation: none; }
-    .tw-collect-busy::before { animation: none; background-position: 50% 0; }
+    .tw-collect-busy::before { animation: none; transform: translateX(32.5%) scaleX(.35); }
     .table-container:has(tbody .tw-sk)::before, .table-responsive:has(tbody .tw-sk)::before,
-    :has(> table > tbody .tw-sk)::before { animation: none; background-position: 50% 0; }
+    :has(> table > tbody .tw-sk)::before { animation: none; transform: translateX(32.5%) scaleX(.35); }
 }
 
 /* ── 도움말·설명 모달 .modal.tw-help (2026-12-12 사용자 선택 A안) ─────────────
