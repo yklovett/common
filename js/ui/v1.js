@@ -4203,3 +4203,30 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     global.TwTabs = { refresh: function (root) { scan(root); } };
 })(window);
+
+(function () {
+    // 본문 폭 전환(12-26) — 한 화면 안에서 탭 등으로 .app-main 의 tw-main-narrow 가 붙거나 떨어질 때 폭을 부드럽게 바꾼다.
+    //   서비스는 지금처럼 클래스만 바꾸면 된다. 사용자가 누른 직후에만 움직이고(첫 로딩 때는 바로), '동작 줄이기' 설정이면 바로 바뀐다
+    var acted = 0;
+    ['pointerdown', 'keydown'].forEach(function (t) { document.addEventListener(t, function () { acted = Date.now(); }, true); });
+    function watch() {
+        var main = document.querySelector('.app-main');
+        if (!main || !main.animate || !window.MutationObserver) return;
+        var narrow = main.classList.contains('tw-main-narrow'), width = main.offsetWidth, anim = null;
+        window.addEventListener('resize', function () { if (!anim) width = main.offsetWidth; });
+        new MutationObserver(function () {
+            var now = main.classList.contains('tw-main-narrow');
+            if (now === narrow) return;
+            narrow = now;
+            var from = anim ? main.offsetWidth : width;
+            if (anim) { anim.cancel(); anim = null; }
+            var to = width = main.offsetWidth;
+            if (from === to || Date.now() - acted > 1000 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            var a = anim = main.animate(
+                [{ maxWidth: from + 'px', marginInline: 'auto' }, { maxWidth: to + 'px', marginInline: 'auto' }],
+                { duration: 280, easing: 'cubic-bezier(.4, 0, .2, 1)' });
+            a.onfinish = function () { if (anim === a) { anim = null; width = main.offsetWidth; } };
+        }).observe(main, { attributes: true, attributeFilter: ['class'] });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+})();
