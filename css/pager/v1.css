@@ -44,6 +44,16 @@
     cursor: default;
 }
 .tw-pager .tw-pager-pages button:disabled { color: #c0c5ce; cursor: default; }
+/* 현재 쪽 칩 미끄러짐(2026-12-26 공통 움직임 5) — 쪽을 옮기는 0.25초 동안만 칩이 보이고 버튼 바탕은 비움. 멈추면 위 .on 모양 그대로 */
+.tw-pager .tw-pager-pages { position: relative; }
+.tw-pager .tw-pager-chip {
+    position: absolute; left: 0; top: 0; height: 32px; z-index: 0; pointer-events: none;
+    border: 1px solid var(--tw-primary, #2f6fed); border-radius: var(--tw-radius-sm, 7px);
+    background: var(--tw-primary-soft, #eef4ff);
+}
+.tw-pager .tw-pager-pages.tw-pager-moving.tw-pager-moving button { position: relative; z-index: 1; background: transparent; }
+.tw-pager .tw-pager-pages.tw-pager-moving.tw-pager-moving button.on { border-color: transparent; }
+html[data-tw-theme="dark"] .tw-pager .tw-pager-chip { background: rgba(110, 168, 254, .16); border-color: #6ea8fe; }
 .tw-pager .tw-pager-gap { min-width: 20px; text-align: center; color: var(--tw-muted, #667085); }
 .tw-pager label.tw-pager-size {
     display: flex;

@@ -232,6 +232,13 @@
             skeleton(tbody, td.colSpan);
             return;
         }
+        if (kind === 'empty') {
+            // 빈 결과 아이콘(2026-12-26 공통 움직임 33) — 천천히 떠 있는 움직임은 css/motion/v1.css
+            var ico = document.createElement('i');
+            ico.className = 'bi bi-inbox tw-state-ico';
+            ico.setAttribute('aria-hidden', 'true');
+            td.appendChild(ico);
+        }
         td.appendChild(document.createTextNode(text));
         tr.appendChild(td);
         tbody.appendChild(tr);

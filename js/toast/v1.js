@@ -200,11 +200,15 @@
             if (cfg.collapseMs) {
                 slot.animate([{ height: '0px' }, { height: slot.offsetHeight + 'px' }], { duration: cfg.collapseMs, easing: cfg.easing });
             }
+            // 등장(2026-12-26 공통 움직임 21): 가장자리에서 탄성 있게 들어옴. 가운데 위치는 위·아래에서. 남은 시간은 아래 막대(.twt-bar)
+            var from = cfg.position.indexOf('center') > 0
+                ? (cfg.position.indexOf('top') === 0 ? 'translateY(-120%)' : 'translateY(120%)')
+                : 'translateX(110%)';
             var kf = reduced()
                 ? [{ opacity: 0 }, { opacity: 1 }]
-                : [{ opacity: 0, transform: 'perspective(600px) rotateX(-75deg)', transformOrigin: 'top' },
-                   { opacity: 1, transform: 'perspective(600px) rotateX(0deg)', transformOrigin: 'top' }];
-            t.animate(kf, { duration: cfg.enterMs, easing: cfg.easing, fill: 'backwards' });
+                : [{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }];
+            t.animate(kf, reduced() ? { duration: cfg.enterMs, easing: cfg.easing, fill: 'backwards' }
+                : { duration: 450, easing: 'cubic-bezier(.34, 1.56, .64, 1)', fill: 'backwards' });
         }
 
         t.querySelector('.twt-close').addEventListener('click', function () { leave(slot); });

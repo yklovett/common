@@ -23,6 +23,8 @@
     place-items: center;
     padding: 16px;
     animation: twc-fade .16s ease-out;
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);           /* 뒤 화면 흐림(2026-12-26 공통 움직임 22) */
 }
 .twc-backdrop.leaving { animation: twc-fade .14s ease-in reverse forwards; }
 
@@ -37,7 +39,7 @@
     border-radius: 12px;
     box-shadow: 0 20px 48px rgba(16, 24, 40, .22);
     overflow: hidden;
-    animation: twc-in .22s cubic-bezier(.2, .8, .2, 1);
+    animation: twc-in .26s cubic-bezier(.34, 1.56, .64, 1);
     text-align: left;
 }
 .twc-box.info    { --c: var(--twc-info);    --soft: var(--twc-info-soft); }
@@ -118,7 +120,8 @@
 .twc-foot .twc-ok:hover { filter: brightness(.93); background: var(--c); }
 .twc-foot .twc-ok:disabled { opacity: .45; cursor: not-allowed; filter: none; }
 
-@keyframes twc-in   { from { opacity: 0; transform: perspective(700px) rotateX(-14deg) translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
+/* 아래에서 4% 작게 시작해 탄성 있게 자리 잡음(2026-12-26 공통 움직임 22) — opacity 는 앞 40% 에서 다 차게 해 탄성 구간에 흐려지지 않게 */
+@keyframes twc-in   { from { opacity: 0; transform: translateY(10px) scale(.96); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
 @keyframes twc-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 480px) {
     .twc-wide .twc-head { padding-inline: 16px; }
@@ -126,4 +129,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
     .twc-box { animation: twc-fade .12s ease-out; }
+    .twc-backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

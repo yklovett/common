@@ -253,6 +253,8 @@
 
         function draw() {
             var page = curPage(), last = pages();
+            // 현재 쪽 칩 미끄러짐(2026-12-26 공통 움직임 5) — 다시 그리기 전 현재 쪽 버튼 자리를 기억
+            var prevOn = el.querySelector('.tw-pager-pages button.on'), prevX = prevOn && prevOn.offsetParent ? prevOn.offsetLeft : null;
             // 한 행이 안 되는 남는 높이는 바 위에 비워 두어 바가 창 아래에 붙게 함 (꽉 찬 쪽만)
             el.style.marginTop = (mode === 'auto' && total - (page - 1) * size >= size && spare) ? spare + 'px' : '';
             var from = total ? (page - 1) * size + 1 : 0, to = Math.min(page * size, total);
@@ -278,6 +280,36 @@
                 '<label class="tw-pager-size">행 수 <select data-role="size">' + optList + '</select></label>' +
                 '<span class="tw-pager-jump"><input type="number" min="1" max="' + last + '" placeholder="' + page + '" data-role="jump">' +
                 '<button type="button" class="tw-pager-go" data-role="go">이동</button></span>';
+            slideChip(prevX, prevOn ? Number(prevOn.dataset.p) : null, page);
+        }
+
+        // 칩은 움직이는 동안만 보이고, 멈추면 지금처럼 현재 쪽 버튼 자체의 테두리·바탕이 보인다(css/pager/v1.css .tw-pager-chip)
+        // 한 번 쪽을 옮길 때 바가 여러 번 다시 그려지므로(setTotal·onChange) 움직이는 중이면 칩을 새 바로 옮겨 이어 간다
+        var chip = null;
+        function slideChip(fromX, fromP, page) {
+            var box = el.querySelector('.tw-pager-pages'), on = box && box.querySelector('button.on');
+            if (chip && (fromP === page || fromX === null)) {
+                if (box && on) { box.appendChild(chip); box.classList.add('tw-pager-moving'); }
+                return;
+            }
+            if (fromX === null || fromP === page || !el.animate || !on || !on.offsetParent) return;
+            if (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            if (chip) chip.remove();
+            var c = chip = document.createElement('span');
+            c.className = 'tw-pager-chip';
+            c.setAttribute('aria-hidden', 'true');
+            c.style.width = on.offsetWidth + 'px';
+            box.appendChild(c);
+            box.classList.add('tw-pager-moving');
+            var a = c.animate([{ transform: 'translateX(' + fromX + 'px)' }, { transform: 'translateX(' + on.offsetLeft + 'px)' }],
+                { duration: 250, easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'forwards' });
+            a.onfinish = a.oncancel = function () {
+                if (chip !== c) return;
+                chip = null;
+                c.remove();
+                var b = el.querySelector('.tw-pager-pages');
+                if (b) b.classList.remove('tw-pager-moving');
+            };
         }
 
         function emit() {

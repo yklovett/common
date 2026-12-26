@@ -1,0 +1,219 @@
+/* 사내 서비스 공통 움직임 v1 (2026-12-26 사용자 결정) — js/motion/v1.js 와 함께 쓴다. 로더 ui 파트가 넣는다
+ *
+ * 원칙: 움직임은 transform·opacity 로만(30 접기만 grid-template-rows), '동작 줄이기' 설정이면 끔(맨 아래 절), 다크 짝은 html[data-tw-theme="dark"]
+ * 번호는 지시서(시안 tw_motion_samples.html) 번호
+ *   2 보기 전환 칩 · 3 nav 밑줄 · 6 행 등장(JS) · 7 정렬 화살표·행 이동(JS) · 10 저장 행 빛 · 11 머리글 그림자 · 12·29 숫자 · 13 버튼 눌림
+ *   16 입력 오류 흔들림 · 17 입력칸 초점 · 22 모달 · 23 드롭다운·필터 목록 · 24 툴팁 · 28 카드 뜸 · 30 접기 · 31 진행률 · 32 새로고침 아이콘
+ *   33 빈 결과 아이콘 · 35 링크 밑줄 · 36 키보드 초점 링
+ *   (4 탭 내용·5 페이저·21 토스트는 각각 js/motion·pager v1·toast v1, 22 확인창은 confirm v1)
+ */
+:root {
+    --tw-m-ease: cubic-bezier(.3, .7, .2, 1);
+    --tw-m-spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+/* ── 2 보기 전환: 흰 칩이 누른 쪽으로 미끄러짐 ──
+ *   칩(.tw-m-chip)은 움직이는 동안만 보이고, 멈추면 지금처럼 선택 버튼 자체의 흰 바탕이 보인다
+ *   (코드로 checked 를 바꿔 이벤트가 없는 경우에도 모양이 어긋나지 않게) */
+.btn-group.tw-view-toggle > .tw-m-chip {
+    position: absolute; top: 3px; left: 0; height: 22px; width: 0; border-radius: 5px; z-index: 0;
+    background: var(--tw-toggle-chip, #fff); box-shadow: 0 1px 2px rgba(16, 24, 40, .12);
+    pointer-events: none; opacity: 0;
+    transition: transform .24s var(--tw-m-ease);
+}
+.btn-group.tw-view-toggle.tw-m-moving > .tw-m-chip { opacity: 1; }
+.btn-group.tw-view-toggle.tw-m-moving > .btn { z-index: 1; }
+:is(.app-main, body) .btn-group.tw-view-toggle.tw-m-moving > .btn-check:checked + .btn,
+:is(.app-main, body) .btn-group.tw-view-toggle.tw-m-moving > .btn.active { background: transparent; box-shadow: none; }
+html[data-tw-theme="dark"] .btn-group.tw-view-toggle > .tw-m-chip { box-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+
+/* ── 3 nav: 활성 밑줄이 마우스를 따라감(넓은 화면만) ──
+ *   멈춰 있을 때는 지금처럼 활성 메뉴의 밑줄(box-shadow)이 보이고, 메뉴 위로 마우스가 들어오면 그 자리에서 .tw-m-nav-ind 가 이어받아 따라간다 */
+.tw-m-nav-ind {
+    position: absolute; left: 0; top: 0; width: 100px; height: 2px; border-radius: 2px; z-index: 2;
+    background: #7cd4fd; pointer-events: none; opacity: 0;
+    transform-origin: 0 0;
+    transition: transform .25s var(--tw-m-ease), opacity .15s;
+}
+nav.navbar.tw-m-nav-on .tw-m-nav-ind { opacity: 1; }
+@media (min-width: 992px) {
+    nav.navbar.bg-primary.tw-m-nav-on .nav-link:not(.navbar-brand),
+    nav.navbar.bg-primary.tw-m-nav-on .nav-link:not(.navbar-brand):hover,
+    nav.navbar.bg-primary.tw-m-nav-on .nav-link.active:not(.navbar-brand) { box-shadow: inset 0 -2px 0 transparent; }
+}
+
+/* ── 7 정렬 화살표: 오름↔내림이 바뀔 때 도는 것은 JS(::after 에 WAAPI). 회전이 먹도록 inline-block 은 ui v1 이 이미 줌 ── */
+
+/* ── 10 저장한 행: 노란 빛 1.6초(TwMotion.flashRow) — 칸 위 덮개의 opacity 만 움직인다 ── */
+.tw-m-rel { position: relative; }
+.tw-m-flash-a::after,
+.tw-m-flash-b::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit;
+    background: #fdb022; opacity: 0; pointer-events: none;
+    animation: tw-m-flash 1.6s ease;
+}
+@keyframes tw-m-flash { 10% { opacity: .22; } 100% { opacity: 0; } }
+html[data-tw-theme="dark"] :is(.tw-m-flash-a::after, .tw-m-flash-b::before) { background: #f79009; }
+
+/* ── 11 sticky 머리글: 스크롤 상자를 내리면 머리글 아래 옅은 그림자(JS 가 표에 tw-m-scrolled) ── */
+table.tw-m-shead > thead > tr:last-child > th::before,
+table.tw-m-shead > thead > tr > th[rowspan]::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 8px;
+    background: linear-gradient(rgba(16, 24, 40, .12), transparent);
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+table.tw-m-shead.tw-m-scrolled > thead > tr:last-child > th::before,
+table.tw-m-shead.tw-m-scrolled > thead > tr > th[rowspan]::before { opacity: 1; }
+html[data-tw-theme="dark"] table.tw-m-shead > thead th::before { background: linear-gradient(rgba(0, 0, 0, .45), transparent); }
+
+/* ── 12·29 숫자: 자리마다 굴러감 + 늘면 위로 톡 튀며 초록(TwMotion.count, .tw-tab-cnt 자동) ── */
+.tw-m-odo { display: inline-flex; height: 1.2em; line-height: 1.2em; overflow: hidden; vertical-align: bottom; font-variant-numeric: tabular-nums; }
+.tw-m-odo > span { display: block; }
+.tw-m-odo-col { display: flex !important; flex-direction: column; transition: transform .5s var(--tw-m-ease); }
+.tw-m-odo-col > span { display: block; height: 1.2em; text-align: center; }
+.tw-m-up { display: inline-block; animation: tw-m-up .6s var(--tw-m-spring); }
+.tw-m-up:not(.badge, .tw-badge) { color: var(--tw-c-green, #12b76a) !important; }   /* 색 바탕 배지는 튀기만(초록 글자는 대비가 낮음) */
+@keyframes tw-m-up { 30% { transform: translateY(-4px) scale(1.08); } }
+html[data-tw-theme="dark"] .tw-m-up:not(.badge, .tw-badge) { color: #75e0a7 !important; }
+
+/* ── 13 버튼: 누를 때 4% 눌림(표 안 작은 버튼 포함, 비활성 제외) ── */
+.btn { transition-property: color, background-color, border-color, box-shadow, transform; }
+.btn:not(:disabled):not(.disabled):active { transform: scale(.96); }
+
+/* ── 16 입력 오류: 흔들림(.is-invalid 가 새로 붙을 때·TwMotion.shake) ── */
+.tw-m-shake { animation: tw-m-shake .36s; }
+@keyframes tw-m-shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+
+/* ── 17 입력칸 초점: 테두리·바깥 빛이 부드럽게 ── */
+.form-control, .form-select { transition: border-color .15s ease-in-out, box-shadow .18s ease-in-out; }
+
+/* ── 22 모달: 아래에서 살짝 작게 시작해 탄성 있게 + 뒤 배경 흐림 ── */
+.modal.fade .modal-dialog {
+    transform: translateY(10px) scale(.96);
+    transition: transform .26s var(--tw-m-spring), opacity .2s ease-out;
+}
+.modal.show .modal-dialog { transform: none; opacity: 1; }
+.modal.modal-static .modal-dialog { transform: scale(1.02); }
+.modal-backdrop { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+
+/* ── 23 드롭다운·필터 목록: 버튼 쪽에서 펼쳐지고 항목이 차례로(앞 12개, 25ms 간격) ──
+ *   Bootstrap 드롭다운은 Popper 가 transform 으로 자리를 잡으므로 translate·scale 개별 속성으로 움직인다(dropdown.css 의 dropdownFadeIn) */
+.dropdown-menu.show > :nth-child(-n+12),
+.searchable-dropdown.sd-select.show:not(:has(.sd-search input:not(:placeholder-shown))) > .searchable-dropdown-item:nth-child(-n+13) {
+    animation: tw-m-dd-item .18s var(--tw-m-ease) backwards;
+}
+.dropdown-menu.show > :nth-child(2), .searchable-dropdown.sd-select.show > .searchable-dropdown-item:nth-child(2) { animation-delay: 25ms; }
+.dropdown-menu.show > :nth-child(3), .searchable-dropdown.sd-select.show > .searchable-dropdown-item:nth-child(3) { animation-delay: 50ms; }
+.dropdown-menu.show > :nth-child(4), .searchable-dropdown.sd-select.show > .searchable-dropdown-item:nth-child(4) { animation-delay: 75ms; }
+.dropdown-menu.show > :nth-child(5), .searchable-dropdown.sd-select.show > .searchable-dropdown-item:nth-child(5) { animation-delay: .1s; }
+.dropdown-menu.show > :nth-child(6), .searchable-dropdown.sd-select.show > .searchable-dropdown-item:nth-child(6) { animation-delay: .125s; }
+.dropdown-menu.show > :nth-child(7), .searchable-dropdown.sd-select.show > .searchable-dropdown-item:nth-child(7) { animation-delay: .15s; }
+.dropdown-menu.show > :nth-child(8), .searchable-dropdown.sd-select.show > .searchable-dropdown-item:nth-child(8) { animation-delay: .175s; }
+.dropdown-menu.show > :nth-child(9), .searchable-dropdown.sd-select.show > .searchable-dropdown-item:nth-child(9) { animation-delay: .2s; }
+.dropdown-menu.show > :nth-child(10), .searchable-dropdown.sd-select.show > .searchable-dropdown-item:nth-child(10) { animation-delay: .225s; }
+.dropdown-menu.show > :nth-child(11), .searchable-dropdown.sd-select.show > .searchable-dropdown-item:nth-child(11) { animation-delay: .25s; }
+.dropdown-menu.show > :nth-child(12), .searchable-dropdown.sd-select.show > .searchable-dropdown-item:nth-child(12) { animation-delay: .275s; }
+.searchable-dropdown.sd-select.show > .searchable-dropdown-item:nth-child(13) { animation-delay: .3s; }
+@keyframes tw-m-dd-item { from { opacity: 0; translate: 0 -3px; } }
+/* 공통 필터 select 목록·검색 드롭다운(.searchable-dropdown, top·left 로 자리 잡음) */
+.searchable-dropdown.show { transform-origin: top center; animation: tw-m-dd .16s var(--tw-m-ease); }
+@keyframes tw-m-dd { from { opacity: 0; transform: translateY(-4px) scale(.96); } }
+
+/* ── 24 툴팁: 0.25초 머물면 떠오름(js 가 body 에 하나만 둠) ── */
+.tw-m-tip {
+    position: fixed; left: 0; top: 0; z-index: 10080; max-width: 320px;
+    padding: 4px 8px; border-radius: 6px; background: #101828; color: #fff;
+    font-size: 12px; font-weight: 500; line-height: 1.45; text-align: left;
+    white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere;
+    box-shadow: 0 4px 12px rgba(16, 24, 40, .18);
+    pointer-events: none; opacity: 0; transform: translateY(4px);
+    transition: opacity .15s, transform .18s var(--tw-m-ease);
+}
+.tw-m-tip.tw-m-below { transform: translateY(-4px); }
+.tw-m-tip.tw-m-on { opacity: 1; transform: none; }
+.tw-m-tip[hidden] { display: none; }
+html[data-tw-theme="dark"] .tw-m-tip { background: #e8f1f6; color: #101314; box-shadow: 0 4px 12px rgba(0, 0, 0, .5); }
+
+/* ── 28 누를 수 있는 카드: 마우스 올리면 2px 뜸(그림자는 덮개의 opacity) ── */
+:is(.tw-lift, a.card, .card[role="button"], .card.clickable, .card[data-href]) {
+    cursor: pointer;
+    transition: transform .2s var(--tw-m-ease);
+}
+.tw-lift:where(:not(.card)) { position: relative; }
+:is(.tw-lift, a.card, .card[role="button"], .card.clickable, .card[data-href])::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    box-shadow: 0 8px 20px rgba(16, 24, 40, .10); opacity: 0; transition: opacity .2s var(--tw-m-ease);
+}
+:is(.tw-lift, a.card, .card[role="button"], .card.clickable, .card[data-href]):hover { transform: translateY(-2px); }
+:is(.tw-lift, a.card, .card[role="button"], .card.clickable, .card[data-href]):hover::after { opacity: 1; }
+html[data-tw-theme="dark"] :is(.tw-lift, a.card, .card[role="button"], .card.clickable, .card[data-href])::after { box-shadow: 0 8px 20px rgba(0, 0, 0, .45); }
+
+/* ── 30 접기: 화살표 회전(JS 가 aria-expanded 기준으로 tw-m-open) + TwMotion.collapse 높이 ── */
+[data-bs-toggle="collapse"] :is(.bi-chevron-down, .bi-chevron-right, .bi-chevron-up),
+details > summary :is(.bi-chevron-down, .bi-chevron-right) { display: inline-block; transition: transform .25s var(--tw-m-ease); }
+[data-bs-toggle="collapse"].tw-m-open .bi-chevron-down,
+[data-bs-toggle="collapse"].tw-m-open .bi-chevron-up,
+details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
+[data-bs-toggle="collapse"].tw-m-open .bi-chevron-right,
+details[open] > summary .bi-chevron-right { transform: rotate(90deg); }
+.tw-m-collapsing { display: grid !important; grid-template-rows: 0fr; transition: grid-template-rows .28s var(--tw-m-ease); }
+.tw-m-collapsing.tw-m-collapse-open { grid-template-rows: 1fr; }
+.tw-m-collapsing > .tw-m-clip { min-height: 0; overflow: hidden; opacity: 0; transition: opacity .22s; }
+.tw-m-collapsing.tw-m-collapse-open > .tw-m-clip { opacity: 1; }
+
+/* ── 31 진행률 막대: 채운 부분 위로 빛이 지나감(transform). 다 찬 막대·줄무늬 막대는 제외 ── */
+.progress-bar { position: relative; }
+.progress-bar:not(.progress-bar-striped):not([aria-valuenow="100"]):not([style*="width: 100%"]):not([style*="width:100%"])::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent);
+    transform: translateX(-100%); animation: tw-m-sheen 1.6s ease-in-out infinite;
+}
+/* 공통 .tw-progress(ui v1) 막대도 같은 빛. 끝남·실패·다 찬 막대 제외(폭 변화는 ui v1 의 width transition 그대로) */
+.tw-progress-bar > span { position: relative; overflow: hidden; }
+.tw-progress:not(.is-done):not(.is-fail) .tw-progress-bar > span:not([style*="width: 100%"]):not([style*="width:100%"])::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent);
+    transform: translateX(-100%); animation: tw-m-sheen 1.6s ease-in-out infinite;
+}
+html[data-tw-theme="dark"] .tw-progress-bar > span::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .22), transparent); }
+@keyframes tw-m-sheen { to { transform: translateX(100%); } }
+html[data-tw-theme="dark"] .progress-bar::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .22), transparent); }
+
+/* ── 32 새로고침 아이콘: 누를 때 한 바퀴(JS) — 회전이 먹도록 inline-block ── */
+:is(button, .btn, [role="button"]) > i:is(.bi-arrow-clockwise, .bi-arrow-repeat) { display: inline-block; }
+
+/* ── 33 빈 결과: 아이콘이 천천히 떠 있음(TwState.empty 가 넣는 아이콘) ── */
+.tw-state-ico { display: block; margin: 0 auto 6px; font-size: 26px; line-height: 1; color: #98a2b3; animation: tw-m-float 3s ease-in-out infinite; }
+@keyframes tw-m-float { 50% { transform: translateY(-5px); } }
+html[data-tw-theme="dark"] .tw-state-ico { color: #5f6973; }
+
+/* ── 35 링크: 마우스 올리면 밑줄이 왼쪽부터(표 칸 링크·.tw-link). 버튼 모양·nav·탭·페이저·드롭다운 제외 ── */
+:is(td, .tw-link) a:not(.btn, .nav-link, .page-link, .dropdown-item, .dropdown-toggle, [data-bs-toggle], .tw-m-noline):not(:has(> :is(i, svg, img):only-child)),
+a.tw-link:not(.btn, .nav-link) {
+    position: relative; text-decoration: none;
+}
+:is(td, .tw-link) a:not(.btn, .nav-link, .page-link, .dropdown-item, .dropdown-toggle, [data-bs-toggle], .tw-m-noline):not(:has(> :is(i, svg, img):only-child))::after,
+a.tw-link:not(.btn, .nav-link)::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: currentColor;
+    transform: scaleX(0); transform-origin: left; transition: transform .22s var(--tw-m-ease); pointer-events: none;
+}
+:is(td, .tw-link) a:not(.btn, .nav-link, .page-link, .dropdown-item, .dropdown-toggle, [data-bs-toggle], .tw-m-noline):not(:has(> :is(i, svg, img):only-child)):is(:hover, :focus-visible)::after,
+a.tw-link:not(.btn, .nav-link):is(:hover, :focus-visible)::after { transform: scaleX(1); }
+
+/* ── 36 키보드 초점 링: Tab 으로 옮길 때만 부드럽게 나타남(마우스 클릭은 :focus-visible 이 아니라 링 없음) ── */
+:where(a, button, .btn, summary, [tabindex], input[type="checkbox"], input[type="radio"]):focus-visible { animation: tw-m-ring .2s ease-out; }
+@keyframes tw-m-ring { from { outline-offset: 6px; outline-color: transparent; } }
+
+/* ── 동작 줄이기: 새 움직임 전부 끔 ── */
+@media (prefers-reduced-motion: reduce) {
+    .btn-group.tw-view-toggle > .tw-m-chip, .tw-m-nav-ind { display: none; }
+    .tw-m-flash-a::after, .tw-m-flash-b::before, .tw-m-up, .tw-m-shake, .tw-state-ico, .searchable-dropdown.show,
+    .dropdown-menu.show > *, .searchable-dropdown.sd-select.show > .searchable-dropdown-item,
+    .progress-bar::after, .tw-progress-bar > span::after, :focus-visible { animation: none !important; }
+    .progress-bar::after, .tw-progress-bar > span::after { display: none; }
+    .btn:not(:disabled):not(.disabled):active,
+    :is(.tw-lift, a.card, .card[role="button"], .card.clickable, .card[data-href]):hover { transform: none; }
+    .modal.fade .modal-dialog { transition: none; transform: none; }
+    .tw-m-odo-col, .tw-m-tip, table.tw-m-shead th::before, [data-bs-toggle="collapse"] i, details > summary i,
+    .tw-m-collapsing, .tw-m-collapsing > .tw-m-clip, :is(td, .tw-link) a::after { transition: none !important; }
+}
