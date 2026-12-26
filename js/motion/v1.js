@@ -166,6 +166,7 @@
         el.__twShakeAt = Date.now();
         el.classList.add('is-invalid');
         doShake(el);
+        if (el.focus && doc.activeElement !== el) { try { el.focus({ preventScroll: false }); } catch (e) { el.focus(); } }   // 틀린 칸으로 초점
         if (!el.__twShakeOff) {
             el.__twShakeOff = function () {
                 el.classList.remove('is-invalid');
