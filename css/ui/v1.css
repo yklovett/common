@@ -704,7 +704,8 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
 }
 /* 탭 — 화면·창 안에서 내용을 바꿔 보는 줄(밑줄형, 2026-12-25). 도움말 창과 같은 규칙.
  *   <ul class="nav tw-tabs mb-3" role="tablist"><li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" …>
- *   nav-tabs 를 함께 쓰지 말 것(Bootstrap 상자 모양이 섞임). 색은 테마 변수라 다크 짝이 따로 필요 없다 */
+ *   nav-tabs 를 함께 쓰지 말 것(Bootstrap 상자 모양이 섞임). 색은 테마 변수라 다크 짝이 따로 필요 없다
+ *   항목 너비는 공통 ui v1.js(TwTabs)가 가장 긴 글자(굵게) 기준으로 같게 맞춘다(2026-12-26). 빼려면 data-tw-tabs-equal="off" */
 .tw-tabs,
 .modal.tw-help .tw-help-tabs {
     gap: 4px;

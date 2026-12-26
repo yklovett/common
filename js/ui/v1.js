@@ -4117,3 +4117,55 @@
     if (mq) (mq.addEventListener ? mq.addEventListener('change', maybe) : mq.addListener(maybe));
     global.TwMobileCard = { refresh: function () { if (started) scan(); } };
 })(window);
+
+/* 탭 너비 맞춤(2026-12-26) — 공통 탭(.tw-tabs, 도움말 창 .tw-help-tabs)의 항목을 가장 긴 글자 기준 같은 너비로.
+ *   선택된 탭은 굵게(600) 바뀌므로 굵은 글자 기준으로 잰다(누를 때 너비가 출렁이지 않게). 숨은 탭 줄(창·접힌 영역)은 보일 때 다시 잰다.
+ *   빼려면 <ul class="nav tw-tabs" data-tw-tabs-equal="off"> */
+(function (global) {
+    'use strict';
+    var SEL = '.tw-tabs, .modal.tw-help .tw-help-tabs';
+    function links(ul) {
+        return Array.prototype.filter.call(ul.querySelectorAll('.nav-link'), function (a) { return a.closest('.nav') === ul; });
+    }
+    function fit(ul) {
+        if (ul.dataset.twTabsEqual === 'off' || !ul.getClientRects().length) return;
+        var ls = links(ul), max = 0;
+        if (ls.length < 2) return;
+        ls.forEach(function (a) { a.style.minWidth = ''; });
+        ls.forEach(function (a) {
+            var w0 = a.style.fontWeight;
+            a.style.fontWeight = '600';
+            max = Math.max(max, a.getBoundingClientRect().width);
+            a.style.fontWeight = w0;
+        });
+        if (!max) return;
+        max = Math.ceil(max);
+        ls.forEach(function (a) { a.style.minWidth = max + 'px'; a.style.textAlign = 'center'; });
+    }
+    var ro = global.ResizeObserver ? new ResizeObserver(function (es) {
+        es.forEach(function (e) { if (e.contentRect.width && !e.target.__twTabsW) { e.target.__twTabsW = 1; fit(e.target); } else if (!e.contentRect.width) e.target.__twTabsW = 0; });
+    }) : null;
+    function scan(root) {
+        (root || document).querySelectorAll(SEL).forEach(function (ul) {
+            if (!ul.__twTabs) { ul.__twTabs = 1; if (ro) ro.observe(ul); }
+            fit(ul);
+        });
+    }
+    function start() {
+        scan();
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { scan(); });
+        if (!global.MutationObserver) return;
+        new MutationObserver(function (ms) {
+            for (var i = 0; i < ms.length; i++) {
+                var t = ms[i].target;
+                if (t.nodeType === 1 && t.closest && t.closest(SEL)) { var ul = t.closest(SEL); if (ms[i].type === 'childList' || ms[i].type === 'characterData') fit(ul); continue; }
+                for (var j = 0; j < ms[i].addedNodes.length; j++) {
+                    var n = ms[i].addedNodes[j];
+                    if (n.nodeType === 1 && (n.matches(SEL) || n.querySelector(SEL))) { scan(n.parentNode || document); break; }
+                }
+            }
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+    global.TwTabs = { refresh: function (root) { scan(root); } };
+})(window);
