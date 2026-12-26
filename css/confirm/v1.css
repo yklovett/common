@@ -69,6 +69,25 @@
     white-space: pre-line;
 }
 .twc-target small { display: block; font-weight: 500; color: #667085; font-size: 12px; }
+/* 바뀌는 값 표(rows) — 이름표 · 값 두 열 */
+.twc-backdrop:has(.twc-wide) { grid-template-columns: minmax(0, 1fr); }   /* 휴대폰에서 상자가 화면 밖으로 넘치지 않게 */
+.twc-box.twc-wide { width: 460px; }
+.twc-rows {
+    display: grid;
+    grid-template-columns: fit-content(42%) minmax(0, 1fr);
+    gap: 7px 14px;
+    max-height: 50vh;                   /* 줄이 많으면(스트림 여러 개) 표 안에서 스크롤 */
+    overflow-y: auto;
+    margin: 12px 0 0;
+    padding: 11px 14px;
+    border-radius: 7px;
+    background: #f9fafb;
+    border: 1px solid #e4e7ec;
+}
+.twc-rows dt { font-weight: 500; color: #667085; word-break: keep-all; }
+.twc-rows dd { margin: 0; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; white-space: pre-line; }
+.twc-rows .twc-from, .twc-rows .twc-to { display: inline-block; max-width: 100%; }
+.twc-rows .twc-from { font-weight: 500; }
 .twc-typed { margin-top: 10px; }
 .twc-typed label { font-size: 12px; color: #667085; margin-bottom: 4px; display: block; }
 .twc-typed input {
@@ -101,6 +120,10 @@
 
 @keyframes twc-in   { from { opacity: 0; transform: perspective(700px) rotateX(-14deg) translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes twc-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 480px) {
+    .twc-wide .twc-head { padding-inline: 16px; }
+    .twc-wide .twc-rows { gap: 7px 10px; margin-left: -54px; padding: 11px 12px; }   /* 아이콘 아래까지 넓혀 값이 덜 꺾이게 */
+}
 @media (prefers-reduced-motion: reduce) {
     .twc-box { animation: twc-fade .12s ease-out; }
 }

@@ -497,12 +497,12 @@ html[data-tw-theme="dark"] .twc-msg {
     color: #b7c1ca;
 }
 
-html[data-tw-theme="dark"] .twc-target {
+html[data-tw-theme="dark"] :is(.twc-target, .twc-rows) {
     background: #1f2427;
     border-color: #2b3136;
 }
 
-html[data-tw-theme="dark"] :is(.twc-target small, .twc-typed label) {
+html[data-tw-theme="dark"] :is(.twc-target small, .twc-typed label, .twc-rows dt) {
     color: #96a0ab;
 }
 

@@ -7,6 +7,7 @@
  *           title: '프로젝트 삭제',
  *           message: '삭제하면 되돌릴 수 없습니다.',
  *           target: 'SKT-5GC-NRF',          // 또는 { label: '대상 프로젝트', value: 'SKT-5GC-NRF' }
+ *           rows: [['시스템', 'Jira'], ['이름', '옛 이름', '새 이름']],   // 바뀌는 값 표(선택) — [이름표, 값] 또는 [이름표, 이전, 이후]
  *           confirmText: '삭제',             // 기본 '확인'
  *           cancelText: '취소',
  *           typeToConfirm: false            // true 면 target 값을 입력해야 확인 버튼 활성
@@ -80,6 +81,22 @@
                     typed.appendChild(input);
                     text.appendChild(typed);
                 }
+            }
+            // 바뀌는 값 표 — 이름표와 값을 두 열로 맞추고, 이전 → 이후는 이름 중간이 아니라 화살표 앞에서만 줄을 바꾼다
+            if (o.rows && o.rows.length) {
+                box.classList.add('twc-wide');
+                var dl = el('dl', 'twc-rows');
+                o.rows.forEach(function (r) {
+                    dl.appendChild(el('dt', null, r[0]));
+                    var dd = el('dd');
+                    if (r.length > 2) {
+                        dd.appendChild(el('span', 'twc-from', r[1]));
+                        dd.appendChild(document.createTextNode(' '));
+                        dd.appendChild(el('span', 'twc-to', '→ ' + r[2]));
+                    } else dd.textContent = r[1];
+                    dl.appendChild(dd);
+                });
+                text.appendChild(dl);
             }
             head.appendChild(icon);
             head.appendChild(text);
