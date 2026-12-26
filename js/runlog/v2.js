@@ -81,7 +81,7 @@
     const plain = l => l.raw ?? [l.time, l.ip, (BADGE[l.kind] || [])[1], l.msg].filter(Boolean).join(' ');
     const icon = n => `<i class="bi bi-${n}" aria-hidden="true"></i>`;
     const TOOLS = `<label class="rl-follow"><input type="checkbox" class="form-check-input" data-rl-follow checked> 자동 스크롤</label>
-        <div class="btn-group btn-group-sm rl-seg" role="group" aria-label="로그 보기">
+        <div class="btn-group btn-group-sm tw-view-toggle rl-seg" role="group" aria-label="로그 보기">
             <button type="button" class="btn btn-outline-secondary active" data-rl-only="all">전체</button>
             <button type="button" class="btn btn-outline-secondary" data-rl-only="bad" title="실패·오류·경고 줄만 보기">오류만</button>
         </div>
