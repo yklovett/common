@@ -4118,35 +4118,63 @@
     global.TwMobileCard = { refresh: function () { if (started) scan(); } };
 })(window);
 
-/* 탭 너비 맞춤(2026-12-26) — 공통 탭(.tw-tabs, 도움말 창 .tw-help-tabs)의 항목을 가장 긴 글자 기준 같은 너비로.
- *   선택된 탭은 굵게(600) 바뀌므로 굵은 글자 기준으로 잰다(누를 때 너비가 출렁이지 않게). 숨은 탭 줄(창·접힌 영역)은 보일 때 다시 잰다.
- *   빼려면 <ul class="nav tw-tabs" data-tw-tabs-equal="off"> */
+/* 탭(2026-12-26) — 공통 탭(.tw-tabs, 도움말 창 .tw-help-tabs)
+ *   1) 항목을 가장 긴 글자 기준 같은 너비로(선택 탭은 굵어지므로 굵은 글자 기준). 빼려면 <ul class="nav tw-tabs" data-tw-tabs-equal="off">
+ *   2) 선택 탭(.nav-link.active) 아래 파란 밑줄(.tw-tabs-ind)을 미끄러지게 옮김(G2안). Bootstrap 탭·서비스 JS 어느 쪽으로 active 를 바꿔도 따라감
+ *   숨은 탭 줄(창·접힌 영역)은 보일 때 다시 잰다. 서비스는 TwTabs.refresh(root) 로 다시 맞출 수 있음 */
 (function (global) {
     'use strict';
     var SEL = '.tw-tabs, .modal.tw-help .tw-help-tabs';
     function links(ul) {
         return Array.prototype.filter.call(ul.querySelectorAll('.nav-link'), function (a) { return a.closest('.nav') === ul; });
     }
+    function ind(ul) {
+        var el = ul.querySelector(':scope > .tw-tabs-ind');
+        if (!el) {
+            el = document.createElement('li');
+            el.className = 'tw-tabs-ind tw-tabs-ind-now';
+            el.setAttribute('aria-hidden', 'true');
+            el.setAttribute('role', 'presentation');
+            ul.appendChild(el);
+            ul.classList.add('tw-tabs-js');
+        }
+        return el;
+    }
+    function place(ul, now) {
+        if (!ul.getClientRects().length) return;
+        var el = ind(ul), on = links(ul).filter(function (a) { return a.classList.contains('active'); })[0];
+        if (now) el.classList.add('tw-tabs-ind-now');
+        if (!on) { el.style.width = '0px'; return; }
+        // 창이 열리며 커지는 중(transform)에도 맞게 레이아웃 값(offset)으로 잰다 — ul 이 position: relative 라 offsetParent 가 ul
+        var left = 0, n = on;
+        while (n && n !== ul) { left += n.offsetLeft; n = n.offsetParent; }
+        el.style.left = left + 'px';
+        el.style.width = on.offsetWidth + 'px';
+        if (now) { void el.offsetWidth; el.classList.remove('tw-tabs-ind-now'); }
+    }
     function fit(ul) {
-        if (ul.dataset.twTabsEqual === 'off' || !ul.getClientRects().length) return;
+        if (!ul.getClientRects().length) return;
         var ls = links(ul), max = 0;
-        if (ls.length < 2) return;
-        ls.forEach(function (a) { a.style.minWidth = ''; });
-        ls.forEach(function (a) {
-            var w0 = a.style.fontWeight;
-            a.style.fontWeight = '600';
-            max = Math.max(max, a.getBoundingClientRect().width);
-            a.style.fontWeight = w0;
-        });
-        if (!max) return;
-        max = Math.ceil(max);
-        ls.forEach(function (a) { a.style.minWidth = max + 'px'; a.style.textAlign = 'center'; });
+        if (ul.dataset.twTabsEqual !== 'off' && ls.length > 1) {
+            ls.forEach(function (a) { a.style.minWidth = ''; });
+            ls.forEach(function (a) {
+                var w0 = a.style.fontWeight;
+                a.style.fontWeight = '600';
+                max = Math.max(max, a.offsetWidth);   // transform(창 열림 애니메이션) 영향 없는 레이아웃 너비
+                a.style.fontWeight = w0;
+            });
+            if (max) ls.forEach(function (a) { a.style.minWidth = Math.ceil(max) + 'px'; });
+        }
+        place(ul, true);
     }
     var ro = global.ResizeObserver ? new ResizeObserver(function (es) {
-        es.forEach(function (e) { if (e.contentRect.width && !e.target.__twTabsW) { e.target.__twTabsW = 1; fit(e.target); } else if (!e.contentRect.width) e.target.__twTabsW = 0; });
+        es.forEach(function (e) { if (e.contentRect.width) fit(e.target); });
     }) : null;
     function scan(root) {
-        (root || document).querySelectorAll(SEL).forEach(function (ul) {
+        var r = root && root.querySelectorAll ? root : document;
+        var list = Array.prototype.slice.call(r.querySelectorAll(SEL));
+        if (r.matches && r.matches(SEL)) list.push(r);
+        list.forEach(function (ul) {
             if (!ul.__twTabs) { ul.__twTabs = 1; if (ro) ro.observe(ul); }
             fit(ul);
         });
@@ -4156,15 +4184,21 @@
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { scan(); });
         if (!global.MutationObserver) return;
         new MutationObserver(function (ms) {
-            for (var i = 0; i < ms.length; i++) {
-                var t = ms[i].target;
-                if (t.nodeType === 1 && t.closest && t.closest(SEL)) { var ul = t.closest(SEL); if (ms[i].type === 'childList' || ms[i].type === 'characterData') fit(ul); continue; }
-                for (var j = 0; j < ms[i].addedNodes.length; j++) {
-                    var n = ms[i].addedNodes[j];
-                    if (n.nodeType === 1 && (n.matches(SEL) || n.querySelector(SEL))) { scan(n.parentNode || document); break; }
+            var redo = new Set(), move = new Set(), add = false;
+            ms.forEach(function (m) {
+                var t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+                var ul = t && t.closest ? t.closest(SEL) : null;
+                if (m.type === 'attributes') { if (ul && t.classList.contains('nav-link')) move.add(ul); return; }
+                if (ul) { if (!(m.addedNodes.length === 1 && m.addedNodes[0].classList && m.addedNodes[0].classList.contains('tw-tabs-ind'))) redo.add(ul); return; }
+                for (var j = 0; j < m.addedNodes.length; j++) {
+                    var n = m.addedNodes[j];
+                    if (n.nodeType === 1 && (n.matches(SEL) || n.querySelector(SEL))) { add = true; break; }
                 }
-            }
-        }).observe(document.body, { childList: true, subtree: true });
+            });
+            if (add) scan();
+            redo.forEach(function (ul) { fit(ul); });
+            move.forEach(function (ul) { if (!redo.has(ul)) place(ul, false); });
+        }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     global.TwTabs = { refresh: function (root) { scan(root); } };
