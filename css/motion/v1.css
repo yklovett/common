@@ -159,10 +159,6 @@ details > summary :is(.bi-chevron-down, .bi-chevron-right) { display: inline-blo
 details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 [data-bs-toggle="collapse"].tw-m-open .bi-chevron-right,
 details[open] > summary .bi-chevron-right { transform: rotate(90deg); }
-.tw-m-collapsing { display: grid !important; grid-template-rows: 0fr; transition: grid-template-rows .28s var(--tw-m-ease); }
-.tw-m-collapsing.tw-m-collapse-open { grid-template-rows: 1fr; }
-.tw-m-collapsing > .tw-m-clip { min-height: 0; overflow: hidden; opacity: 0; transition: opacity .22s; }
-.tw-m-collapsing.tw-m-collapse-open > .tw-m-clip { opacity: 1; }
 
 /* ── 31 진행률 막대: 채운 부분 위로 빛이 지나감(transform). 다 찬 막대·줄무늬 막대는 제외 ── */
 .progress-bar { position: relative; }
@@ -218,5 +214,5 @@ a.tw-link:not(.btn, .nav-link):is(:hover, :focus-visible)::after { transform: sc
     :is(.tw-lift, a.card, .card[role="button"], .card.clickable, .card[data-href]):hover { transform: none; }
     .modal.fade .modal-dialog { transition: none; transform: none; }
     .tw-m-odo-col, .tw-m-tip, table.tw-m-shead th::before, [data-bs-toggle="collapse"] i, details > summary i,
-    .tw-m-collapsing, .tw-m-collapsing > .tw-m-clip, :is(td, .tw-link) a::after { transition: none !important; }
+    :is(td, .tw-link) a::after { transition: none !important; }
 }

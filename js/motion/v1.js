@@ -236,38 +236,28 @@
             return Promise.resolve(false);
         }
         if (!moving()) { if (open) showIt(el); else hideIt(el); return Promise.resolve(true); }
+        // 자식을 옮기지 않고(안쪽 입력칸 초점·input-group 모양 유지) 요소 높이·위아래 여백·투명도만 움직인다(30 은 높이 예외 허용)
         if (open) showIt(el);
         var cs = getComputedStyle(el);
-        var clip = doc.createElement('div');
-        clip.className = 'tw-m-clip';
-        ['display', 'flexDirection', 'flexWrap', 'gap', 'alignItems', 'justifyContent', 'gridTemplateColumns'].forEach(function (k) { clip.style[k] = cs[k]; });
-        if (/^inline/.test(clip.style.display)) clip.style.display = 'block';
-        while (el.firstChild) clip.appendChild(el.firstChild);
-        el.appendChild(clip);
-        el.classList.add('tw-m-collapsing');
-        if (!open) el.classList.add('tw-m-collapse-open');
-        void el.offsetHeight;
-        el.classList.toggle('tw-m-collapse-open', open);
+        var full = { height: el.scrollHeight + 'px', paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 };
+        if (open) full.height = el.getBoundingClientRect().height + 'px';
+        var zero = { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 };
+        var prevOverflow = el.style.overflow;
+        el.style.overflow = 'hidden';
+        var anim = el.animate(open ? [zero, full] : [full, zero], { duration: 280, easing: EASE });
         el.__twCollapseOpen = open;
         el.__twCollapseP = new Promise(function (res) {
-            var timer;
             function end(cut) {
                 if (el.__twCollapseEnd !== end) return;
                 el.__twCollapseEnd = null;
-                clearTimeout(timer);
-                el.removeEventListener('transitionend', onEnd);
-                if (clip.parentNode === el) {
-                    while (clip.firstChild) el.insertBefore(clip.firstChild, clip);
-                    el.removeChild(clip);
-                }
-                el.classList.remove('tw-m-collapsing', 'tw-m-collapse-open');
-                if (!open) hideIt(el);
+                if (cut) anim.cancel();
+                el.style.overflow = prevOverflow;
+                if (!open && !cut) hideIt(el);
                 res(!cut);
             }
-            function onEnd(ev) { if (ev.target === el && ev.propertyName === 'grid-template-rows') end(); }
             el.__twCollapseEnd = end;
-            el.addEventListener('transitionend', onEnd);
-            timer = setTimeout(end, 400);
+            anim.onfinish = function () { end(false); };
+            anim.oncancel = function () { end(true); };
         });
         return el.__twCollapseP;
     }
@@ -595,6 +585,7 @@
                 if (!t.classList) continue;
                 if (m.type === 'attributes') {
                     if (t.classList.contains('is-invalid') && !hasCls(m.oldValue, 'is-invalid')) autoShake(t);
+                    else if (t.classList.contains('tw-field-invalid') && !hasCls(m.oldValue, 'tw-field-invalid')) doShake(t);
                     else if (t.classList.contains('active') && !hasCls(m.oldValue, 'active') && t.classList.contains('btn') &&
                         t.parentElement && t.parentElement.classList.contains('tw-view-toggle')) slide(t.parentElement);
                 } else if (t.classList.contains('tw-tab-cnt')) {
