@@ -607,13 +607,14 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
 @keyframes tw-collect-run { from { background-position: -40% 0; } to { background-position: 140% 0; } }
 /* 표 불러오는 중 윗변 흐르는 선(2026-12-26 전 서비스 공통) — 표 안에 공통 회색 줄(TwState.loading 의 .tw-sk)이 있으면
    표를 감싼 상자(.table-container, 없으면 .table-responsive, 둘 다 없으면 표의 바로 위 부모 — thead 가 없어도 됨)에 자동으로 나타나고 사라진다. JS 불필요.
-   이미 .tw-collect-busy(수집 중)가 붙은 상자와 그 안쪽은 겹치지 않게 뺀다 */
-.table-container:has(tbody .tw-sk):not(.tw-collect-busy),
-.table-responsive:has(tbody .tw-sk):not(.table-container *, .tw-collect-busy, .tw-collect-busy *),
-:has(> table > tbody .tw-sk):not(.table-container, .table-container *, .table-responsive, .table-responsive *, .tw-collect-busy, .tw-collect-busy *) { position: relative; }
-.table-container:has(tbody .tw-sk):not(.tw-collect-busy)::before,
-.table-responsive:has(tbody .tw-sk):not(.table-container *, .tw-collect-busy, .tw-collect-busy *)::before,
-:has(> table > tbody .tw-sk):not(.table-container, .table-container *, .table-responsive, .table-responsive *, .tw-collect-busy, .tw-collect-busy *)::before {
+   이미 .tw-collect-busy(수집 중)가 붙은 상자와 그 안쪽은 겹치지 않게 뺀다.
+   숨긴 보기([hidden]·.d-none) 안 표에 남은 회색 줄은 세지 않는다(보기 전환 화면에서 선이 멈추지 않던 문제, 12-26) */
+.table-container:has(tbody .tw-sk:not([hidden] *, .d-none *)):not(.tw-collect-busy),
+.table-responsive:has(tbody .tw-sk:not([hidden] *, .d-none *)):not(.table-container *, .tw-collect-busy, .tw-collect-busy *),
+:has(> table > tbody .tw-sk:not([hidden] *, .d-none *)):not(.table-container, .table-container *, .table-responsive, .table-responsive *, .tw-collect-busy, .tw-collect-busy *) { position: relative; }
+.table-container:has(tbody .tw-sk:not([hidden] *, .d-none *)):not(.tw-collect-busy)::before,
+.table-responsive:has(tbody .tw-sk:not([hidden] *, .d-none *)):not(.table-container *, .tw-collect-busy, .tw-collect-busy *)::before,
+:has(> table > tbody .tw-sk:not([hidden] *, .d-none *)):not(.table-container, .table-container *, .table-responsive, .table-responsive *, .tw-collect-busy, .tw-collect-busy *)::before {
     content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; z-index: 3; pointer-events: none;
     border-radius: inherit;
     background: linear-gradient(90deg, transparent, var(--tw-primary, #2f6fed), transparent) no-repeat;
