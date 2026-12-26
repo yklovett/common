@@ -113,7 +113,7 @@ html[data-tw-theme="dark"] .tw-m-up:not(.badge, .tw-badge) { color: #75e0a7 !imp
 .searchable-dropdown.sd-select.show > .searchable-dropdown-item:nth-child(13) { animation-delay: .3s; }
 @keyframes tw-m-dd-item { from { opacity: 0; translate: 0 -3px; } }
 /* 공통 필터 select 목록·검색 드롭다운(.searchable-dropdown, top·left 로 자리 잡음) */
-.searchable-dropdown.show, .tw-pop:not([hidden]):not(.d-none) { transform-origin: top center; animation: tw-m-dd .16s var(--tw-m-ease); }
+.searchable-dropdown.show, .tw-pop:not([hidden]):not(.d-none), .tw-dp-menu:not([hidden]) { transform-origin: top center; animation: tw-m-dd .16s var(--tw-m-ease); }
 /* 서비스가 직접 띄우는 떠 있는 메뉴·말풍선: class="tw-pop" 만 붙이면 보일 때마다 같은 펼침(hidden·d-none·display 로 숨기는 방식 모두) */
 @keyframes tw-m-dd { from { opacity: 0; transform: translateY(-4px) scale(.96); } }
 
