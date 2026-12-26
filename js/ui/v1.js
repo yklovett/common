@@ -4120,7 +4120,7 @@
 
 /* 탭(2026-12-26) — 공통 탭(.tw-tabs, 도움말 창 .tw-help-tabs)
  *   1) 항목을 가장 긴 글자 기준 같은 너비로(선택 탭은 굵어지므로 굵은 글자 기준). 빼려면 <ul class="nav tw-tabs" data-tw-tabs-equal="off">
- *   2) 선택 탭(.nav-link.active) 아래 파란 밑줄(.tw-tabs-ind)을 미끄러지게 옮김(G2안). Bootstrap 탭·서비스 JS 어느 쪽으로 active 를 바꿔도 따라감
+ *   2) 선택 탭(.nav-link.active) 아래 파란 밑줄(.tw-tabs-ind)과 연한 파랑 바탕(.tw-tabs-bg)을 미끄러지게 옮김(G2안+S5). Bootstrap 탭·서비스 JS 어느 쪽으로 active 를 바꿔도 따라감
  *   숨은 탭 줄(창·접힌 영역)은 보일 때 다시 잰다. 서비스는 TwTabs.refresh(root) 로 다시 맞출 수 있음 */
 (function (global) {
     'use strict';
@@ -4128,29 +4128,34 @@
     function links(ul) {
         return Array.prototype.filter.call(ul.querySelectorAll('.nav-link'), function (a) { return a.closest('.nav') === ul; });
     }
-    function ind(ul) {
-        var el = ul.querySelector(':scope > .tw-tabs-ind');
+    function mark(ul, cls) {
+        var el = ul.querySelector(':scope > .' + cls);
         if (!el) {
             el = document.createElement('li');
-            el.className = 'tw-tabs-ind tw-tabs-ind-now';
+            el.className = cls + ' tw-tabs-ind-now';
             el.setAttribute('aria-hidden', 'true');
             el.setAttribute('role', 'presentation');
             ul.appendChild(el);
-            ul.classList.add('tw-tabs-js');
         }
         return el;
     }
+    function marks(ul) {
+        var r = [mark(ul, 'tw-tabs-bg'), mark(ul, 'tw-tabs-ind')];
+        ul.classList.add('tw-tabs-js');
+        return r;
+    }
     function place(ul, now) {
         if (!ul.getClientRects().length) return;
-        var el = ind(ul), on = links(ul).filter(function (a) { return a.classList.contains('active'); })[0];
-        if (now) el.classList.add('tw-tabs-ind-now');
-        if (!on) { el.style.width = '0px'; return; }
+        var ms = marks(ul), on = links(ul).filter(function (a) { return a.classList.contains('active'); })[0];
+        if (now) ms.forEach(function (el) { el.classList.add('tw-tabs-ind-now'); });
+        if (!on) { ms.forEach(function (el) { el.style.width = '0px'; }); return; }
         // 창이 열리며 커지는 중(transform)에도 맞게 레이아웃 값(offset)으로 잰다 — ul 이 position: relative 라 offsetParent 가 ul
-        var left = 0, n = on;
-        while (n && n !== ul) { left += n.offsetLeft; n = n.offsetParent; }
-        el.style.left = left + 'px';
-        el.style.width = on.offsetWidth + 'px';
-        if (now) { void el.offsetWidth; el.classList.remove('tw-tabs-ind-now'); }
+        var left = 0, top = 0, n = on;
+        while (n && n !== ul) { left += n.offsetLeft; top += n.offsetTop; n = n.offsetParent; }
+        ms.forEach(function (el) { el.style.left = left + 'px'; el.style.width = on.offsetWidth + 'px'; });
+        ms[0].style.top = top + 'px';
+        ms[0].style.height = on.offsetHeight + 'px';
+        if (now) ms.forEach(function (el) { void el.offsetWidth; el.classList.remove('tw-tabs-ind-now'); });
     }
     function fit(ul) {
         if (!ul.getClientRects().length) return;
@@ -4159,7 +4164,7 @@
             ls.forEach(function (a) { a.style.minWidth = ''; });
             ls.forEach(function (a) {
                 var w0 = a.style.fontWeight;
-                a.style.fontWeight = '600';
+                a.style.fontWeight = '700';
                 max = Math.max(max, a.offsetWidth);   // transform(창 열림 애니메이션) 영향 없는 레이아웃 너비
                 a.style.fontWeight = w0;
             });
@@ -4189,7 +4194,7 @@
                 var t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
                 var ul = t && t.closest ? t.closest(SEL) : null;
                 if (m.type === 'attributes') { if (ul && t.classList.contains('nav-link')) move.add(ul); return; }
-                if (ul) { if (!(m.addedNodes.length === 1 && m.addedNodes[0].classList && m.addedNodes[0].classList.contains('tw-tabs-ind'))) redo.add(ul); return; }
+                if (ul) { if (!(m.addedNodes.length === 1 && m.addedNodes[0].classList && (m.addedNodes[0].classList.contains('tw-tabs-ind') || m.addedNodes[0].classList.contains('tw-tabs-bg')))) redo.add(ul); return; }
                 for (var j = 0; j < m.addedNodes.length; j++) {
                     var n = m.addedNodes[j];
                     if (n.nodeType === 1 && (n.matches(SEL) || n.querySelector(SEL))) { add = true; break; }

@@ -702,10 +702,10 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
     font-size: 16px;
     line-height: 1.5;
 }
-/* 탭 — 화면·창 안에서 내용을 바꿔 보는 줄. 모양 G2안(2026-12-26 사용자 결정): 미끄러지는 파란 밑줄 + 선택 탭 파란 굵은 글자 + 마우스 올린 탭 옅은 회색 바탕
+/* 탭 — 화면·창 안에서 내용을 바꿔 보는 줄. 모양 G2안 + S5 강조(2026-12-26 사용자 결정): 미끄러지는 파란 밑줄 + 함께 미끄러지는 연한 파랑 바탕 + 선택 탭 파란 글자 굵기 700 + 마우스 올린 탭 옅은 회색 바탕
  *   <ul class="nav tw-tabs mb-3" role="tablist"><li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" …>이름<span class="tw-tab-cnt">12</span></button>
  *   nav-tabs·nav-pills 를 함께 쓰지 말 것. 서비스 CSS 로 탭 모양·색·너비를 정하지 말 것. 칸을 바꾸는 줄은 보기 전환(tw-view-toggle)이 아니라 이 탭을 쓴다
- *   항목 너비는 공통 ui v1.js(TwTabs)가 가장 긴 글자(굵게) 기준으로 같게 맞추고, 밑줄(.tw-tabs-ind)을 선택 탭 아래로 미끄러지게 옮긴다.
+ *   항목 너비는 공통 ui v1.js(TwTabs)가 가장 긴 글자(굵게) 기준으로 같게 맞추고, 밑줄(.tw-tabs-ind)과 바탕(.tw-tabs-bg)을 선택 탭으로 미끄러지게 옮긴다.
  *   JS 가 붙기 전·JS 없는 곳은 선택 탭 아래 2px 테두리로 같은 자리에 보인다. 빼려면 data-tw-tabs-equal="off"(너비 맞춤만 뺌) */
 .tw-tabs,
 .modal.tw-help .tw-help-tabs {
@@ -720,6 +720,7 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
 .tw-tabs .nav-link,
 .modal.tw-help .tw-help-tabs .nav-link {
     position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -743,9 +744,11 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
 .tw-tabs .nav-link.active,
 .modal.tw-help .tw-help-tabs .nav-link.active {
     color: var(--tw-primary);
-    background: transparent;
-    font-weight: 600;
+    background: var(--tw-primary-soft);
+    font-weight: 700;
 }
+/* JS 가 붙으면 바탕은 미끄러지는 .tw-tabs-bg 가 그림 */
+:is(.tw-tabs, .modal.tw-help .tw-help-tabs).tw-tabs-js .nav-link.active { background: transparent; }
 .tw-tabs .nav-link:focus-visible,
 .modal.tw-help .tw-help-tabs .nav-link:focus-visible {
     outline: 2px solid rgba(47, 111, 237, .45);
@@ -762,8 +765,13 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
     background: var(--tw-primary); pointer-events: none; list-style: none;
     transition: left .22s cubic-bezier(.3, .7, .2, 1), width .22s cubic-bezier(.3, .7, .2, 1);
 }
-.tw-tabs-ind.tw-tabs-ind-now { transition: none; }
-@media (prefers-reduced-motion: reduce) { .tw-tabs-ind { transition: none; } .tw-tabs .nav-link { transition: none; } }
+.tw-tabs-bg {
+    position: absolute; top: 0; left: 0; width: 0; height: 30px; border-radius: 6px; z-index: 0;
+    background: var(--tw-primary-soft); pointer-events: none; list-style: none;
+    transition: left .22s cubic-bezier(.3, .7, .2, 1), width .22s cubic-bezier(.3, .7, .2, 1);
+}
+.tw-tabs-ind.tw-tabs-ind-now, .tw-tabs-bg.tw-tabs-ind-now { transition: none; }
+@media (prefers-reduced-motion: reduce) { .tw-tabs-ind, .tw-tabs-bg { transition: none; } .tw-tabs .nav-link { transition: none; } }
 /* 탭 안 건수 배지 */
 .tw-tab-cnt,
 .tw-tabs .nav-link .tw-view-toggle-cnt {
@@ -773,11 +781,13 @@ html[data-tw-theme="dark"] .tw-collect-pill { background: rgba(22, 26, 33, .72);
 }
 .tw-tabs .nav-link.active :is(.tw-tab-cnt, .tw-view-toggle-cnt),
 .modal.tw-help .tw-help-tabs .nav-link.active .tw-tab-cnt {
-    background: var(--tw-primary-soft); color: var(--tw-primary);
+    background: var(--tw-card, #fff); color: var(--tw-primary);
 }
 html[data-tw-theme="dark"] .tw-tabs .nav-link:hover,
 html[data-tw-theme="dark"] .modal.tw-help .tw-help-tabs .nav-link:hover { background: rgba(255, 255, 255, .06); }
-html[data-tw-theme="dark"] .tw-tabs .nav-link.active :is(.tw-tab-cnt, .tw-view-toggle-cnt) { background: rgba(110, 168, 254, .16); color: #8db8ff; }
+html[data-tw-theme="dark"] .tw-tabs-bg,
+html[data-tw-theme="dark"] :is(.tw-tabs, .modal.tw-help .tw-help-tabs):not(.tw-tabs-js) .nav-link.active { background: rgba(110, 168, 254, .16); }
+html[data-tw-theme="dark"] .tw-tabs .nav-link.active :is(.tw-tab-cnt, .tw-view-toggle-cnt) { background: rgba(255, 255, 255, .1); color: #8db8ff; }
 .modal.tw-help .tw-help-sec {
     padding: 2px 0 2px 14px;
     border-left: 3px solid var(--tw-primary);
