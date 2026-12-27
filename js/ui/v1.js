@@ -4267,20 +4267,28 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
 })();
 
-/* 회사 이메일 입력(2026-12-27) — input[data-tw-mail-domain]: 붙여 넣은 전체 주소는 @ 앞만 남기고,
-   data-tw-mail-preview 로 지정한 요소에 '계정명@도메인'(빈 칸이면 '-')을 보인다. 모양은 auth/v1.css 의 .tw-mail-suffix */
+/* 회사 이메일 입력(2026-12-27) — input[data-tw-mail-domain]: data-tw-mail-preview 로 지정한 요소에 '계정명@도메인'(빈 칸이면 '-')을
+   보이고, 전체 주소를 넣으면 @ 뒤를 잘라 계정명만 남긴다. 자르기는 붙여 넣기·칸을 떠날 때·제출할 때만
+   (치는 중에 '@' 에서 자르면 뒤에 친 글자가 계정명에 붙는다). 서버(tw_auth)도 @ 뒤를 버린다. 모양은 auth/v1.css 의 .tw-mail-suffix */
 (function () {
-    function sync(inp) {
-        var v = inp.value;
-        if (v.indexOf('@') >= 0) inp.value = v = v.split('@')[0];
+    var SEL = 'input[data-tw-mail-domain]';
+    function preview(inp) {
         var out = inp.getAttribute('data-tw-mail-preview');
         var el = out && document.getElementById(out);
-        if (el) el.textContent = v.trim() ? v.trim() + '@' + inp.getAttribute('data-tw-mail-domain') : '-';
+        var v = inp.value.split('@')[0].trim();
+        if (el) el.textContent = v ? v + '@' + inp.getAttribute('data-tw-mail-domain') : '-';
     }
-    document.addEventListener('input', function (e) {
-        var t = e.target;
-        if (t && t.matches && t.matches('input[data-tw-mail-domain]')) sync(t);
-    });
-    function init() { document.querySelectorAll('input[data-tw-mail-domain]').forEach(sync); }
+    function cut(inp) {
+        if (inp.value.indexOf('@') >= 0) inp.value = inp.value.split('@')[0].trim();
+        preview(inp);
+    }
+    function match(t) { return t && t.matches && t.matches(SEL); }
+    document.addEventListener('input', function (e) { if (match(e.target)) preview(e.target); });
+    document.addEventListener('change', function (e) { if (match(e.target)) cut(e.target); });
+    document.addEventListener('paste', function (e) { if (match(e.target)) { var t = e.target; setTimeout(function () { cut(t); }, 0); } });
+    document.addEventListener('submit', function (e) {
+        if (e.target && e.target.querySelectorAll) e.target.querySelectorAll(SEL).forEach(cut);
+    }, true);
+    function init() { document.querySelectorAll(SEL).forEach(preview); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
