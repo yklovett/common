@@ -30,9 +30,12 @@
  *   opts.global = true                모든 서비스가 같이 쓰는 값(글꼴·테마). 기본은 이 서비스(호스트)에만 속한 값
  *
  * ★ 읽기는 언제나 localStorage 에서 바로 한다 → 화면 그리기가 서버를 기다리지 않는다
- * ★ 탭마다 한 번(sessionStorage) admin /api/pref 에서 이 서비스 값 + 공통 값을 받아 localStorage 에 없는 키만 채운다.
- *   채운 키가 있고 사용자가 아직 아무것도 안 만졌으면 화면을 한 번 새로 연다(캐시 삭제 뒤·다른 PC 에서 처음 열 때만)
- * ★ 원래 있던 localStorage 값은 get 할 때 서버로 올린다(첫 적용 때 기존 값 이전)
+ * ★ 화면을 열 때마다(15초 안에 다시 열면 건너뜀) admin /api/pref 에서 이 서비스 값 + 공통 값을 받아 맞춘다(2026-12-27 변경).
+ *   서버 값이 이긴다 — 다른 브라우저·PC 에서 나중에 바꾼 값이 이 브라우저의 예전 값을 덮음. 예외: 이 브라우저에서 바꿨는데
+ *   아직 못 보낸 값, 이 화면이 열리면서 스스로 쓴 값(원래 비어 있던 키는 서버가 이김).
+ *   바뀐 키가 있고 사용자가 아직 아무것도 안 만졌으면 화면을 한 번 새로 연다. 창으로 돌아올 때(1분 지남)도 확인하되 새로 열지 않고
+ *   'tw:store-restored' 이벤트만 — TwStore.onRestore(키, fn, opts) 로 바로 반영할 수 있음(테마·글자 크기·고양이는 pref 가 반영)
+ * ★ 원래 있던 localStorage 값은 서버에 그 키가 없을 때만 올린다(첫 적용 때 기존 값 이전, 다른 브라우저의 예전 값이 서버를 덮지 않게)
  * ★ 로그인 전·admin 장애·IP 접속(로컬 개발)이면 localStorage 만으로 동작. 못 보낸 변경은 다음 화면에서 다시 보낸다
  * ★ 기기에 따라 다른 값(행 높이 측정값)·보안 값(로그인 잠금)은 localStorage 를 그대로 쓸 것
  */
@@ -45,9 +48,13 @@
     var API = 'https://admin.telcoware.com/api/pref';
     var Q_KEY = 'tw-store:q';        // 못 보낸 변경 { 서버키: 값 | null(삭제) }
     var IDX_KEY = 'tw-store:idx';    // 서버에 올린 적 있는 키 { 서버키: 1 }
-    var SYNC_KEY = 'tw-store:synced';
-    var DELAY = 1500;
-    var timer = null, touched = false, synced = false;
+    var SYNC_KEY = 'tw-store:synced';   // sessionStorage — 마지막으로 서버 값을 받은 시각(ms)
+    var DELAY = 1500, AGAIN_MS = 15000, BACK_MS = 60000;
+    var timer = null, touched = false, synced = false, syncing = false;
+    var qStart = null;               // 이 화면이 열릴 때 이미 있던 못 보낸 변경(이 브라우저에서 바꾼 값 → 서버보다 우선)
+    var userQ = {};                  // 사용자가 화면을 만진 뒤 바뀐 키(서버보다 우선)
+    var migrate = {};                // 서버 값을 받기 전에 get 한 예전 값 → 서버에 그 키가 없을 때만 올림
+    var hooks = {};                  // onRestore — { 서버키: [fn] }
     var early = {};                  // 동기화 전·사용자 조작 전에 화면이 스스로 쓴 키 → 1 = 그 전에 이 브라우저에 값이 없었음(서버 값이 이김)
 
     function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -58,6 +65,7 @@
 
     function queue(fk, v) {
         if (!ON) return;
+        if (touched) userQ[fk] = 1;
         var q = obj(Q_KEY);
         q[fk] = v;
         lsSet(Q_KEY, JSON.stringify(q));
@@ -92,7 +100,9 @@
         var v = lsGet(k);
         if (v !== null && ON) {
             var fk = full(k, opts), idx = obj(IDX_KEY);
-            if (!idx[fk] && !(fk in obj(Q_KEY))) queue(fk, v);   // 예전부터 있던 값 → 서버로 이전
+            if (!idx[fk] && !(fk in obj(Q_KEY))) {               // 예전부터 있던 값 → 서버로 이전
+                if (synced) queue(fk, v); else migrate[fk] = v;
+            }
         }
         return v;
     }
@@ -116,37 +126,76 @@
         queue(full(k, opts), null);
     }
 
-    function sync() {
-        if (!ON) return;
-        try { if (sessionStorage.getItem(SYNC_KEY)) { synced = true; flush(); return; } } catch (e) { return; }
+    function lastSync() { try { return +(sessionStorage.getItem(SYNC_KEY) || 0); } catch (e) { return 0; } }
+
+    // first = 화면을 열 때(바뀐 키가 있고 사용자가 안 만졌으면 새로 연다), 아니면 창으로 돌아올 때(새로 열지 않음)
+    function sync(first) {
+        if (!ON || syncing) return;
+        var last = lastSync();
+        if (Date.now() - last < (first ? AGAIN_MS : BACK_MS)) {     // 방금 받았음(새로 연 직후 등)
+            if (first && last) { synced = true; sendMigrate(null); flush(); }
+            return;
+        }
+        if (qStart === null) qStart = obj(Q_KEY);
+        syncing = true;
         fetch(API + '?host=' + encodeURIComponent(HOST), { credentials: 'include' })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (data) {
+                syncing = false;
                 if (!data || !data.items) return;      // 로그인 전 — 로그인 뒤 화면에서 다시
-                try { sessionStorage.setItem(SYNC_KEY, '1'); } catch (e) { /* 무시 */ }
+                try { sessionStorage.setItem(SYNC_KEY, String(Date.now())); } catch (e) { /* 무시 */ }
                 synced = true;
-                var q = obj(Q_KEY), idx = obj(IDX_KEY), filled = 0;
+                var q = obj(Q_KEY), idx = obj(IDX_KEY), changed = [];
                 Object.keys(data.items).forEach(function (fk) {
                     var k = fk.slice(fk.indexOf('|') + 1), sv = data.items[fk], cur = lsGet(k);
                     idx[fk] = 1;
+                    delete migrate[fk];
                     var wiped = early[fk] === 1;
-                    if (!wiped && (fk in q || cur !== null)) return;   // 이 브라우저에 있던 값이 우선
-                    if (wiped) delete q[fk];                           // 비어 있던 자리에 화면이 스스로 넣은 기본값은 버림
-                    if (cur !== sv && lsSet(k, sv)) filled++;
+                    if (!wiped) {
+                        if (fk in q && (fk in qStart || userQ[fk])) return;   // 이 브라우저에서 바꿨는데 아직 못 보낸 값이 우선
+                        if (early[fk] === 0) return;                         // 이 화면이 열리면서 스스로 쓴 값(원래 값이 있던 키)
+                    }
+                    if (fk in q) delete q[fk];
+                    if (cur !== sv && lsSet(k, sv)) changed.push(fk);
                 });
                 lsSet(Q_KEY, JSON.stringify(q));
                 lsSet(IDX_KEY, JSON.stringify(idx));
+                sendMigrate(data.items);
                 flush();
-                if (filled && !touched && document.visibilityState !== 'hidden') location.reload();
-                else if (filled) document.dispatchEvent(new CustomEvent('tw:store-restored', { detail: { count: filled } }));
-            }).catch(function () { /* admin 장애 — localStorage 만 */ });
+                if (!changed.length) return;
+                changed.forEach(function (fk) {
+                    (hooks[fk] || []).forEach(function (fn) { try { fn(data.items[fk]); } catch (e) { /* 무시 */ } });
+                });
+                if (first && !touched && document.visibilityState !== 'hidden') location.reload();
+                else document.dispatchEvent(new CustomEvent('tw:store-restored', { detail: { count: changed.length, keys: changed } }));
+            }).catch(function () { syncing = false; /* admin 장애 — localStorage 만 */ });
     }
+
+    // 서버 값을 받기 전에 get 한 예전 값: 서버에 그 키가 없으면 올린다(items 가 null 이면 서버를 모름 → 이미 올린 적 없는 것만)
+    function sendMigrate(items) {
+        Object.keys(migrate).forEach(function (fk) {
+            if (!items || !(fk in items)) queue(fk, migrate[fk]);
+        });
+        migrate = {};
+    }
+
+    function onRestore(k, fn, opts) {
+        var fk = full(k, opts);
+        (hooks[fk] = hooks[fk] || []).push(fn);
+    }
+
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && synced) sync(false);
+    });
 
     ['pointerdown', 'keydown'].forEach(function (t) { addEventListener(t, function () { touched = true; }, { capture: true, passive: true }); });
     addEventListener('pagehide', function () { if (timer) { clearTimeout(timer); flush(); } });
 
-    global.TwStore = { get: get, set: set, remove: remove, flush: flush };
-    sync();
+    // setLocal: 이 브라우저에만 쓴다(서버로 보내지 않음) — 같은 브라우저의 다른 서비스가 이미 서버에 올린 값을 맞출 때(pref 쿠키)
+    function setLocal(k, v) { lsSet(k, String(v)); }
+
+    global.TwStore = { get: get, set: set, remove: remove, flush: flush, setLocal: setLocal, onRestore: onRestore };
+    sync(true);
 })(window);
 
 (function (global) {
@@ -260,7 +309,9 @@
         if (c) {
             c = sanitize(c);
             if (!l || serialize(sanitize(l)) !== serialize(c)) {
-                TwStore.set(LS_KEY, serialize(c), G);
+                // 쿠키 = 이 브라우저의 다른 서비스에서 바꾼 값(그때 이미 서버로 보냄) → 여기서는 이 서비스 localStorage 만 맞춘다.
+                // 서버로 다시 보내면 다른 브라우저에서 나중에 바꾼 서버 값을 이 브라우저의 예전 쿠키가 덮는다(2026-12-27)
+                TwStore.setLocal(LS_KEY, serialize(c));
             }
             return c;
         }
@@ -676,6 +727,17 @@
         }
     });
     global.addEventListener('focus', resync);
+    // 다른 브라우저·PC 에서 바꾼 값이 서버에서 왔을 때: 쿠키도 맞추고(이 브라우저의 다른 서비스도 같은 값) 바로 반영
+    TwStore.onRestore(LS_KEY, function (v) {
+        var p = parse(v);
+        if (!p) return;
+        p = sanitize(p);
+        try {
+            document.cookie = COOKIE + '=' + encodeURIComponent(serialize(p)) + cookieDomain() +
+                '; path=/; max-age=157680000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+        } catch (e) { /* 쿠키 차단 */ }
+        apply(p);
+    }, G);
     global.addEventListener('storage', function (e) {
         if (e.key === LS_KEY) {
             resync();
