@@ -16,7 +16,8 @@
  * ★ Auto 는 서울(37.5665N, 126.9780E) 기준 일출·일몰을 브라우저에서 계산한다(외부 API·위치 권한 없음).
  *   일출 ~ 일몰 = Light, 나머지 = Dark. 경계 시각에 화면을 연 채로 있어도 저절로 바뀐다
  * ★ 다른 서비스 탭에서 바꾼 값은 이 탭으로 돌아올 때(visibilitychange·focus) 다시 읽어 맞춘다
- * ★ 바뀔 때 document 에 'tw:pref' 이벤트(detail = {font, mode, theme, zoom}) — 차트처럼 색을 JS 로 그리는 화면용
+ * ★ 바뀔 때 document 에 'tw:pref' 이벤트(detail = {font, mode, theme, zoom, pet}) — 차트처럼 색을 JS 로 그리는 화면용
+ * ★ 고양이(2026-12-27): pet = off(기본)·털색 7가지, 쿠키 값 p= (켰을 때만). nav 빈 칸 고양이는 pet v1 이 그림. '기본값으로'는 고양이를 건드리지 않음
  * ★ 글자 크기(2026-12-20): html[data-tw-zoom] = 80·90·110·120 (100 이면 속성 없음), 쿠키 값 z= — 본문·창만 css zoom
  * ★ 설정 UI(2026-12-20, 3안): 로그인 화면이면 사용자 칩 메뉴(.tw-user-menu) 안에 테마·글꼴·글자 크기·기본값으로.
  *   칩이 없는 화면(로그인 전)은 설정을 보이지 않는다(누구인지 몰라 사람별 저장 불가, 12-20 사용자 결정). '사용 팁 보기'는 help v1 이 같은 메뉴에 넣는다
@@ -161,7 +162,9 @@
     var FONTS = ['default', 'fustat', 'vera'];
     var MODES = ['auto', 'light', 'dark'];
     var ZOOMS = ['80', '90', '100', '110', '120'];   // 글자 크기(%) — 본문·창만(nav 그대로), css 의 data-tw-zoom
-    var DEFAULT = { font: 'default', mode: 'light', zoom: '100' };
+    var PETS = ['off', 'tuxedo', 'orange', 'calico', 'siamese-seal', 'black', 'silver', 'ragdoll'];   // nav 고양이(pet v1) 털색, off = 숨김
+    var PET_KO = { off: '끔', tuxedo: '턱시도', orange: '치즈', calico: '삼색', 'siamese-seal': '샴', black: '검정', silver: '은색', ragdoll: '랙돌' };
+    var DEFAULT = { font: 'default', mode: 'light', zoom: '100', pet: 'off' };
     var LAT = 37.5665, LNG = 126.9780;     // 서울
     var root = document.documentElement;
     var timer = null;
@@ -180,7 +183,8 @@
         return {
             font: FONTS.indexOf(p.font) >= 0 ? p.font : DEFAULT.font,
             mode: MODES.indexOf(p.mode) >= 0 ? p.mode : DEFAULT.mode,
-            zoom: ZOOMS.indexOf(String(p.zoom)) >= 0 ? String(p.zoom) : DEFAULT.zoom
+            zoom: ZOOMS.indexOf(String(p.zoom)) >= 0 ? String(p.zoom) : DEFAULT.zoom,
+            pet: PETS.indexOf(p.pet) >= 0 ? p.pet : DEFAULT.pet
         };
     }
 
@@ -202,14 +206,17 @@
                 out.mode = v;
             } else if (k === 'z') {
                 out.zoom = v;
+            } else if (k === 'p') {
+                out.pet = v;
             }
         });
         return (out.font || out.mode) ? out : null;
     }
 
-    // "f=fustat&m=auto&z=110" — 글자 크기는 100% 가 아닐 때만 붙인다(기존 값과 같은 모양 유지)
+    // "f=fustat&m=auto&z=110&p=tuxedo" — 글자 크기는 100% 가 아닐 때만, 고양이는 켰을 때만 붙인다(기존 값과 같은 모양 유지)
     function serialize(p) {
-        return 'f=' + p.font + '&m=' + p.mode + (p.zoom && p.zoom !== '100' ? '&z=' + p.zoom : '');
+        return 'f=' + p.font + '&m=' + p.mode + (p.zoom && p.zoom !== '100' ? '&z=' + p.zoom : '') +
+            (p.pet && p.pet !== 'off' ? '&p=' + p.pet : '');
     }
 
     function cookieDomain() {
@@ -313,10 +320,11 @@
 
     function apply(p) {
         var theme = resolve(p.mode);
-        var changed = !current || current.font !== p.font || current.mode !== p.mode || current.theme !== theme ||
+        var look = !current || current.font !== p.font || current.mode !== p.mode || current.theme !== theme ||
             current.zoom !== p.zoom;
+        var changed = look || current.pet !== p.pet;
         var first = !current;
-        current = { font: p.font, mode: p.mode, theme: theme, zoom: p.zoom };
+        current = { font: p.font, mode: p.mode, theme: theme, zoom: p.zoom, pet: p.pet };
         schedule();
         function paint() {
             if (p.font === 'default') {
@@ -335,11 +343,11 @@
             refreshUi();
             if (changed) {
                 try {
-                    document.dispatchEvent(new CustomEvent('tw:pref', { detail: { font: p.font, mode: p.mode, theme: theme, zoom: p.zoom } }));
+                    document.dispatchEvent(new CustomEvent('tw:pref', { detail: { font: p.font, mode: p.mode, theme: theme, zoom: p.zoom, pet: p.pet } }));
                 } catch (e) { /* 오래된 브라우저 — 이벤트 없이 */ }
             }
         }
-        if (first || !changed) {
+        if (first || !look) {   // 고양이만 바꿀 때는 화면 전환 효과 없이
             paint();
             return;
         }
@@ -378,7 +386,8 @@
         p = sanitize({
             font: p && p.font !== undefined ? p.font : current.font,
             mode: p && p.mode !== undefined ? p.mode : current.mode,
-            zoom: p && p.zoom !== undefined ? p.zoom : current.zoom
+            zoom: p && p.zoom !== undefined ? p.zoom : current.zoom,
+            pet: p && p.pet !== undefined ? p.pet : current.pet
         });
         write(p);
         apply(p);
@@ -388,7 +397,7 @@
     function resync() {
         var p = read();
         if (!current || current.font !== p.font || current.mode !== p.mode || current.theme !== resolve(p.mode) ||
-            current.zoom !== p.zoom) {
+            current.zoom !== p.zoom || current.pet !== p.pet) {
             apply(p);
         }
     }
@@ -470,6 +479,11 @@
         li.appendChild(seg('zoom', '글자 크기', ZOOMS.map(function (z) {
             return { value: z, html: z, title: '글자 크기 ' + z + '%' };
         })));
+        var petRow = seg('pet', '고양이', PETS.map(function (v) {   // nav 빈 칸 고양이(pet v1), 기본 끔
+            return { value: v, html: v === 'off' ? '끔' : '<span class="tw-pref-pet tw-pref-pet-' + v + '"></span>', title: v === 'off' ? '고양이 끔' : '고양이 — ' + PET_KO[v] };
+        }));
+        petRow.classList.add('tw-pref-row-pet');
+        li.appendChild(petRow);
         var foot = el('div', 'tw-pref-foot', '<span class="tw-pref-saved">모든 TW 서비스에 적용</span>');
         var reset = el('button', 'tw-pref-reset', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2v1z"/><path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466z"/></svg>기본값으로');
         reset.type = 'button';
@@ -485,7 +499,7 @@
             var b = e.target.closest('.tw-pref-opt');
             if (b) {
                 var k = b.getAttribute('data-tw-pref'), v = b.getAttribute('data-value');
-                set(k === 'font' ? { font: v } : k === 'mode' ? { mode: v } : { zoom: v });
+                set(k === 'font' ? { font: v } : k === 'mode' ? { mode: v } : k === 'pet' ? { pet: v } : { zoom: v });
             } else if (e.target.closest('.tw-pref-reset')) {
                 set({ font: DEFAULT.font, mode: DEFAULT.mode, zoom: DEFAULT.zoom });
             }
@@ -669,7 +683,7 @@
     });
 
     global.TwPref = {
-        get: function () { return { font: current.font, mode: current.mode, theme: current.theme, zoom: current.zoom }; },
+        get: function () { return { font: current.font, mode: current.mode, theme: current.theme, zoom: current.zoom, pet: current.pet }; },
         reset: function () { set({ font: DEFAULT.font, mode: DEFAULT.mode, zoom: DEFAULT.zoom }); },
         set: set,
         sunTimes: function (date) { return sunTimes(date || new Date()); }

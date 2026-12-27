@@ -34,7 +34,7 @@
     'use strict';
 
     // 공통 파일을 고쳤으면 이 값만 올린다(날짜+영문 한 글자). 모든 파일 주소 뒤에 ?v= 로 붙어 브라우저 캐시를 갱신한다
-    var VERSION = '20261227e';
+    var VERSION = '20261227f';
     var BASE = 'https://yklovett.github.io/common/';
     var CDN = 'https://cdn.jsdelivr.net/npm/';
 
@@ -59,6 +59,8 @@
             BASE + 'css/pref/v1.css',
             BASE + 'js/nav/v1.js',
             BASE + 'js/pref/v1.js',
+            BASE + 'css/pet/v1.css',
+            BASE + 'js/pet/v1.js',
             BASE + 'css/help/v1.css',
             BASE + 'js/help/v1.js'
         ],

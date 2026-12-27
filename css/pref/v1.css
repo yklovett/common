@@ -691,6 +691,35 @@ nav.navbar .tw-user-menu:has(.tw-pref-panel) {
 .tw-pref-seg-font {
     flex-basis: 200px;
 }
+/* 고양이(2026-12-27, pet v1) — 끔 + 털색 점 7개. 휴대폰(992px 미만)은 nav 에 빈 칸이 없어 줄을 숨김 */
+nav.navbar .tw-user-menu:has(.tw-pref-row-pet) {
+    min-width: 330px;
+}
+.tw-pref-seg-pet {
+    flex-basis: 240px;
+}
+.tw-pref-pet {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18);
+}
+html[data-tw-theme="dark"] .tw-pref-pet {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .45);
+}
+.tw-pref-pet-tuxedo { background: linear-gradient(90deg, #26262b 50%, #f4f4f4 50%); }
+.tw-pref-pet-orange { background: #f0a35e; }
+.tw-pref-pet-calico { background: conic-gradient(#f4f4f4 0 40%, #e8913f 0 70%, #2b2b2b 0); }
+.tw-pref-pet-siamese-seal { background: radial-gradient(circle at 50% 70%, #f3e6d0 45%, #5a3d2b 46%); }
+.tw-pref-pet-black { background: #2b2b2b; }
+.tw-pref-pet-silver { background: linear-gradient(135deg, #d9dde2, #9aa3ad); }
+.tw-pref-pet-ragdoll { background: radial-gradient(circle at 50% 75%, #fbf6ee 50%, #8d98aa 51%); }
+@media (max-width: 991.98px) {
+    .tw-pref-row-pet {
+        display: none;
+    }
+}
 nav.navbar .tw-pref-opt {
     border: 0;
     background: transparent;

@@ -1,0 +1,20 @@
+/* nav 빈 칸 고양이 v1 (2026-12-27) — js/pet/v1.js 가 nav 안에 .tw-pet-zone 을 만들고 위치·폭을 정함 */
+nav.navbar {
+    position: relative;
+}
+.tw-pet-zone {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;   /* 빈 칸 자체는 클릭을 막지 않음 — 고양이(.pp-pet)만 pixel-pet 이 auto 로 받음 */
+}
+.tw-pet-zone[hidden] {
+    display: none;
+}
+@media (max-width: 991.98px) {
+    .tw-pet-zone {
+        display: none;
+    }
+}
