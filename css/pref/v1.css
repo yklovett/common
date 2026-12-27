@@ -624,7 +624,6 @@ html[data-tw-theme="dark"] select[data-tw-os]:has(> option.tw-os-etc:checked) { 
 html[data-tw-theme="dark"] .tw-picker-list,
 html[data-tw-theme="dark"] .tw-picker-cart { background: var(--tw-surface, #1a1f22); border-color: var(--tw-border, #2b3136); }
 html[data-tw-theme="dark"] .tw-picker tbody tr.tw-picker-on > td { --bs-table-bg-state: rgba(96, 141, 255, .16); background-color: rgba(96, 141, 255, .16); }
-html[data-tw-theme="dark"] .tw-picker tbody tr.tw-picker-on > td:first-child { box-shadow: inset 3px 0 0 #6b9bff; }
 html[data-tw-theme="dark"] .tw-picker-status { background: rgba(255, 255, 255, .02); color: #c4ccd6; }
 html[data-tw-theme="dark"] .tw-picker-status b,
 html[data-tw-theme="dark"] .tw-picker-sum-item b { color: var(--tw-text, #e8f1f6); }

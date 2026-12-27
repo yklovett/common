@@ -210,14 +210,12 @@ nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item {
     font-weight: 500 !important;
     color: #495057 !important;
     background: transparent !important;
-    border-left: 4px solid transparent;
     transition: all .15s ease !important;
 }
 nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item:hover,
 nav.navbar .dropdown-menu:not(#tw-nav) .dropdown-item:focus {
     background: #d1e9ff !important;
     color: #194185 !important;
-    border-left-color: #1570ef;
     font-weight: 600 !important;
     transform: translateX(5px) !important;
 }

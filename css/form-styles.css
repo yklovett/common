@@ -229,59 +229,28 @@
     text-align: center !important;
 }
 
-.alert::before {
-    content: '' !important;
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 4px !important;
-    height: 100% !important;
-    background: currentColor !important;
-    opacity: 0.3 !important;
-}
-
 /* 성공 메시지 스타일 */
 .alert.alert-success {
     background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%) !important;
     color: #155724 !important;
-    border-left: 4px solid #28a745 !important;
-}
-
-.alert.alert-success::before {
-    background: #28a745 !important;
 }
 
 /* 에러 메시지 스타일 */
 .alert.alert-danger {
     background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%) !important;
     color: #721c24 !important;
-    border-left: 4px solid #dc3545 !important;
-}
-
-.alert.alert-danger::before {
-    background: #dc3545 !important;
 }
 
 /* 경고 메시지 스타일 */
 .alert.alert-warning {
     background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%) !important;
     color: #856404 !important;
-    border-left: 4px solid #ffc107 !important;
-}
-
-.alert.alert-warning::before {
-    background: #ffc107 !important;
 }
 
 /* 정보 메시지 스타일 */
 .alert.alert-info {
     background: linear-gradient(135deg, #d1ecf1 0%, #bee5eb 100%) !important;
     color: #0c5460 !important;
-    border-left: 4px solid #17a2b8 !important;
-}
-
-.alert.alert-info::before {
-    background: #17a2b8 !important;
 }
 
 /* 알림 메시지 호버 효과 */
