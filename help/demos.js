@@ -633,23 +633,36 @@
     D.push({
         g: '화면 설정', id: 'pet', ic: 'bi-stars', t: 'nav 고양이', d: '메뉴 옆 빈 칸에 픽셀 고양이',
         where: '화면 오른쪽 위 내 이름 메뉴의 고양이 줄',
-        steps: ['내 이름을 누르고 고양이 줄에서 털색 고르기', 'nav 빈 칸에 고양이가 나와 돌아다님 — 모든 TW 서비스에 같이', '끄려면 같은 줄의 끔 (처음에는 꺼져 있음)'],
+        steps: ['내 이름을 누르고 고양이 줄에서 털색 고르기', 'nav 빈 칸에 고양이가 나와 돌아다님 — 털색을 누르면 바로 바뀜', '끄려면 같은 줄의 끔 (처음에는 꺼져 있음)'],
         html: function () { return page('빌드 이력', tableHtml({ n: 6 })); },
         run: async function (P) {
-            P.step(0);
             var chip = await P.waitFor('nav .tw-user-chip');
-            await P.move(chip); await P.click(chip);
-            await P.waitFor('nav .tw-pref-panel');
-            await P.wait(700);
-            var b = P.$('nav .tw-pref-opt[data-tw-pref="pet"][data-value="orange"]');
-            if (b) { await P.move(b); await P.click(b); }
-            await P.wait(900);
-            await P.move(chip); await P.click(chip);   // 메뉴 닫기
+            var pick = async function (v, after) {
+                var b = P.$('nav .tw-pref-opt[data-tw-pref="pet"][data-value="' + v + '"]');
+                if (b) { await P.move(b); await P.click(b); }
+                await P.wait(after);
+            };
+            var menu = async function (open) {   // 칩 메뉴 열기·닫기
+                var shown = !!P.$('nav .tw-user-menu.show');
+                if (shown !== open) { await P.move(chip); await P.click(chip); }
+                if (open) await P.waitFor('nav .tw-pref-panel');
+                await P.wait(500);
+            };
+            P.step(0);
+            await menu(true);
+            await pick('orange', 600);
+            await menu(false);
             await P.waitFor('nav .tw-pet-zone canvas', 8000);   // 처음 켤 때는 고양이 라이브러리를 받느라 늦게 나옴
             P.step(1);
-            await P.wait(7000);
+            await P.wait(3500);
+            await menu(true);
+            await pick('black', 1800);
+            await pick('calico', 1800);
+            await pick('siamese-seal', 1800);
             P.step(2);
-            await P.wait(2500);
+            await pick('off', 1500);
+            await menu(false);
+            await P.wait(1500);
         }
     });
 
