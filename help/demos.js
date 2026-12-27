@@ -638,7 +638,7 @@
         g: '화면 설정', id: 'pet', ic: 'bi-stars',   // 목록 아이콘은 svg(고양이 발바닥 — bootstrap-icons 에 고양이 없음)
         svg: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><ellipse cx="3.3" cy="7.2" rx="1.5" ry="1.9"/><ellipse cx="6.2" cy="4.1" rx="1.5" ry="2"/><ellipse cx="9.8" cy="4.1" rx="1.5" ry="2"/><ellipse cx="12.7" cy="7.2" rx="1.5" ry="1.9"/><path d="M8 7.6c1.9 0 4 2.2 4 4.2 0 1.6-1.2 2.4-2.4 2.4-.6 0-1-.3-1.6-.3s-1 .3-1.6.3C5.2 14.2 4 13.4 4 11.8c0-2 2.1-4.2 4-4.2z"/></svg>', t: 'nav 고양이', d: '메뉴 옆 빈 칸에 픽셀 고양이',
         where: '화면 오른쪽 위 내 이름 메뉴의 고양이 줄',
-        steps: ['내 이름을 누르고 고양이 줄에서 치즈 — nav 빈 칸에 고양이 등장', '샴·검정을 누르면 바로 그 털색으로 바뀜', '끔을 누르면 사라짐 (처음에는 꺼져 있음)'],
+        steps: ['내 이름을 누르고 고양이 줄에서 치즈 — nav 빈 칸에 고양이 등장', '샴·검정을 누르면 바로 그 털색으로 바뀜', '고양이를 누르면 깡충 반응 — 끄려면 끔 (처음에는 꺼져 있음)'],
         html: function () { return page('빌드 이력', tableHtml({ n: 6 })); },
         run: async function (P) {
             var pick = async function (v, after) {
@@ -658,8 +658,25 @@
             await P.wait(2500);
             P.step(1);
             await pick('siamese-seal', 2500);
-            await pick('black', 2500);
+            await pick('black', 2000);
             P.step(2);
+            // 돌아다니는 고양이를 두 번 누르기 — 누를 때마다 지금 자리를 다시 재서 따라간다
+            var tap = async function (dur) {
+                var c = P.$('nav .tw-pet-zone .pp-pet');
+                if (!c) return;
+                await P.move(c, .5, .5, dur);
+                c = P.$('nav .tw-pet-zone .pp-pet');
+                if (c) {   // 가짜 pointerdown 은 고양이가 setPointerCapture 에서 오류 → 눌림(click)만 보냄(고양이는 click 에 반응)
+                    await P.move(c, .5, .5, 90);
+                    P.ripple(false); c.click();
+                    await P.wait(260);
+                }
+            };
+            await tap(600);
+            await tap(120);
+            await P.wait(1600);
+            // 고양이를 누르면 메뉴 바깥을 누른 것이라 메뉴가 닫힘 → 다시 열고 끔
+            if (!P.$('nav .tw-user-menu.show')) { await P.move(chip); await P.click(chip); await P.waitFor('nav .tw-pref-panel'); await P.wait(500); }
             await pick('off', 2500);
         }
     });
