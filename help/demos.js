@@ -630,6 +630,28 @@
         }
     });
 
+    D.push({
+        g: '화면 설정', id: 'pet', ic: 'bi-stars', t: 'nav 고양이', d: '메뉴 옆 빈 칸에 픽셀 고양이',
+        where: '화면 오른쪽 위 내 이름 메뉴의 고양이 줄',
+        steps: ['내 이름을 누르고 고양이 줄에서 털색 고르기', 'nav 빈 칸에 고양이가 나와 돌아다님 — 모든 TW 서비스에 같이', '끄려면 같은 줄의 끔 (처음에는 꺼져 있음)'],
+        html: function () { return page('빌드 이력', tableHtml({ n: 6 })); },
+        run: async function (P) {
+            P.step(0);
+            var chip = await P.waitFor('nav .tw-user-chip');
+            await P.move(chip); await P.click(chip);
+            await P.waitFor('nav .tw-pref-panel');
+            await P.wait(700);
+            var b = P.$('nav .tw-pref-opt[data-tw-pref="pet"][data-value="orange"]');
+            if (b) { await P.move(b); await P.click(b); }
+            await P.wait(900);
+            await P.move(chip); await P.click(chip);   // 메뉴 닫기
+            P.step(1);
+            await P.wait(7000);
+            P.step(2);
+            await P.wait(2500);
+        }
+    });
+
     D.push({ id: 'other', hidden: true, html: function () { return page('상용 버전', '<div class="card"><div class="card-body text-muted">다른 화면…</div></div>'); } });
 
     global.TwDemo = {

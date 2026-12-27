@@ -7,6 +7,7 @@
     <script>
         window.TW_STAGE_V = encodeURIComponent(new URLSearchParams(location.search).get('v') || '1');   // 로더도 사용 팁 버전으로 받아 캐시 갱신
         window.TW_HELP_STAGE = true;   // 시연 화면 nav: ? 와 퀘스트 마커는 실제처럼, 말풍선은 없이
+        window.TW_HELP_PET = new URLSearchParams(location.search).get('d') === 'pet';   // nav 고양이는 고양이 항목 시연에서만
         // 시연 화면: 실제 사용자 정보(admin /api/me)·서버 설정 보관을 부르지 않는다
         (function () {
             var f = window.fetch;

@@ -4,12 +4,12 @@
  * ★ 본체: pixel-pet(MIT, js/vendor/pixel-pet/<PP_VER>/, 손대지 않은 원본) — ES 모듈이라 고양이를 켠 사람만 import() 로 받음
  * ★ 크기: 기본 한 칸 4px(128×72) 은 nav(58px)보다 커서 한 칸 1.5px(48×27)로 줄인 같은 고양이(2026-12-27 사용자 결정 '가장 작게')
  * ★ 말풍선: 라이브러리 문구가 중국어뿐 → 그리는 캔버스에서 한국어로 바꿔 그림. 표에 없는 한자 문구는 그리지 않음
- * ★ 안 나오는 곳: 로그인 전(칩 없음)·992px 미만(휴대폰)·빈 칸이 120px 미만·사용 팁 시연 화면
+ * ★ 안 나오는 곳: 로그인 전(칩 없음)·992px 미만(휴대폰)·빈 칸이 120px 미만·사용 팁 시연 화면(고양이 항목 시연은 예외)
  * ★ 소리·자동 장난감·오른쪽 클릭 메뉴·입력할 때 반응은 끔(업무 화면)
  */
 (function (global) {
     'use strict';
-    if (global.TW_HELP_STAGE || global.TwPet) {
+    if ((global.TW_HELP_STAGE && !global.TW_HELP_PET) || global.TwPet) {   // 사용 팁 시연은 고양이 항목(TW_HELP_PET)에서만
         return;
     }
 
