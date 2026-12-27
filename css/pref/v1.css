@@ -801,3 +801,40 @@ html[data-tw-theme="dark"] nav.navbar .tw-pref-opt.active {
     background: #3a4252;
     color: #e4e7ec;
 }
+/* 다른 값을 고르면 흰 칩이 그쪽으로 미끄러짐(motion v1 의 2 보기 전환과 같은 움직임) — 칩은 움직이는 동안만 보임 */
+.tw-pref-seg {
+    position: relative;
+}
+.tw-pref-seg > .tw-pref-chip {
+    position: absolute;
+    top: 3px;
+    left: 0;
+    height: 26px;
+    border-radius: 7px;
+    background: var(--bs-body-bg, #fff);
+    box-shadow: 0 1px 3px rgba(16, 24, 40, .14);
+    pointer-events: none;
+    opacity: 0;
+    transition: transform .24s var(--tw-m-ease, cubic-bezier(.3, .7, .2, 1)), width .24s var(--tw-m-ease, cubic-bezier(.3, .7, .2, 1));
+}
+html[data-tw-theme="dark"] .tw-pref-seg > .tw-pref-chip {
+    background: #3a4252;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .5);
+}
+.tw-pref-seg.tw-pref-moving > .tw-pref-chip {
+    opacity: 1;
+}
+nav.navbar .tw-pref-seg.tw-pref-moving > .tw-pref-opt {
+    position: relative;
+    z-index: 1;
+    transition: color .15s;
+}
+nav.navbar .tw-pref-seg.tw-pref-moving > .tw-pref-opt.active {
+    background: transparent;
+    box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .tw-pref-seg > .tw-pref-chip {
+        display: none;
+    }
+}

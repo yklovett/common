@@ -512,6 +512,34 @@
         return row;
     }
 
+    // 선택 칩이 누른 칸으로 미끄러짐 — 움직이는 동안만 칩을 보이고, 멈추면 선택 버튼 자체의 바탕이 보인다
+    function slideChip(g, from, to) {
+        if (!from || from === to || !to.classList.contains('active')) {
+            return;
+        }
+        if (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        var c = g.querySelector(':scope > .tw-pref-chip');
+        if (!c) {
+            c = el('span', 'tw-pref-chip');
+            c.setAttribute('aria-hidden', 'true');
+            g.appendChild(c);
+        }
+        c.style.transition = 'none';
+        c.style.width = from.offsetWidth + 'px';
+        c.style.transform = 'translateX(' + from.offsetLeft + 'px)';
+        void c.offsetWidth;
+        c.style.transition = '';
+        g.classList.add('tw-pref-moving');
+        c.style.width = to.offsetWidth + 'px';
+        c.style.transform = 'translateX(' + to.offsetLeft + 'px)';
+        clearTimeout(g.__twChipT);
+        g.__twChipT = setTimeout(function () {
+            g.classList.remove('tw-pref-moving');
+        }, 260);
+    }
+
     function buildPanel() {
         var menu = document.querySelector('nav.navbar .tw-user-menu');
         if (!menu) {
@@ -550,7 +578,9 @@
             var b = e.target.closest('.tw-pref-opt');
             if (b) {
                 var k = b.getAttribute('data-tw-pref'), v = b.getAttribute('data-value');
+                var g = b.parentElement, from = g.querySelector('.tw-pref-opt.active');
                 set(k === 'font' ? { font: v } : k === 'mode' ? { mode: v } : k === 'pet' ? { pet: v } : { zoom: v });
+                slideChip(g, from, b);
             } else if (e.target.closest('.tw-pref-reset')) {
                 set({ font: DEFAULT.font, mode: DEFAULT.mode, zoom: DEFAULT.zoom });
             }
