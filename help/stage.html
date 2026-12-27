@@ -8,6 +8,34 @@
         window.TW_STAGE_V = encodeURIComponent(new URLSearchParams(location.search).get('v') || '1');   // 로더도 사용 팁 버전으로 받아 캐시 갱신
         window.TW_HELP_STAGE = true;   // 시연 화면 nav: ? 와 퀘스트 마커는 실제처럼, 말풍선은 없이
         window.TW_HELP_PET = new URLSearchParams(location.search).get('d') === 'pet';   // nav 고양이는 고양이 항목 시연에서만
+        // 시연 화면 저장소는 탭마다 따로(sessionStorage 위에 localStorage·쿠키를 흉내) — 같은 브라우저의 다른 탭에서 시연을 동시에 보면
+        // localStorage·쿠키를 함께 써서 storage 이벤트로 서로의 고양이·설정이 바뀌던 문제(2026-12-27). 새로고침해도 유지되는 것은 같다
+        (function () {
+            var S = window.sessionStorage, LP = 'ls:', CK = 'ck:';
+            function keys(p) { var out = []; for (var i = 0; i < S.length; i++) { var k = S.key(i); if (k.indexOf(p) === 0) out.push(k.slice(p.length)); } return out; }
+            var ls = {
+                getItem: function (k) { var v = S.getItem(LP + k); return v === null ? null : v; },
+                setItem: function (k, v) { S.setItem(LP + k, String(v)); },
+                removeItem: function (k) { S.removeItem(LP + k); },
+                clear: function () { keys(LP).forEach(function (k) { S.removeItem(LP + k); }); },
+                key: function (i) { return keys(LP)[i] || null; }
+            };
+            Object.defineProperty(ls, 'length', { get: function () { return keys(LP).length; } });
+            try { Object.defineProperty(window, 'localStorage', { configurable: true, get: function () { return ls; } }); } catch (e) { /* 무시 */ }
+            try {
+                Object.defineProperty(document, 'cookie', {
+                    configurable: true,
+                    get: function () { return keys(CK).map(function (k) { return k + '=' + S.getItem(CK + k); }).join('; '); },
+                    set: function (v) {
+                        var parts = String(v).split(';'), kv = parts[0], i = kv.indexOf('=');
+                        if (i < 0) return;
+                        var k = kv.slice(0, i).trim(), val = kv.slice(i + 1).trim();
+                        var del = parts.some(function (p) { p = p.trim().toLowerCase(); return p === 'max-age=0' || (p.indexOf('expires=') === 0 && new Date(p.slice(8)) < new Date()); });
+                        if (del) S.removeItem(CK + k); else S.setItem(CK + k, val);
+                    }
+                });
+            } catch (e) { /* 무시 */ }
+        })();
         // 시연 화면: 실제 사용자 정보(admin /api/me)·서버 설정 보관을 부르지 않는다
         (function () {
             var f = window.fetch;
