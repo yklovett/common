@@ -120,6 +120,17 @@
         box.appendChild(chip);
         box.appendChild(menu);
         link.replaceWith(box);
+        // 메뉴는 nav 아래선에서 시작(이름 버튼 바로 아래에서 열면 nav 아래쪽을 덮음) — 위쪽 세모만 nav 위로 올라가 이름을 가리킨다(2026-12-27 A안)
+        // 펼친 nav(992px 이상)에서만. 접힌 휴대폰 메뉴는 그대로
+        box.addEventListener('show.bs.dropdown', function () {
+            var nav = chip.closest('nav.navbar');
+            if (!nav || window.innerWidth < 992) {
+                menu.style.removeProperty('margin-top');
+                return;
+            }
+            var gap = Math.round(nav.getBoundingClientRect().bottom - chip.getBoundingClientRect().bottom);
+            menu.style.setProperty('margin-top', Math.max(0, gap) + 'px', 'important');
+        });
     }
 
     // 자체 로그인이 없는 서비스(areport·cfversion 등) — 로그아웃 링크가 없으면 nav 오른쪽 끝에 자리를 만든다.
