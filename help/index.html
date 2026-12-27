@@ -426,7 +426,13 @@ Player.prototype = {
 };
 
 async function startDemo(f, id) {
-  loadingEl.classList.remove('off'); clearOverlays(); clearStore();
+  loadingEl.classList.remove('off'); clearOverlays();
+  // 이전 시연 화면을 먼저 닫고 나서 비운다 — 닫히면서(pagehide) 설정을 다시 써 넣어 지난 시연 값(고양이 등)이 되살아났다
+  if (frame.src && frame.src !== 'about:blank') {
+    var blank = waitLoad(); frame.src = 'about:blank'; await blank;
+    if (id !== runId) throw CANCEL;
+  }
+  clearStore();
   var p = waitLoad();
   frame.src = 'stage.html?d=' + f.id + '&r=' + id + '&v=' + encodeURIComponent(TW_HELP_V);
   await p;

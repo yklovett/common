@@ -660,7 +660,9 @@
             await pick('calico', 1800);
             await pick('siamese-seal', 1800);
             P.step(2);
-            await pick('off', 3000);   // 메뉴는 연 채로 — 고양이만 사라지는 것을 보여 줌
+            await pick('off', 1500);
+            await menu(false);
+            await P.wait(1500);
         }
     });
 
