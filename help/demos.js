@@ -367,18 +367,22 @@
     D.push({
         g: '조회', id: 'date', ic: 'bi-calendar3', t: '날짜는 숫자만으로 입력', d: '20261201 → 2026-12-01, 달력도 있음',
         where: '모든 날짜 칸',
-        steps: ['날짜 칸에 숫자만 입력 (20261201·2026.12.1 모두 인식)', '칸을 누르면 달력 — 일요일 빨강·오늘 테두리', "아래 '오늘'·'지우기'로 한 번에"],
+        steps: ['날짜 칸에 숫자만 입력 (20261201·2026.12.1 모두 인식, 0101 은 올해 1월 1일)', '칸을 누르면 달력 — 일요일 빨강·오늘 테두리', "아래 '오늘'·'지우기'로 한 번에"],
         html: function () {
             return page('업무일지', filterCard(field('시작일', '<input type="date" class="form-control form-control-sm" id="d1">', 150) +
-                field('종료일', '<input type="date" class="form-control form-control-sm" id="d2" value="2026-12-20">', 150) + BTN_SEARCH) + tableHtml({ n: 4 }));
+                field('종료일', '<input type="date" class="form-control form-control-sm" id="d2">', 150) + BTN_SEARCH) + tableHtml({ n: 4 }));
         },
         run: async function (P) {
             await P.wait(600); P.step(0);
             var d1 = P.$('#d1'); await P.move(d1, .3); await P.click(d1);
-            await P.type(d1, '20261201', 120);
+            await P.type(d1, '0101', 150);   // 월·일만 = 올해
             await P.key('Tab', d1); d1.blur(); P.flash(d1);
-            await P.wait(1000); P.step(1);
+            await P.wait(900);
             var d2 = P.$('#d2'); await P.move(d2, .3); await P.click(d2);
+            await P.type(d2, '20261220', 120);
+            await P.key('Tab', d2); d2.blur(); P.flash(d2);
+            await P.wait(1000); P.step(1);
+            await P.move(d2, .3); await P.click(d2);
             await P.wait(1100);
             var day = P.find('.flatpickr-calendar.open .flatpickr-day:not(.prevMonthDay):not(.nextMonthDay)', '15');
             if (day) { await P.move(day); await P.click(day); }
@@ -643,6 +647,8 @@
             };
             P.step(0);
             var chip = await P.waitFor('nav .tw-user-chip');
+            await P.wait(400);
+            await P.zoom(1.7);   // 오른쪽 위(nav·내 이름 메뉴)를 크게
             await P.move(chip); await P.click(chip);
             await P.waitFor('nav .tw-pref-panel');
             await P.wait(600);

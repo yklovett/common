@@ -189,17 +189,18 @@ function markSeen(id) {
   else try { localStorage.setItem('tw-help-solo', JSON.stringify({ seen: Object.keys(st.seen) })); } catch (e) { /* 무시 */ }
 }
 /* ===== 재생 화면(iframe) ===== */
-var VW = 1040, VH = 600, K = 1;
+var VW = 1040, VH = 600, K = 1, Z = 1;   // Z = 시연 중 확대(오른쪽 위 기준, Player.zoom)
 var box = document.getElementById('stageBox'), view = document.getElementById('stageView'), frame = document.getElementById('stageFrame');
 var wrap = document.getElementById('stageWrap'), loadingEl = document.getElementById('stageLoading');
 frame.style.width = VW + 'px'; frame.style.height = VH + 'px';
 function fit() {
   var w = wrap.clientWidth - 32, h = wrap.clientHeight - 32 - 24;
   K = Math.max(.3, Math.min(w / VW, h / VH));
-  frame.style.transform = 'scale(' + K + ')';
+  frame.style.transform = frameTf();
   view.style.width = (VW * K) + 'px'; view.style.height = (VH * K) + 'px';
   box.style.width = (VW * K) + 'px';
 }
+function frameTf() { return 'translate(' + (VW * K * (1 - Z)) + 'px,0) scale(' + (K * Z) + ')'; }
 window.addEventListener('resize', fit);
 var HOST = { dept: 'areport.telcoware.com/', remark: 'bcommit.telcoware.com/', date: 'wreport.telcoware.com/' };
 function showUrl() {
@@ -255,7 +256,14 @@ Player.prototype = {
   },
   pos: function (el, ox, oy) {   // iframe 안 요소 → stageBox 좌표
     var r = el.getBoundingClientRect(), fr = frame.getBoundingClientRect(), br = box.getBoundingClientRect();
-    return { x: fr.left - br.left + (r.left + r.width * (ox == null ? .5 : ox)) * K, y: fr.top - br.top + (r.top + r.height * (oy == null ? .55 : oy)) * K, r: r };
+    var k = K * Z;
+    return { x: fr.left - br.left + (r.left + r.width * (ox == null ? .5 : ox)) * k, y: fr.top - br.top + (r.top + r.height * (oy == null ? .55 : oy)) * k, r: r };
+  },
+  zoom: function (z, dur) {   // 오른쪽 위를 기준으로 시연 화면 확대(1 = 원래대로)
+    dur = dur || 700; Z = z;
+    frame.style.transition = 'transform ' + dur + 'ms ease';
+    frame.style.transform = frameTf();
+    return this.wait(dur + 50).then(function () { frame.style.transition = ''; });
   },
   move: function (el, ox, oy, dur) {
     el = this.$(el); if (!el) return this.wait(10);
@@ -378,7 +386,7 @@ Player.prototype = {
   flash: function (el) {
     el = this.$(el); if (!el) return;
     var p = this.pos(el, 0, 0), f = document.createElement('div'); f.className = 'demo-flash';
-    f.style.left = p.x + 'px'; f.style.top = p.y + 'px'; f.style.width = (p.r.width * K) + 'px'; f.style.height = (p.r.height * K) + 'px';
+    f.style.left = p.x + 'px'; f.style.top = p.y + 'px'; f.style.width = (p.r.width * K * Z) + 'px'; f.style.height = (p.r.height * K * Z) + 'px';
     box.appendChild(f); setTimeout(function () { f.remove(); }, 1500);
   },
   note: function (html) { this.clearNote(); var n = document.createElement('div'); n.className = 'demo-note'; n.innerHTML = html; box.appendChild(n); },
@@ -433,6 +441,7 @@ async function startDemo(f, id) {
     if (id !== runId) throw CANCEL;
   }
   clearStore();
+  Z = 1; frame.style.transition = '';
   var p = waitLoad();
   frame.src = 'stage.html?d=' + f.id + '&r=' + id + '&v=' + encodeURIComponent(TW_HELP_V);
   await p;
