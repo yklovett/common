@@ -69,6 +69,22 @@
 
 .auth-card { max-width: 400px; }
 
+/* 회사 이메일 입력(2026-12-27) — 계정명만 입력, 칸 안에 회색 도메인, 아래에 메일 수신 주소 미리 보기.
+   <div class="tw-mail-suffix"><input data-tw-mail-domain="telcoware.com" data-tw-mail-preview="미리보기 b 의 id">
+   <span class="tw-mail-suffix-text">@telcoware.com</span></div><div class="tw-mail-preview">메일 수신 주소: <b id="…">-</b></div>
+   동작(@ 뒤 잘라내기·미리 보기)은 ui/v1.js */
+.tw-mail-suffix { position: relative; }
+.tw-mail-suffix .form-control { padding-right: 9.25rem; }
+.tw-mail-suffix-text {
+    position: absolute; right: .75rem; top: 50%; transform: translateY(-50%);
+    color: var(--bs-secondary-color, #98a2b3); pointer-events: none; white-space: nowrap;
+}
+.tw-mail-preview {
+    font-size: .8125rem; color: var(--bs-secondary-color, #475467);
+    margin-top: .375rem; text-align: left; min-height: 1.25rem; word-break: break-all;
+}
+.tw-mail-preview b { color: var(--bs-body-color, #101828); font-weight: 600; }
+
 @media (prefers-reduced-motion: reduce) {
     .strength-bar { transition: none; }
 }

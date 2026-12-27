@@ -4266,3 +4266,21 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
 })();
+
+/* 회사 이메일 입력(2026-12-27) — input[data-tw-mail-domain]: 붙여 넣은 전체 주소는 @ 앞만 남기고,
+   data-tw-mail-preview 로 지정한 요소에 '계정명@도메인'(빈 칸이면 '-')을 보인다. 모양은 auth/v1.css 의 .tw-mail-suffix */
+(function () {
+    function sync(inp) {
+        var v = inp.value;
+        if (v.indexOf('@') >= 0) inp.value = v = v.split('@')[0];
+        var out = inp.getAttribute('data-tw-mail-preview');
+        var el = out && document.getElementById(out);
+        if (el) el.textContent = v.trim() ? v.trim() + '@' + inp.getAttribute('data-tw-mail-domain') : '-';
+    }
+    document.addEventListener('input', function (e) {
+        var t = e.target;
+        if (t && t.matches && t.matches('input[data-tw-mail-domain]')) sync(t);
+    });
+    function init() { document.querySelectorAll('input[data-tw-mail-domain]').forEach(sync); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
