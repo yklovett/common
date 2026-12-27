@@ -2398,6 +2398,7 @@
  *                       period: '2시간', usual: '5~6분' })
  *     - 알약: "데이터 수집 작업이 진행 중입니다. N 주기 수행 · 경과 N초 · 보통 N" + X(알약만 닫힘, 선은 유지)
  *     - 선: target(표 카드·표 묶음)에 .tw-collect-busy — 수집이 끝날 때까지
+ *     - msg: 알약 문구를 바꿀 때(기본 '데이터 수집 작업이 진행 중입니다.'). 수집이 아닌 진행 중 작업 안내용. 보이는 중에 다시 부르면 문구만 바꾼다
  *     - 이미 보이는 중이면 아무것도 안 함. 이번 수집에서 X 로 닫았으면 알약은 다시 띄우지 않음
  *   TwCollecting.hide()   — 수집이 끝났을 때. 알약·선을 걷고 '닫음' 기억을 지운다
  *   TwCollecting.active() — 지금 수집 중 표시 상태인지(알약을 닫았어도 true)
@@ -2454,7 +2455,7 @@
         parts.push('경과 <span class="tw-collect-elapsed">0초</span>');
         if (o.usual) parts.push('보통 ' + esc(o.usual));
         return '<span class="tw-refresh-anim" aria-hidden="true">' + new Array(13).join('<i></i>') + '</span>'
-            + '<span class="tw-collect-msg">데이터 수집 작업이 진행 중입니다.</span>'
+            + '<span class="tw-collect-msg">' + esc(o.msg || '데이터 수집 작업이 진행 중입니다.') + '</span>'
             + '<span class="tw-collect-note">' + parts.join(' · ') + '</span>'
             + '<button type="button" class="tw-collect-x" title="닫기" aria-label="닫기"><i class="bi bi-x-lg"></i></button>';
     }
@@ -2477,6 +2478,7 @@
             target.classList.add('tw-collect-busy');
             place();
         }
+        if (state.pill && o.msg) { state.pill.querySelector('.tw-collect-msg').textContent = o.msg; place(); }
         if (state.pill || state.dismissed) return;
         var pill = document.createElement('div');
         pill.className = 'tw-collect';
