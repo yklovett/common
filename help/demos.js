@@ -645,6 +645,7 @@
             if (b) { await P.move(b); await P.click(b); }
             await P.wait(900);
             await P.move(chip); await P.click(chip);   // 메뉴 닫기
+            await P.waitFor('nav .tw-pet-zone canvas', 8000);   // 처음 켤 때는 고양이 라이브러리를 받느라 늦게 나옴
             P.step(1);
             await P.wait(7000);
             P.step(2);
