@@ -635,7 +635,8 @@
     });
 
     D.push({
-        g: '화면 설정', id: 'pet', ic: 'bi-stars', t: 'nav 고양이', d: '메뉴 옆 빈 칸에 픽셀 고양이',
+        g: '화면 설정', id: 'pet', ic: 'bi-stars',   // 목록 아이콘은 svg(고양이 발바닥 — bootstrap-icons 에 고양이 없음)
+        svg: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><ellipse cx="3.3" cy="7.2" rx="1.5" ry="1.9"/><ellipse cx="6.2" cy="4.1" rx="1.5" ry="2"/><ellipse cx="9.8" cy="4.1" rx="1.5" ry="2"/><ellipse cx="12.7" cy="7.2" rx="1.5" ry="1.9"/><path d="M8 7.6c1.9 0 4 2.2 4 4.2 0 1.6-1.2 2.4-2.4 2.4-.6 0-1-.3-1.6-.3s-1 .3-1.6.3C5.2 14.2 4 13.4 4 11.8c0-2 2.1-4.2 4-4.2z"/></svg>', t: 'nav 고양이', d: '메뉴 옆 빈 칸에 픽셀 고양이',
         where: '화면 오른쪽 위 내 이름 메뉴의 고양이 줄',
         steps: ['내 이름을 누르고 고양이 줄에서 치즈 — nav 빈 칸에 고양이 등장', '샴·검정을 누르면 바로 그 털색으로 바뀜', '끔을 누르면 사라짐 (처음에는 꺼져 있음)'],
         html: function () { return page('빌드 이력', tableHtml({ n: 6 })); },
