@@ -3199,8 +3199,12 @@
  *       defaultSeq: 70,              // (선택) 숨은 칸이 비었고 복원값도 없을 때 처음 고를 부서
  *       allLabel: '전체 부서',        // (선택)
  *       width: 220,                  // (선택) 선택 칸 폭(px)
+ *       multi: true,                 // (선택, 2026-12-28) 여러 부서 고르기 — 체크박스, 고른 뒤에도 목록이 열려 있고 숨은 칸에는 쉼표로 이어 넣음.
+ *                                    //   상위 부서를 고르면 하위는 포함된 것으로 표시되고 따로 고를 수 없음
+ *       disabled: function (seq) {}, // (선택, multi 만) 고를 수 없는 부서면 까닭(글자), 고를 수 있으면 빈 값
  *       onChange: function (dp) {}   // 사용자가 고르거나 해제했을 때
  *   });
+ *   multi 면 dp.selected() 는 배열(없으면 []), dp.set([seq, ...]) 로 고름. seqs()·names() 는 고른 부서 모두의 하위까지
  *   dp.selected()  → {seq, name, path:[상위..이름]} | null(전체)
  *   dp.seqs()      → 고른 부서 + 하위 전체 DeptSeq Set | null(전체)
  *   dp.names()     → 고른 부서 + 하위 전체 부서명 배열 | null(전체)
@@ -3227,8 +3231,9 @@
         var byName = opts.valueBy === 'name';
         var allLabel = opts.allLabel || '전체 부서';
         var nodes = {}, roots = [], sel = null, open = false, q = '', exp = {}, loaded = false, restored = false;
+        var multi = !!opts.multi, picks = [];   // multi 면 picks 가 고른 부서들, sel 은 그 첫째
 
-        box.classList.add('tw-dp');
+        box.classList.add('tw-dp'); if (multi) box.classList.add('is-multi');
         box.innerHTML =
             '<button type="button" class="tw-dp-btn" aria-haspopup="true" aria-expanded="false"' + (opts.width ? ' style="width:' + (+opts.width) + 'px"' : '') + '></button>' +
             '<div class="tw-dp-menu" hidden>' +
@@ -3272,12 +3277,32 @@
             return null;
         }
 
+        // 여러 개 고르기 — 고른 부서, 상위가 이미 골라져 포함된 부서, 고를 수 없는 까닭
+        function isSel(n) { return multi ? picks.indexOf(n) >= 0 : sel === n; }
+        function covered(n) { for (var x = n.parent; x; x = x.parent) if (picks.indexOf(x) >= 0) return true; return false; }
+        function why(n) { return !multi ? '' : covered(n) ? '상위 부서에 포함됨' : !isSel(n) && opts.disabled && opts.disabled(n.seq) || ''; }
+        function mark(n) {   // 줄에 붙일 클래스·속성·체크박스
+            var w = why(n);
+            return { cls: (isSel(n) ? ' is-sel' : '') + (w ? ' is-off' : ''), attr: w ? ' title="' + esc(w) + '" aria-disabled="true"' : '',
+                box: multi ? '<input type="checkbox" class="form-check-input tw-dp-ck" tabindex="-1" aria-hidden="true"' + (isSel(n) || covered(n) ? ' checked' : '') + (w ? ' disabled' : '') + '>' : '' };
+        }
+        function setPicks(list) {   // 상위가 함께 골라진 부서는 뺀다
+            picks = list.filter(function (n, i) { return n && list.indexOf(n) === i; });
+            picks = picks.filter(function (n) { return !covered(n); });
+            sel = picks[0] || null;
+        }
+        function fromValue(v) {
+            if (!multi) { sel = findByValue(v); return; }
+            setPicks(String(v == null ? '' : v).split(',').map(function (x) { return findByValue(x.trim()); }));
+        }
+
         function drawBtn() {
             btn.innerHTML = '<span class="tw-dp-name' + (sel ? '' : ' is-all') + '">' + esc(sel ? sel.name : (hidden && hidden.value && !loaded ? hidden.value : allLabel)) + '</span>' +
-                (sel && sel.kids.length ? '<span class="tw-dp-sub">하위 포함</span>' : '') +
+                (picks.length > 1 ? '<span class="tw-dp-sub">외 ' + (picks.length - 1) + '</span>' : sel && sel.kids.length ? '<span class="tw-dp-sub">하위 포함</span>' : '') +
                 (sel ? '<i class="bi bi-x-circle-fill tw-dp-x" title="' + esc(allLabel) + '로"></i>' : '') +
                 '<i class="bi bi-chevron-down tw-dp-ar"></i>';
-            btn.title = sel ? pathOf(sel).join(' › ') : '';
+            btn.title = multi ? picks.map(function (n) { return pathOf(n).join(' › '); }).join('\n') : sel ? pathOf(sel).join(' › ') : '';
+            if (multi && loaded) box.querySelector('.tw-dp-count').textContent = picks.length + '개 선택';
             btn.classList.toggle('is-open', open);
             btn.setAttribute('aria-expanded', open ? 'true' : 'false');
         }
@@ -3285,10 +3310,10 @@
             var html = '';
             (function rec(arr) {
                 arr.forEach(function (n) {
-                    var has = n.kids.length > 0, ex = !!exp[n.seq];
-                    html += '<div class="tw-dp-node' + (sel === n ? ' is-sel' : '') + (has && ex ? ' is-exp' : '') + '" data-seq="' + esc(n.seq) + '" tabindex="-1"' + (has ? ' aria-expanded="' + ex + '"' : '') + '>' +
+                    var has = n.kids.length > 0, ex = !!exp[n.seq], m = mark(n);
+                    html += '<div class="tw-dp-node' + m.cls + (has && ex ? ' is-exp' : '') + '" data-seq="' + esc(n.seq) + '" tabindex="-1"' + m.attr + (has ? ' aria-expanded="' + ex + '"' : '') + '>' +
                         '<span class="tw-dp-tg"' + (has ? ' data-tg="1"' : '') + '>' + (has ? '<i class="bi bi-chevron-right"></i>' : '') + '</span>' +
-                        '<span class="tw-dp-nm">' + esc(n.name) + '</span>' + (has ? '<span class="tw-dp-cnt">' + count(n) + '</span>' : '') + '</div>';
+                        m.box + '<span class="tw-dp-nm">' + esc(n.name) + '</span>' + (has ? '<span class="tw-dp-cnt">' + count(n) + '</span>' : '') + '</div>';
                     if (has && ex) { html += '<div class="tw-dp-kids">'; rec(n.kids); html += '</div>'; }
                 });
             })(roots);
@@ -3303,34 +3328,45 @@
                     .filter(function (n) { return String(n.name).toLowerCase().indexOf(ql) >= 0; })
                     .sort(function (a, b) { return a.lv - b.lv || a.disp - b.disp; })
                     .forEach(function (n) {
-                        var up = pathOf(n).slice(0, -1);
-                        html += '<div class="tw-dp-hit' + (sel === n ? ' is-sel' : '') + '" data-seq="' + esc(n.seq) + '" tabindex="-1"><div class="tw-dp-hn">' + hl(n.name, q) + '</div>' +
+                        var up = pathOf(n).slice(0, -1), m = mark(n);
+                        html += '<div class="tw-dp-hit' + m.cls + '" data-seq="' + esc(n.seq) + '" tabindex="-1"' + m.attr + '><div class="tw-dp-hn">' + m.box + hl(n.name, q) + '</div>' +
                             '<div class="tw-dp-hp">' + (up.length ? esc(up.join(' › ')) : '최상위') + '</div></div>';
                     });
                 body.innerHTML = html || '<div class="tw-dp-empty">일치하는 부서 없음</div>';
                 return;
             }
-            if (sel && sel.parent) html += '<div class="tw-dp-path">' + esc(pathOf(sel).slice(0, -1).join(' › ')) + ' › <b>' + esc(sel.name) + '</b></div>';
-            html += '<div class="tw-dp-all' + (sel ? '' : ' is-sel') + '" data-all="1" tabindex="-1"><i class="bi bi-diagram-3"></i> ' + esc(allLabel) + '</div>';
+            if (!multi && sel && sel.parent) html += '<div class="tw-dp-path">' + esc(pathOf(sel).slice(0, -1).join(' › ')) + ' › <b>' + esc(sel.name) + '</b></div>';
+            if (!multi) html += '<div class="tw-dp-all' + (sel ? '' : ' is-sel') + '" data-all="1" tabindex="-1"><i class="bi bi-diagram-3"></i> ' + esc(allLabel) + '</div>';
             html += '<div class="tw-dp-tree">' + (roots.length ? treeHtml() : '<div class="tw-dp-empty">부서 정보 없음</div>') + '</div>';
             body.innerHTML = html;
             var cur = body.querySelector('.tw-dp-node.is-sel');
-            if (cur) { var t = body.querySelector('.tw-dp-tree'); if (t) t.scrollTop = cur.offsetTop - t.offsetTop - 60; }
+            if (cur && !multi) { var t = body.querySelector('.tw-dp-tree'); if (t) t.scrollTop = cur.offsetTop - t.offsetTop - 60; }
         }
         function setOpen(v) {
             open = v; menu.hidden = !v; q = ''; search.value = '';
             if (v) {
-                if (sel) for (var x = sel.parent; x; x = x.parent) exp[x.seq] = true;   // 고른 부서가 보이게 상위를 펼침
+                (multi ? picks : sel ? [sel] : []).forEach(function (n) { for (var x = n.parent; x; x = x.parent) exp[x.seq] = true; });   // 고른 부서가 보이게 상위를 펼침
                 drawBody(); search.focus();
             }
             drawBtn();
         }
         function writeHidden() {
             if (!hidden) return;
-            hidden.value = sel ? String(byName ? sel.name : sel.seq) : '';
+            hidden.value = (multi ? picks : sel ? [sel] : []).map(function (n) { return byName ? n.name : n.seq; }).join(',');
             hidden.dispatchEvent(new Event('change', { bubbles: true }));
         }
+        function toggle(n) {   // 여러 개 고르기 — 목록을 연 채로 그 줄만 바꾼다
+            if (why(n)) return;
+            setPicks(isSel(n) ? picks.filter(function (x) { return x !== n; }) : picks.concat(n));
+            writeHidden();
+            var top = body.scrollTop;
+            drawBody(); drawBtn();
+            body.scrollTop = top;
+            if (opts.onChange) opts.onChange(api);
+        }
         function pick(n, user) {
+            if (multi && n) { toggle(n); return; }
+            picks = [];
             sel = n || null;
             writeHidden();
             setOpen(false);
@@ -3359,7 +3395,7 @@
             } else if (k === 'Enter' || k === ' ') {
                 e.preventDefault();
                 pick(it.hasAttribute('data-all') ? null : nodes[it.dataset.seq], true);
-                btn.focus();
+                if (multi) { if (items()[i]) items()[i].focus(); } else btn.focus();
             } else if ((k === 'ArrowRight' || k === 'ArrowLeft') && it.classList.contains('tw-dp-node') && it.querySelector('[data-tg]')) {
                 e.preventDefault();
                 var s = it.dataset.seq, want = k === 'ArrowRight';
@@ -3373,18 +3409,23 @@
             if (tg) { var s = tg.parentElement.dataset.seq; exp[s] = !exp[s]; drawBody(); return; }
             if (e.target.closest('[data-all]')) { pick(null, true); return; }
             var it = e.target.closest('[data-seq]');
-            if (it) pick(nodes[it.dataset.seq], true);
+            if (it) { if (multi) e.preventDefault(); pick(nodes[it.dataset.seq], true); }
         });
         document.addEventListener('mousedown', function (e) { if (open && !box.contains(e.target)) setOpen(false); });
         document.addEventListener('keydown', function (e) { if (open && e.key === 'Escape') { setOpen(false); btn.focus(); } });
 
+        function under() { return (multi ? picks : [sel]).reduce(function (out, n) { return desc(n, out); }, []); }
+
         var api = {
-            selected: function () { return sel ? { seq: sel.seq, name: sel.name, path: pathOf(sel) } : null; },
-            seqs: function () { return sel ? new Set(desc(sel, []).map(function (n) { return n.seq; })) : null; },
-            names: function () { return sel ? desc(sel, []).map(function (n) { return n.name; }) : null; },
-            sync: function () { restored = true; if (loaded) { sel = findByValue(hidden && hidden.value); if (hidden && hidden.value && !sel) hidden.value = ''; } drawBtn(); },
-            set: function (seq) { sel = nodes[seq] || null; writeHidden(); drawBtn(); },
-            clear: function () { sel = null; writeHidden(); drawBtn(); }
+            selected: function () {
+                var one = function (n) { return { seq: n.seq, name: n.name, path: pathOf(n) }; };
+                return multi ? picks.map(one) : sel ? one(sel) : null;
+            },
+            seqs: function () { return sel ? new Set(under().map(function (n) { return n.seq; })) : null; },
+            names: function () { return sel ? under().map(function (n) { return n.name; }) : null; },
+            sync: function () { restored = true; if (loaded) { fromValue(hidden && hidden.value); if (hidden && hidden.value && !sel) hidden.value = ''; } drawBtn(); },
+            set: function (seq) { if (multi) setPicks([].concat(seq == null ? [] : seq).map(function (x) { return nodes[x]; })); else sel = nodes[seq] || null; writeHidden(); drawBtn(); },
+            clear: function () { picks = []; sel = null; writeHidden(); drawBtn(); }
         };
 
         drawBtn();
@@ -3394,9 +3435,9 @@
             loaded = true;
             box.querySelector('.tw-dp-count').textContent = Object.keys(nodes).length + '개 부서';
             var v = hidden ? hidden.value : '';
-            sel = findByValue(v);
+            fromValue(v);
             if (v && !sel && hidden) hidden.value = '';                       // 없어진 부서(조직개편)는 버림
-            if (!sel && !v && !restored && opts.defaultSeq != null && nodes[opts.defaultSeq]) { sel = nodes[opts.defaultSeq]; writeHidden(); }
+            if (!sel && !v && !restored && opts.defaultSeq != null && nodes[opts.defaultSeq]) { sel = nodes[opts.defaultSeq]; picks = multi ? [sel] : []; writeHidden(); }
             drawBtn(); if (open) drawBody();
             return api;
         }).catch(function (err) {

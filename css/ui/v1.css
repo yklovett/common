@@ -1141,6 +1141,14 @@ html[data-tw-theme="dark"] .tw-cell-tip {
 .tw-dp-node:hover { background: #f2f4f7; }
 .tw-dp-node.is-sel { background: #eff4ff; color: #1570ef; font-weight: 600; }
 .tw-dp-node.is-sel::before { content: ''; position: absolute; left: 0; top: 5px; bottom: 5px; width: 3px; border-radius: 2px; background: #1570ef; }
+/* 여러 개 고르기 — 고른 줄은 체크박스와 옅은 바탕으로, 고를 수 없는 줄은 흐리게 */
+.tw-dp.is-multi .tw-dp-node.is-sel::before { display: none; }
+.tw-dp.is-multi .tw-dp-tree { border-top: 0; padding-top: 0; }
+.tw-dp-ck.form-check-input { flex: none; width: 15px; height: 15px; margin: 0 4px 0 0; pointer-events: none; }
+.tw-dp-hn .tw-dp-ck.form-check-input { margin-right: 7px; vertical-align: -2px; }
+.tw-dp-node.is-off, .tw-dp-hit.is-off { cursor: default; opacity: .55; }
+.tw-dp-node.is-off:hover, .tw-dp-hit.is-off:hover { background: transparent; }
+.tw-dp-node.is-off .tw-dp-tg { cursor: pointer; }
 .tw-dp-tg { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; color: #98a2b3; font-size: 11px; border-radius: 4px; flex: none; }
 .tw-dp-tg[data-tg]:hover { background: #e4e7ec; color: #344054; }
 .tw-dp-tg i { transition: transform .15s; }
