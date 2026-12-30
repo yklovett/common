@@ -32,7 +32,7 @@
         return '<div class="modal-dialog modal-dialog-centered"><div class="modal-content">' +
             '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>' +
             '<h2 class="tw-pw-title" id="twPwTitle">비밀번호 변경</h2>' +
-            '<p class="tw-pw-desc">모든 TW 서비스에 적용되며,<br>다른 PC·브라우저는 다시 로그인해야 합니다.</p>' +
+            '<p class="tw-pw-desc">모든 TW 서비스에 적용되며,<br>다른 PC·브라우저에서 다시 로그인해야 합니다.</p>' +
             '<form class="tw-pw-form" novalidate>' +
             '<input type="text" name="username" autocomplete="username" hidden>' +      // 비밀번호 관리 프로그램이 어느 계정인지 알게
             '<div class="tw-pw-cur">' + field('current_password', '현재 비밀번호', '현재 비밀번호를 입력하세요', 'current-password') + '</div>' +
