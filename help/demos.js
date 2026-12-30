@@ -365,6 +365,41 @@
     });
 
     D.push({
+        g: '조회', id: 'resetkey', ic: 'bi-arrow-counterclockwise', t: '필터 초기화 단축키 `', d: '마우스 없이 처음 상태로',
+        where: '필터 초기화 버튼이 있는 모든 화면',
+        steps: ['조회 조건을 여러 개 고른 상태에서', '키보드 ` 키를 누르면 (Tab 위, 숫자 1 왼쪽)', '필터 초기화 버튼을 누른 것과 똑같이 처음 상태로'],
+        html: function () {
+            return page('빌드 이력', '<form id="ff" data-tw-js="#searchBtn">' + filterCard(
+                field('프로젝트명', '<input class="form-control form-control-sm" id="fp" name="fp" placeholder="프로젝트명">', 180) +
+                field('상태', '<select class="form-select form-select-sm" id="fs" name="fs"><option value="">전체</option><option>Active</option><option>Holding</option><option>Wait</option></select>', 140) +
+                BTN_SEARCH + BTN_RESET) + '</form>' + tableHtml({ n: 6 }));
+        },
+        setup: function (W) {
+            var d = W.document;
+            function apply() {
+                var p = d.getElementById('fp').value.trim().toUpperCase(), s = d.getElementById('fs').value;
+                d.getElementById('tb').innerHTML = rowsHtml(ROWS.filter(function (r) { return (!p || r.p.indexOf(p) >= 0) && (!s || r.s === s); }).slice(0, 6), COLS);
+            }
+            // 시연 주소에는 ?d= 가 붙어 있어 '링크로 들어온 조건 우선' 규칙을 끈다(실제 화면 주소에는 없음)
+            var fs = W.TwFilterStore.bind('#ff', { onRestore: apply, skipIfQuery: false });
+            d.getElementById('searchBtn').addEventListener('click', apply);
+            d.getElementById('fs').addEventListener('change', apply);
+            d.getElementById('resetBtn').addEventListener('click', function () { fs.clear(); d.getElementById('ff').reset(); apply(); });
+            apply();
+        },
+        run: async function (P) {
+            P.step(0);
+            var p = P.$('#fp'); await P.move(p, .3); await P.click(p); await P.type(p, 'SM', 160);
+            var s = P.$('#fs'); p.blur(); await P.move(s); await P.choose(s, 'Active');
+            P.W.document.activeElement.blur(); await P.wait(1000); P.step(1);
+            await P.key('` ~', P.W.document.body, 'Backquote');
+            P.step(2);
+            P.note('<i class="bi bi-keyboard"></i> 글자를 입력하는 중이거나 창이 열려 있으면 동작하지 않음');
+            await P.wait(3000);
+        }
+    });
+
+    D.push({
         g: '조회', id: 'date', ic: 'bi-calendar3', t: '날짜는 숫자만으로 입력', d: '20261201 → 2026-12-01, 달력도 있음',
         where: '모든 날짜 칸',
         steps: ['날짜 칸에 숫자만 입력 (20261201·2026.12.1 모두 인식, 0101 은 올해 1월 1일)', '칸을 누르면 달력 — 일요일 빨강·오늘 테두리', "아래 '오늘'·'지우기'로 한 번에"],
