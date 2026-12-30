@@ -41,9 +41,10 @@ html[data-tw-theme="dark"] .tw-auth-card {
     --ta-hd: linear-gradient(90deg, #1d4687, #12284f);
     box-shadow: 0 14px 44px rgba(0, 0, 0, .45);
 }
-html:not([data-tw-theme="dark"]) body.tw-auth:has(.tw-auth-card) { background: #f4f6f9; }
-/* 메뉴 없는 화면(비밀번호 찾기·재설정)은 조금 아래에 */
-body.tw-auth:not(:has(nav.navbar)) .tw-auth-card { margin-top: clamp(0px, 9vh, 90px); }
+/* 로그인·비밀번호 찾기·재설정 화면(모달은 아님) — 위쪽 메뉴 없이 카드만(2026-12-30 사용자 결정). 서비스 템플릿의 nav 는 여기서 숨긴다 */
+body:has(:is(#loginForm, #forgotPasswordForm, #resetPasswordForm).tw-auth-bd) nav.navbar { display: none; }
+html:not([data-tw-theme="dark"]) body:has(:is(#loginForm, #forgotPasswordForm, #resetPasswordForm).tw-auth-bd) { background: #f4f6f9; }
+body:has(:is(#loginForm, #forgotPasswordForm, #resetPasswordForm).tw-auth-bd) .tw-auth-card { margin-top: clamp(0px, 9vh, 90px); }
 
 /* 머리 */
 .tw-auth-hd {
@@ -219,7 +220,7 @@ body.tw-auth:not(:has(nav.navbar)) .tw-auth-card { margin-top: clamp(0px, 9vh, 9
 .tw-auth-bd > :is(.attempts-warning, .countdown-timer) { margin: 0 0 14px; }
 
 @media (max-width: 575.98px) {
-    body.tw-auth:not(:has(nav.navbar)) .tw-auth-card { margin-top: 0; }
+    body:has(:is(#loginForm, #forgotPasswordForm, #resetPasswordForm).tw-auth-bd) .tw-auth-card { margin-top: 0; }
     .tw-auth-hd { padding: 20px 24px; }
     .tw-auth-hd::before { right: 12px; height: 96px; }
     .tw-auth-bd { padding: 22px 24px 26px; }
