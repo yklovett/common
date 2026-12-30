@@ -2,6 +2,7 @@
  * 인트로 애니메이션 스크립트 — 스캔 리빌
  * 붉은 빛줄기가 좌→우로 지나가며 로고가 드러남(약 1.1초). 본문을 가리는 배경 없음
  * 세션당 1회(sessionStorage 'intro_animation_shown' — qpkg intro_guard.js 가 같은 키를 씀)
+ * 움직임은 transform·opacity 만 — 화면이 데이터를 그리느라 바빠도 끊기지 않게(2026-12-30, css/intro.css 참고)
  * 로고는 SVG 경로를 내장(서비스 /static/telcoware.svg 불필요, 첫 접속에 이미지 로드 지연 없음)
  */
 
@@ -66,7 +67,12 @@
         const beam = document.createElement('div');
         beam.className = 'intro-beam';
 
-        stage.appendChild(logo);
+        // 자르는 창(clip)과 로고를 서로 반대로 밀어, 로고는 제자리에서 왼쪽부터 드러난다
+        const clip = document.createElement('div');
+        clip.className = 'intro-clip';
+        clip.appendChild(logo);
+
+        stage.appendChild(clip);
         stage.appendChild(beam);
         introOverlay.appendChild(stage);
         document.body.appendChild(introOverlay);
