@@ -1,0 +1,177 @@
+/* 사내 서비스 공통 비밀번호 변경 v1 (2026-12-30) — js/password/v1.js 와 함께
+ * 모달 모양은 비밀번호 재설정 화면(form-styles.css #resetPasswordForm·.form-title)과 같게, 현재·새 비밀번호 사이만 가는 선.
+ * 간격은 768px 높이 화면에서 오류 문구까지 스크롤 없이 들어오게 줄였다. #twPwModal(ID) 로 본문 테마·서비스 CSS 보다 앞선다 */
+
+/* 이름 메뉴 머리글 오른쪽 버튼 — pref v1 '기본값으로' 버튼과 같은 모양 */
+nav.navbar .tw-user-menu .tw-pw-head {
+    position: relative;
+    padding-right: 136px;
+}
+nav.navbar .tw-pw-btn {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid var(--bs-border-color, #d0d5dd);
+    background: var(--bs-body-bg, #fff);
+    color: var(--bs-emphasis-color, #1d2939);
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+nav.navbar .tw-pw-btn:hover { background: var(--bs-tertiary-bg, #f2f4f7); }
+nav.navbar .tw-pw-btn:focus-visible { outline: 2px solid #8aa1d8; outline-offset: 1px; }
+
+/* 모달 */
+#twPwModal .modal-dialog { max-width: 400px; }
+#twPwModal .modal-content { padding: 16px; }
+#twPwModal .btn-close { position: absolute; top: 18px; right: 18px; margin: 0; z-index: 1; }
+#twPwModal .tw-pw-title {
+    position: relative;
+    margin: 0 0 24px;
+    text-align: center;
+    color: #495057;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -.5px;
+}
+#twPwModal .tw-pw-title::after {
+    content: "";
+    position: absolute;
+    bottom: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 60px;
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+}
+#twPwModal .tw-pw-desc {
+    margin: 0 0 16px;
+    text-align: center;
+    color: #6c757d;
+    font-size: .95rem;
+    line-height: 1.5;
+}
+#twPwModal .tw-pw-form {
+    padding: 22px 24px;
+    border: 1px solid #e9ecef;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, .1);
+}
+#twPwModal .tw-pw-cur {
+    margin-bottom: 18px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--bs-border-color, #dfe3e8);
+}
+#twPwModal .tw-pw-group + .tw-pw-group { margin-top: 14px; }
+#twPwModal .form-label {
+    display: block;
+    margin-bottom: 8px;
+    text-align: center;
+    color: #495057;
+    font-size: .9rem;
+    font-weight: 600;
+    letter-spacing: .5px;
+}
+#twPwModal .form-control {
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    padding: 8px 14px;
+    border: 2px solid #e1e5e9;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #fff 0%, #fafbfc 100%);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, .05);
+    font-size: 1rem;
+}
+#twPwModal .form-control::placeholder { color: #adb5bd; font-style: italic; }
+#twPwModal .form-control:not(.is-invalid):focus {
+    border-color: #007bff;
+    background: #fff;
+    box-shadow: 0 0 0 .2rem rgba(0, 123, 255, .15);
+}
+#twPwModal .form-control.is-invalid {
+    border-color: var(--tw-c-red, #b42318);
+    background: var(--tw-c-red-soft, #fef3f2);
+}
+#twPwModal .tw-pw-meter {
+    height: 4px;
+    margin: 12px 0 8px;
+    border-radius: 2px;
+    background: var(--tw-border, #e9ecef);
+    overflow: hidden;
+}
+#twPwModal .tw-pw-meter > div { width: 0; height: 100%; transition: width .3s ease, background-color .3s ease; }
+#twPwModal .tw-pw-meter > .weak { background: var(--tw-c-red, #dc3545); }
+#twPwModal .tw-pw-meter > .medium { background: var(--tw-c-amber, #ffc107); }
+#twPwModal .tw-pw-meter > .strong { background: var(--tw-c-green, #198754); }
+#twPwModal .tw-pw-rules {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 0;
+    font-size: .875rem;
+}
+#twPwModal .tw-pw-rules > div,
+#twPwModal .tw-pw-same { color: var(--tw-c-red, #dc3545); }
+#twPwModal .tw-pw-rules > .met,
+#twPwModal .tw-pw-same.met { color: var(--tw-c-green, #198754); }
+#twPwModal .tw-pw-same { margin-top: 5px; font-size: .8125rem; }
+#twPwModal .tw-pw-same:empty { display: none; }
+#twPwModal .tw-pw-submit {
+    width: 100%;
+    height: auto;
+    margin-top: 22px;
+    padding: 12px 32px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: .5px;
+    box-shadow: 0 4px 15px rgba(0, 123, 255, .3);
+}
+#twPwModal .tw-pw-submit:hover { background: linear-gradient(135deg, #0056b3 0%, #004085 100%); }
+
+/* 다크 — 재설정 화면(pref v1.css)과 같은 색 */
+html[data-tw-theme="dark"] #twPwModal :is(.tw-pw-title, .form-label) { color: var(--tw-text); }
+html[data-tw-theme="dark"] #twPwModal .tw-pw-title::after { background: #8aa1d8; }
+html[data-tw-theme="dark"] #twPwModal .tw-pw-desc { color: var(--tw-muted); }
+html[data-tw-theme="dark"] #twPwModal .tw-pw-form {
+    background: var(--tw-surface);
+    border-color: var(--tw-border);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, .45);
+}
+html[data-tw-theme="dark"] #twPwModal .form-control:not(.is-invalid) {
+    background: var(--tw-bg);
+    border-color: var(--tw-border-strong);
+    color: var(--tw-text);
+    box-shadow: none;
+}
+html[data-tw-theme="dark"] #twPwModal .form-control:not(.is-invalid):focus {
+    border-color: #8aa1d8;
+    box-shadow: 0 0 0 3px rgba(138, 161, 216, .25);
+}
+html[data-tw-theme="dark"] #twPwModal .tw-pw-submit {
+    background: #34425e;
+    border: 1px solid #4a5b80;
+    color: var(--tw-text);
+    box-shadow: none;
+}
+html[data-tw-theme="dark"] #twPwModal .tw-pw-submit:hover { background: #3e4f70; border-color: #8aa1d8; }
+
+@media (max-width: 575.98px) {
+    #twPwModal .modal-dialog { margin-left: auto; margin-right: auto; width: calc(100% - 24px); }
+    #twPwModal .modal-content { padding: 12px; }
+    #twPwModal .tw-pw-form { padding: 18px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #twPwModal .tw-pw-meter > div { transition: none; }
+}
