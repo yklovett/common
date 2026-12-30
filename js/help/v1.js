@@ -24,7 +24,7 @@
     var BASE = global.TW_HELP_BASE || 'https://yklovett.github.io/common/help/';
     var ORIGIN = new URL(BASE, location.href).origin;
     var IDS = ['cols', 'sort', 'ellip', 'copy', 'rowrefresh', 'pager', 'pos', 'excel', 'remark',
-        'filter', 'resetkey', 'date', 'dd', 'dept', 'enter', 'collect', 'link', 'pref', 'pet'];
+        'filter', 'date', 'dd', 'dept', 'enter', 'collect', 'link', 'pref', 'pet'];
     var COOKIE = 'tw_help', LS = 'tw-help', G = { global: true };
     var DEPT_API = 'https://areport.telcoware.com/api/department-hierarchy';
     var VER = (function () {
