@@ -2396,7 +2396,8 @@
 /* 필터 초기화 단축키 ` (2026-12-30 사용자 결정, 전 서비스 공통) — Tab 위, 숫자 1 왼쪽 키
  *   화면에 보이는 title="필터 초기화" 버튼을 누른 것과 같다. 버튼이 눌리며 반짝인 뒤(0.18초) 실제로 누름
  *   - 한글 입력 상태에서도 되게 글자가 아니라 자판 위치(e.code)로 판단
- *   - 하지 않는 때: 글자 입력 중, 창이 열려 있을 때, 조합 키, 표에서 고치던 내용이 있을 때(입력칸 값이 바뀜 · body.tw-editing)
+ *   - 필터 칸(버튼과 같은 묶음 안의 입력칸)에 커서가 있어도 동작 — 검색 직후에는 커서가 검색칸에 남아 있음(` 글자는 입력되지 않음)
+ *   - 하지 않는 때: 필터가 아닌 칸에 글자 입력 중, 창이 열려 있을 때, 조합 키, 표에서 고치던 내용이 있을 때(입력칸 값이 바뀜 · body.tw-editing)
  */
 (function (global) {
     'use strict';
@@ -2411,13 +2412,25 @@
             function (i) { return i.value !== i.defaultValue; });
     }
 
+    // 글자를 입력하는 칸인지(선택칸·체크칸은 아님)
+    function typing(el) {
+        return !!(el.closest && el.closest('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, [contenteditable]'));
+    }
+    // 초기화 버튼과 같은 필터 묶음의 입력칸인지 — 여러 줄 입력·비밀번호·표 안 칸은 제외
+    function inFilter(el, btn) {
+        if (!el.matches('input:not([type=password])') || el.closest('table')) return false;
+        var box = btn.parentElement;
+        while (box && !box.contains(el)) box = box.parentElement;
+        return !!box && !box.matches('body, main, .app-main, .container-fluid, .container');
+    }
+
     document.addEventListener('keydown', function (e) {
         if (e.code !== 'Backquote' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat || e.isComposing || e.defaultPrevented || waiting) return;
-        if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
         if (document.querySelector('.modal.show, .offcanvas.show, .twc-backdrop') || editing()) return;
         var btn = Array.prototype.filter.call(document.querySelectorAll('button[title="필터 초기화"], a[title="필터 초기화"]'),
             function (b) { return !b.disabled && b.getClientRects().length; })[0];
-        if (!btn) return;
+        if (!btn || (typing(e.target) && !inFilter(e.target, btn))) return;
+        e.preventDefault();
         waiting = true;
         if (btn.animate && !global.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             btn.animate([

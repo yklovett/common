@@ -394,7 +394,7 @@
             P.W.document.activeElement.blur(); await P.wait(1000); P.step(1);
             await P.key('` ~', P.W.document.body, 'Backquote');
             P.step(2);
-            P.note('<i class="bi bi-keyboard"></i> 글자를 입력하는 중이거나 창이 열려 있으면 동작하지 않음');
+            P.note('<i class="bi bi-keyboard"></i> 검색칸에 커서가 있어도 동작 · 창이 열려 있거나 표를 고치는 중이면 동작하지 않음');
             await P.wait(3000);
         }
     });
