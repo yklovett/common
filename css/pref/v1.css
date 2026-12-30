@@ -423,18 +423,18 @@ html[data-tw-theme="dark"] {
 :where(html[data-tw-theme="dark"]) .card.border-danger { border-color: var(--tw-c-red-line) !important; }
 
 /* 로그인·비밀번호 찾기·재설정 화면 (공통 form-styles.css — #loginForm·#forgotPasswordForm·#resetPasswordForm) */
-html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm) {
+html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm):not(.tw-auth-bd) {
     background: var(--tw-surface) !important;
     border-color: var(--tw-border) !important;
     box-shadow: 0 8px 32px rgba(0, 0, 0, .45) !important;
 }
 
 /* 마우스오버 — 라이트처럼 테두리 색만 바뀐다 */
-html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm):hover {
+html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm):not(.tw-auth-bd):hover {
     border-color: #8aa1d8 !important;
 }
 
-html[data-tw-theme="dark"] :is(.form-title, #loginForm .form-label, #forgotPasswordForm .form-label, #resetPasswordForm .form-label) {
+html[data-tw-theme="dark"] :is(.form-title, :is(#loginForm, #forgotPasswordForm, #resetPasswordForm):not(.tw-auth-bd) .form-label) {
     color: var(--tw-text);
 }
 
@@ -447,7 +447,7 @@ html[data-tw-theme="dark"] .form-description {
     color: var(--tw-muted);
 }
 
-html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm) .form-control {
+html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm):not(.tw-auth-bd) .form-control {
     background: var(--tw-bg) !important;
     border-color: var(--tw-border-strong) !important;
     color: var(--tw-text);
@@ -455,19 +455,19 @@ html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordFo
 }
 
 /* 주 버튼(로그인·메일 발송·재설정) — 원색 파랑 그라데이션·빛 대신 차분한 청회색 면, 마우스오버는 면 색만 조금 밝게 */
-html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm) :is(#submitBtn, #resetPasswordBtn, .btn-primary) {
+html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm):not(.tw-auth-bd) :is(#submitBtn, #resetPasswordBtn, .btn-primary) {
     background: #34425e !important;
     border: 1px solid #4a5b80 !important;
     color: var(--tw-text) !important;
     box-shadow: none !important;
 }
 
-html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm) :is(#submitBtn, #resetPasswordBtn, .btn-primary):is(:hover, :focus-visible) {
+html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm):not(.tw-auth-bd) :is(#submitBtn, #resetPasswordBtn, .btn-primary):is(:hover, :focus-visible) {
     background: #3e4f70 !important;
     border-color: #8aa1d8 !important;
 }
 
-html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm) .btn-outline-secondary {
+html[data-tw-theme="dark"] :is(#loginForm, #forgotPasswordForm, #resetPasswordForm):not(.tw-auth-bd) .btn-outline-secondary {
     border-color: var(--tw-border-strong);
     color: var(--tw-text);
 }

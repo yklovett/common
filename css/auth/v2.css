@@ -1,0 +1,229 @@
+/* 사내 서비스 공통 로그인·비밀번호 카드 v2 (2026-12-30) — 로그인·비밀번호 찾기·재설정 화면과 '비밀번호 변경' 모달이 함께 쓴다
+ *
+ *   base_auth.html: css/auth/v1.css(잠금 안내·회사 이메일 칸) 는 그대로, form-styles.css 는 빼고, 이 파일을 pref v1.css 뒤에. js/auth/v2.js 도 함께
+ *   모달(js/password/v1.js)은 로더의 pref 부분이 넣는다 → 서비스 수정 없음
+ *
+ *   <div class="tw-auth-card">
+ *     <div class="tw-auth-hd">                                   남색 머리, 오른쪽에 흐린 큰 TW
+ *       <span class="tw-auth-ico"><img src=".../img/site/<키>.svg" alt=""></span>   로그인 화면만(흰색 아이콘)
+ *       <div><h1 class="tw-auth-title">제목</h1><p class="tw-auth-sub">안내</p></div>
+ *     </div>
+ *     <form class="tw-auth-bd">                                  ★ 이 클래스가 있으면 pref·ui v1 의 옛 #loginForm 등 규칙이 빠진다
+ *       <div class="tw-auth-f"><label class="form-label">…</label><div class="tw-auth-in"><input class="form-control"></div></div>
+ *       <button class="btn btn-primary tw-auth-go">…</button>
+ *       <a class="tw-auth-link">…</a>
+ *       <ul class="tw-auth-notes"><li>…</li></ul>
+ *     </form>
+ *   </div>
+ *   눈 버튼·규칙 네 칸(.tw-auth-rules)·일치 안내(.tw-auth-same)는 js/auth/v2.js
+ *
+ * ★ :is(#_, …) 는 서비스 CSS·공통 테마의 .btn-primary·.form-control 규칙보다 앞서기 위한 것(#_ 요소는 없음)
+ */
+.tw-auth-card {
+    --ta-sf: #fff; --ta-tx: #1f2a3d; --ta-mu: #5d6b80; --ta-ln: #dbe1ea; --ta-in: #fff;
+    --ta-bl: #1a5fd0; --ta-ok: #067647; --ta-er: #b42318; --ta-off: #e4e8ef;
+    --ta-hd: linear-gradient(90deg, #1f56b3, #132f63);
+    width: 460px;
+    max-width: 100%;
+    margin: 0 auto;
+    background: var(--ta-sf);
+    color: var(--ta-tx);
+    border: 1px solid var(--ta-ln);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 14px 44px rgba(20, 35, 65, .1);
+    text-align: left;
+}
+html[data-tw-theme="dark"] .tw-auth-card {
+    --ta-sf: var(--tw-surface, #1a1f23); --ta-tx: var(--tw-text, #e8edf2); --ta-mu: var(--tw-muted, #a3aebb);
+    --ta-ln: var(--tw-border-strong, #363e47); --ta-in: var(--tw-bg, #121619);
+    --ta-bl: #8fb0f5; --ta-ok: #5fd39a; --ta-er: #f59c92; --ta-off: #2c343c;
+    --ta-hd: linear-gradient(90deg, #1d4687, #12284f);
+    box-shadow: 0 14px 44px rgba(0, 0, 0, .45);
+}
+html:not([data-tw-theme="dark"]) body.tw-auth:has(.tw-auth-card) { background: #f4f6f9; }
+/* 메뉴 없는 화면(비밀번호 찾기·재설정)은 조금 아래에 */
+body.tw-auth:not(:has(nav.navbar)) .tw-auth-card { margin-top: clamp(0px, 9vh, 90px); }
+
+/* 머리 */
+.tw-auth-hd {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 128px;
+    padding: 20px 34px;
+    background: var(--ta-hd);
+    color: #fff;
+}
+.tw-auth-hd::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    height: 112px;
+    aspect-ratio: 44.2 / 24;
+    transform: translateY(-50%);
+    background: url("../../img/tw-white.svg") center / contain no-repeat;
+    opacity: .13;
+    pointer-events: none;
+}
+.tw-auth-hd > * { position: relative; min-width: 0; }
+:is(#_, .tw-auth-card) .tw-auth-title {
+    margin: 0;
+    color: #fff;
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -.5px;
+    word-break: keep-all;
+}
+:is(#_, .tw-auth-card) .tw-auth-sub {
+    margin: 6px 0 0;
+    color: #dce7fb;
+    font-size: 15px;
+    line-height: 1.5;
+    word-break: keep-all;
+}
+.tw-auth-ico {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, .14);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22);
+}
+.tw-auth-ico img { display: block; width: 56px; height: 56px; }
+:is(#_, .tw-auth-ico + div) > .tw-auth-title { font-size: 23px; }
+:is(#_, .tw-auth-ico + div) > .tw-auth-sub { margin-top: 2px; font-size: 14px; line-height: 1.45; }
+
+/* 본문 */
+.tw-auth-bd { padding: 28px 34px 32px; }
+.tw-auth-f + .tw-auth-f { margin-top: 18px; }
+:is(#_, .tw-auth-card) .form-label {
+    display: block;
+    margin: 0 0 7px;
+    color: var(--ta-tx);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+}
+.tw-auth-in { position: relative; }
+:is(#_, .tw-auth-in) > .form-control {
+    width: 100%;
+    height: 48px;
+    margin: 0;
+    padding: 0 14px;
+    border: 1px solid var(--ta-ln);
+    border-radius: 10px;
+    background: var(--ta-in);
+    color: var(--ta-tx);
+    box-shadow: none;
+    font-size: 16px;
+}
+:is(#_, .tw-auth-in) > .form-control::placeholder { color: var(--ta-mu); opacity: .75; font-size: 15px; font-style: normal; }
+:is(#_, .tw-auth-in) > .form-control:not(.is-invalid):hover { border-color: var(--ta-bl); }
+:is(#_, .tw-auth-in) > .form-control:not(.is-invalid):focus {
+    border-color: var(--ta-bl);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ta-bl) 22%, transparent);
+}
+:is(#_, .tw-auth-in) > .form-control.is-invalid { border-color: var(--tw-c-red, #b42318); background: var(--tw-c-red-soft, #fef3f2); }
+:is(#_, .tw-auth-in).has-eye > .form-control { padding-right: 48px; }
+:is(#_, .tw-auth-in).tw-mail-suffix > .form-control { padding-right: 150px; }
+.tw-auth-in .tw-mail-suffix-text { top: 24px; right: 14px; color: var(--ta-mu); font-size: 15px; }
+.tw-auth-card .tw-mail-preview { margin-top: 7px; color: var(--ta-mu); font-size: 13px; }
+.tw-auth-card .tw-mail-preview b { color: var(--ta-tx); }
+
+.tw-auth-eye {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ta-mu);
+}
+.tw-auth-eye:hover { color: var(--ta-tx); }
+.tw-auth-eye:focus-visible { outline: 2px solid var(--ta-bl); outline-offset: -2px; }
+.tw-auth-eye svg { width: 18px; height: 18px; fill: currentColor; }
+.tw-auth-in input::-ms-reveal { display: none; }        /* Edge 자체 눈 버튼과 겹치지 않게 */
+
+/* 비밀번호 규칙 네 칸 · 일치 안내 */
+.tw-auth-rules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 12px; }
+.tw-auth-rules > div { position: relative; padding-top: 11px; color: var(--ta-mu); font-size: 12.5px; text-align: center; }
+.tw-auth-rules > div::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--ta-off);
+    transition: background .2s;
+}
+.tw-auth-rules > .met { color: var(--ta-ok); font-weight: 600; }
+.tw-auth-rules > .met::before { background: var(--ta-ok); }
+.tw-auth-same { min-height: 20px; margin-top: 7px; color: var(--ta-er); font-size: 13px; }
+.tw-auth-same.met { color: var(--ta-ok); }
+
+/* 버튼 · 링크 · 안내 */
+:is(#_, .tw-auth-card) .btn.tw-auth-go {
+    width: 100%;
+    height: 50px;
+    margin: 16px 0 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 10px;
+    background: #1a5fd0;
+    color: #fff;
+    box-shadow: none;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: normal;
+}
+:is(#_, .tw-auth-card) .btn.tw-auth-go:is(:hover, :focus-visible) { background: #154fb0; }
+:is(#_, .tw-auth-card) .btn.tw-auth-go:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ta-bl) 40%, transparent); }
+:is(#_, .tw-auth-card) .btn.tw-auth-go:disabled { background: var(--ta-off); color: var(--ta-mu); opacity: 1; }
+.tw-auth-link { display: block; width: fit-content; margin: 16px auto 0; color: var(--ta-bl); font-size: 14px; text-decoration: none; }
+.tw-auth-link:hover { text-decoration: underline; }
+.tw-auth-notes {
+    display: grid;
+    gap: 7px;
+    margin: 20px 0 0;
+    padding: 18px 0 0;
+    border-top: 1px solid var(--ta-ln);
+    list-style: none;
+    color: var(--ta-mu);
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+.tw-auth-notes li { position: relative; padding-left: 24px; word-break: keep-all; }
+.tw-auth-notes li::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 0;
+    width: 15px;
+    height: 15px;
+    background: currentColor;
+    -webkit-mask: var(--ta-info) center / contain no-repeat;
+    mask: var(--ta-info) center / contain no-repeat;
+    --ta-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16'/%3E%3Cpath d='m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0'/%3E%3C/svg%3E");
+}
+.tw-auth-bd > :is(.attempts-warning, .countdown-timer) { margin: 0 0 14px; }
+
+@media (max-width: 575.98px) {
+    body.tw-auth:not(:has(nav.navbar)) .tw-auth-card { margin-top: 0; }
+    .tw-auth-hd { padding: 20px 24px; }
+    .tw-auth-hd::before { right: 12px; height: 96px; }
+    .tw-auth-bd { padding: 22px 24px 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tw-auth-rules > div::before { transition: none; }
+}

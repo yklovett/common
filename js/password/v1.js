@@ -4,9 +4,7 @@
  *
  * ★ 저장: admin POST /api/me/password {current_password, new_password} (SSO 쿠키로 본인 확인). 답 {ok} 또는 {error, field}
  *     바꾸면 이전 로그인은 모두 끝나고, 이 브라우저만 답에 실린 새 쿠키로 유지된다
- * ★ 모양: 비밀번호 재설정 화면(form-styles.css #resetPasswordForm)과 같게. 그 파일은 전체 .btn-primary 까지 바꾸므로
- *     불러오지 않고 css/password/v1.css 에 이 모달만의 규칙을 둔다 — 재설정 화면을 바꾸면 여기도 맞출 것
- * ★ 규칙(6자 이상·영문·숫자·특수문자)은 tw_auth.validate_password·js/security.js 와 같게 유지
+ * ★ 모양·눈 버튼·규칙 네 칸·일치 표시는 로그인·재설정 화면과 같은 카드 css|js/auth/v2(TwAuthCard) — 여기서 따로 만들지 않는다
  * ★ 안 나오는 곳: 로그인 전(이름 메뉴 없음). 사용 팁 시연(TW_HELP_STAGE)은 버튼만 보이고 누르면 무반응
  */
 (function (global) {
@@ -15,37 +13,30 @@
         return;
     }
     var API = 'https://admin.telcoware.com/api/me/password';
-    var RULES = [
-        ['최소 6자 이상', function (v) { return v.length >= 6; }],
-        ['영문 포함', function (v) { return /[a-zA-Z]/.test(v); }],
-        ['숫자 포함', function (v) { return /\d/.test(v); }],
-        ['특수문자 포함', function (v) { return /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(v); }]
-    ];
 
-    function field(name, label, hint, auto, extra) {
-        return '<div class="tw-pw-group"><label class="form-label" for="twPw_' + name + '">' + label + '</label>' +
+    function field(name, label, hint, auto, attr, extra) {
+        return '<div class="tw-auth-f"><label class="form-label" for="twPw_' + name + '">' + label + '</label><div class="tw-auth-in">' +
             '<input type="password" class="form-control" id="twPw_' + name + '" data-tw-field="' + name + '" placeholder="' + hint +
-            '" autocomplete="' + auto + '" maxlength="128">' + (extra || '') + '</div>';
+            '" autocomplete="' + auto + '" maxlength="128" ' + attr + '></div>' + (extra || '') + '</div>';
     }
 
     function html() {
-        return '<div class="modal-dialog modal-dialog-centered"><div class="modal-content">' +
-            '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>' +
-            '<h2 class="tw-pw-title" id="twPwTitle">비밀번호 변경</h2>' +
-            '<p class="tw-pw-desc">모든 TW 서비스에 적용되며,<br>다른 PC·브라우저에서 다시 로그인해야 합니다.</p>' +
-            '<form class="tw-pw-form" novalidate>' +
+        return '<div class="modal-dialog modal-dialog-centered"><div class="modal-content tw-auth-card">' +
+            '<div class="tw-auth-hd"><div><h2 class="tw-auth-title" id="twPwTitle">비밀번호 변경</h2>' +
+            '<p class="tw-auth-sub">모든 TW 서비스에 적용되며,<br>다른 PC·브라우저에서 다시 로그인해야 합니다.</p></div></div>' +
+            '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="닫기"></button>' +
+            '<form class="tw-auth-bd" novalidate>' +
             '<input type="text" name="username" autocomplete="username" hidden>' +      // 비밀번호 관리 프로그램이 어느 계정인지 알게
-            '<div class="tw-pw-cur">' + field('current_password', '현재 비밀번호', '현재 비밀번호를 입력하세요', 'current-password') + '</div>' +
-            field('new_password', '새 비밀번호', '새 비밀번호를 입력하세요', 'new-password',
-                '<div class="tw-pw-meter"><div></div></div><div class="tw-pw-rules">' +
-                RULES.map(function (r) { return '<div>✓ ' + r[0] + '</div>'; }).join('') + '</div>') +
-            field('confirm_password', '새 비밀번호 확인', '새 비밀번호를 다시 입력하세요', 'new-password', '<div class="tw-pw-same" aria-live="polite"></div>') +
-            '<button type="submit" class="btn btn-primary tw-pw-submit">비밀번호 변경</button>' +
+            '<div class="tw-pw-cur">' + field('current_password', '현재 비밀번호', '현재 비밀번호', 'current-password', '') + '</div>' +
+            field('new_password', '새 비밀번호', '새 비밀번호', 'new-password', 'data-tw-new-pw', global.TwAuthCard.rulesHtml()) +
+            field('confirm_password', '새 비밀번호 확인', '한 번 더 입력', 'new-password', 'data-tw-new-pw2',
+                '<div class="tw-auth-same" aria-live="polite"></div>') +
+            '<button type="submit" class="btn btn-primary tw-auth-go">비밀번호 변경</button>' +
             '</form></div></div>';
     }
 
     function open() {
-        if (document.getElementById('twPwModal') || !(global.bootstrap && global.bootstrap.Modal)) {
+        if (document.getElementById('twPwModal') || !(global.bootstrap && global.bootstrap.Modal) || !global.TwAuthCard) {
             return;
         }
         var modal = document.createElement('div');
@@ -57,27 +48,12 @@
         modal.innerHTML = html();
         document.body.appendChild(modal);
 
-        var form = modal.querySelector('form'), btn = modal.querySelector('.tw-pw-submit');
+        var form = modal.querySelector('form'), btn = modal.querySelector('.tw-auth-go');
         var cur = modal.querySelector('#twPw_current_password'), pw = modal.querySelector('#twPw_new_password');
-        var again = modal.querySelector('#twPw_confirm_password'), same = modal.querySelector('.tw-pw-same');
-        var bar = modal.querySelector('.tw-pw-meter > div'), rules = modal.querySelectorAll('.tw-pw-rules > div');
+        var again = modal.querySelector('#twPw_confirm_password'), same = modal.querySelector('.tw-auth-same');
+        global.TwAuthCard.init(modal.querySelector('.tw-auth-card'));
         var uid = document.querySelector('nav.navbar .tw-user-menu .tw-user-id');
         form.username.value = uid ? uid.textContent : '';
-
-        function paint() {
-            var v = pw.value, n = 0;
-            RULES.forEach(function (r, i) {
-                var ok = r[1](v);
-                n += ok ? 1 : 0;
-                rules[i].classList.toggle('met', ok);
-            });
-            var level = n === 4 && v.length >= 8 ? 'strong' : n >= 3 ? 'medium' : 'weak';
-            bar.className = level;
-            bar.style.width = !v ? '0' : level === 'strong' ? '100%' : level === 'medium' ? '66%' : n === 2 ? '33%' : '25%';
-            var show = again.value && again.value.length >= v.length;
-            same.textContent = !show ? '' : again.value === v ? '일치합니다.' : '새 비밀번호와 다릅니다.';
-            same.classList.toggle('met', show && again.value === v);
-        }
 
         function fail(el, msg) {
             if (el === again) {
@@ -96,7 +72,7 @@
             if (!cur.value) {
                 bad(cur, '현재 비밀번호를 입력해 주세요.');
             }
-            if (!RULES.every(function (r) { return r[1](pw.value); })) {
+            if (!global.TwAuthCard.valid(pw.value)) {
                 bad(pw, '6자 이상이며 영문·숫자·특수문자를 모두 넣어 주세요.');
             } else if (pw.value === cur.value) {
                 bad(pw, '현재 비밀번호와 다른 비밀번호를 입력해 주세요.');
@@ -109,7 +85,6 @@
             return ok;
         }
 
-        form.addEventListener('input', paint);
         form.addEventListener('submit', function (e) {
             e.preventDefault();
             if (btn.disabled) {
@@ -121,7 +96,7 @@
             if (!check()) {
                 return;
             }
-            btn.disabled = true;
+            form._twBusy = btn.disabled = true;
             btn.textContent = '변경 중…';
             fetch(API, {
                 method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
@@ -131,7 +106,7 @@
             }, function () {
                 return { ok: false, d: { error: '서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.' } };
             }).then(function (r) {
-                btn.disabled = false;
+                form._twBusy = btn.disabled = false;
                 btn.textContent = '비밀번호 변경';
                 if (r.ok) {
                     form.reset();                       // 저장한 뒤 닫을 때 '입력 중' 확인이 뜨지 않게
