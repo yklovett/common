@@ -12,7 +12,7 @@
  *       <div class="tw-auth-f"><label class="form-label">…</label><div class="tw-auth-in"><input class="form-control"></div></div>
  *       <button class="btn btn-primary tw-auth-go">…</button>
  *       <a class="tw-auth-link">…</a>
- *       <ul class="tw-auth-notes"><li>…</li></ul>
+ *       <ul class="tw-auth-notes"></ul>                       문구는 js/auth/v2.js 의 NOTES(공통)
  *     </form>
  *   </div>
  *   눈 버튼·규칙 네 칸(.tw-auth-rules)·일치 안내(.tw-auth-same)는 js/auth/v2.js
@@ -204,6 +204,7 @@ body:has(:is(#loginForm, #forgotPasswordForm, #resetPasswordForm).tw-auth-bd) .t
     font-size: 13.5px;
     line-height: 1.5;
 }
+.tw-auth-notes:not(.on) { display: none; }      /* 공통 문구로 바뀌기 전 템플릿의 글이 잠깐 보이지 않게 */
 .tw-auth-notes li { position: relative; padding-left: 24px; word-break: keep-all; }
 .tw-auth-notes li::before {
     content: "";
