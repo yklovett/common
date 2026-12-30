@@ -204,7 +204,9 @@ body:has(:is(#loginForm, #forgotPasswordForm, #resetPasswordForm).tw-auth-bd) .t
     font-size: 13.5px;
     line-height: 1.5;
 }
-.tw-auth-notes:not(.on) { display: none; }      /* 공통 문구로 바뀌기 전 템플릿의 글이 잠깐 보이지 않게 */
+/* 공통 문구로 바뀌기 전 템플릿의 글이 잠깐 보이지 않게 */
+.tw-auth-notes:not(.on) { display: none; }
+.tw-auth-card:has(#forgotPasswordForm):not(.on) .tw-auth-sub { visibility: hidden; }
 .tw-auth-notes li { position: relative; padding-left: 24px; word-break: keep-all; }
 .tw-auth-notes li::before {
     content: "";

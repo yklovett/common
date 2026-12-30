@@ -3,7 +3,8 @@
  *   비밀번호 칸(.tw-auth-in 안 input[type=password])에 눈 버튼을 넣는다
  *   새 비밀번호 양식: input[data-tw-new-pw] · input[data-tw-new-pw2] · .tw-auth-rules(네 칸) · .tw-auth-same · .tw-auth-go
  *     → 규칙·일치 표시, 둘 다 맞을 때만 버튼을 켠다. 최종 검사는 서버(tw_auth.validate_password)
- *   아래 안내 문구(.tw-auth-notes): 모든 서비스 공통이라 여기 NOTES 가 정본 — 템플릿에 적힌 글은 이 문구로 바뀐다(2026-12-30)
+ *   아래 안내 문구(.tw-auth-notes)·비밀번호 찾기 머리 안내(.tw-auth-sub): 모든 서비스 공통이라 여기 NOTES·FORGOT_SUB 가 정본
+ *     — 템플릿에 적힌 글은 이 문구로 바뀐다(2026-12-30)
  *   화면에 있는 카드는 저절로 처리. 나중에 만든 카드(모달)는 TwAuthCard.init(카드 요소)
  *   ★ 규칙(6자 이상·영문·숫자·특수문자)은 tw_auth.validate_password·js/security.js 와 같게 유지
  */
@@ -19,6 +20,7 @@
         ['특수문자', function (v) { return /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(v); }]
     ];
     var NOTES = ['ID는 ERP 계정명과 동일합니다', '비밀번호는 모든 TW 서비스가 함께 사용합니다'];
+    var FORGOT_SUB = '이메일로 재설정 링크를 보내 드립니다.';
     var EYE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"/><path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0"/>';
     var SLASH = '<path d="M13.646 14.354l-12-12 .708-.708 12 12z"/>';
 
@@ -52,6 +54,10 @@
         if (notes) {
             notes.innerHTML = NOTES.map(function (t) { return '<li>' + t + '</li>'; }).join('');
             notes.classList.add('on');
+        }
+        if (form.id === 'forgotPasswordForm') {
+            card.querySelector('.tw-auth-sub').textContent = FORGOT_SUB;
+            card.classList.add('on');
         }
         var eyes = Array.prototype.map.call(form.querySelectorAll('.tw-auth-in > input[type="password"]'), eye);
         // 보낼 때는 다시 가린다 — 브라우저 비밀번호 저장이 동작하고, 화면에 남지 않게
