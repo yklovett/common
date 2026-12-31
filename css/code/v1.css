@@ -6,6 +6,11 @@
  *   data-head="none" 이면 윗줄 없이 마우스 올릴 때 오른쪽 위 복사
  * 문장 속 코드: <code class="tw-icode">값</code> */
 
+/* 글꼴 — Bitstream Vera Sans Mono(2026-12-31 사용자 결정, PC 마다 다르게 보이지 않게). 한글도 이 파일의 글자.
+ *   본문 글꼴 선택(pref v1 의 TwVeraMono, 한글은 Pretendard)과 이름을 다르게 둘 것. 파일을 못 받으면 PC 의 고정폭 글꼴 */
+@font-face { font-family: "TwCodeMono"; src: url("../../fonts/vera-mono/BitstreamVeraSansMono.woff2") format("woff2"); font-display: swap; }
+:root { --tw-mono: "TwCodeMono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+
 .tw-code-box {
     --c-bg: #f8fafc; --c-head: #f2f4f7; --c-line: #e4e7ec; --c-fg: #1d2939; --c-dim: #667085; --c-mute: #98a2b3;
     position: relative; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-bg); overflow: hidden; margin: 0 0 12px;
@@ -21,7 +26,7 @@
 .tw-code-btn.is-on { color: #101828; background: var(--c-line); }
 .tw-code-btn.is-ok { color: #067647; }
 .tw-code-box > pre.tw-code { margin: 0; padding: 12px 14px; background: transparent; border: 0; border-radius: 0;
-    font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--c-fg);
+    font: 12.5px/1.6 var(--tw-mono); color: var(--c-fg);
     white-space: pre; overflow: auto; max-height: 320px; tab-size: 4; }
 .tw-code-box.is-wrap > pre.tw-code { white-space: pre-wrap; word-break: break-all; }
 .tw-code-box.is-tall > pre.tw-code { max-height: 70vh; }
@@ -30,7 +35,7 @@
 .tw-code-box.no-head:hover > .tw-code-btn, .tw-code-box.no-head > .tw-code-btn:focus-visible { opacity: 1; }
 /* JS 적용 전 깜박임 방지 — 같은 바탕으로 먼저 그림 */
 pre.tw-code:not(.is-ready) { background: #f8fafc; color: #1d2939; border: 1px solid #e4e7ec; border-radius: 8px; padding: 12px 14px;
-    font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre; overflow: auto; max-height: 320px; }
+    font: 12.5px/1.6 var(--tw-mono); white-space: pre; overflow: auto; max-height: 320px; }
 
 /* 줄 단위(셸·줄 번호) */
 .tw-code .tw-ln { display: block; }
@@ -64,8 +69,8 @@ pre.tw-code:not(.is-ready) { background: #f8fafc; color: #1d2939; border: 1px so
 .tw-code .hljs-addition { color: #067647; }
 
 /* 문장 속 코드 */
-code.tw-icode { font: 12.5px ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: #f2f4f7; color: #c11574;
-    box-shadow: inset 0 0 0 1px #e4e7ec; border-radius: 4px; padding: 2px 6px; word-break: break-all; }
+code.tw-icode { font: 12.5px var(--tw-mono); background: #f2f4f7; color: #c11574;
+    box-shadow: inset 0 0 0 1px #e4e7ec; border-radius: 4px; padding: 2px 6px; overflow-wrap: anywhere; }
 
 /* 다크 테마: 본문보다 한 단계 더 어두운 블록 + 테두리, 구문 색도 어두운 바탕용 */
 :where(html[data-tw-theme="dark"]) .tw-code-box { --c-bg: #07090e; --c-head: #161b26; --c-line: #283040; --c-fg: #e4e7ec; --c-dim: #94969c; --c-mute: #61656c; }
