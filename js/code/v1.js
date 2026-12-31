@@ -32,10 +32,13 @@
     }
     function trimText(t) { return String(t == null ? '' : t).replace(/^\s*\n/, '').replace(/\s+$/, ''); }
 
-    // 셸: "$ " 명령, "# " 주석, 나머지 출력
+    // 셸: "$ " 명령, "# " 주석, 나머지 출력. 명령 줄이 \ 로 끝나면 다음 줄도 같은 명령(프롬프트 없이 이어 보이고 함께 복사)
     function renderShell(text) {
+        var more = false;
         return text.split('\n').map(function (l) {
-            if (/^\$ ?/.test(l)) return '<span class="tw-ln tw-cmd">' + hl('bash', l.replace(/^\$ ?/, '')) + '</span>';
+            var cont = more, cmd = cont || /^\$ ?/.test(l);
+            more = cmd && /\\$/.test(l);
+            if (cmd) return '<span class="tw-ln tw-cmd' + (cont ? ' tw-cont' : '') + '">' + hl('bash', cont ? l : l.replace(/^\$ ?/, '')) + '</span>';
             if (/^#( |$)/.test(l)) return '<span class="tw-ln tw-cmt">' + esc(l) + '</span>';
             return '<span class="tw-ln tw-out">' + (esc(l) || ' ') + '</span>';
         }).join('');

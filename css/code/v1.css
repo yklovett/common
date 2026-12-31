@@ -1,6 +1,6 @@
 /* 사내 서비스 공통 코드블록 v1 (js/code/v1.js) — 2026-12-18 사용자 결정: 밝은 모드=밝은 블록·다크 모드=어두운 블록, 용도별 윗줄·구문 자동 색(highlight.js)
  * 마크업: <pre class="tw-code" data-lang="bash|shell|yaml|json|python|sql|log|text…" data-title="파일·로그 이름" data-host="실행할 곳" data-lines>내용</pre>
- *   shell = 터미널에 입력할 명령: "$ " 로 시작하는 줄=명령, "# " 로 시작=주석, 나머지=출력. data-user="root" 면 프롬프트 #
+ *   shell = 터미널에 입력할 명령: "$ " 로 시작하는 줄=명령, "# " 로 시작=주석, 나머지=출력, \ 로 끝나면 다음 줄까지 한 명령. data-user="root" 면 프롬프트 #
  *   bash  = 셸 스크립트 파일 내용(프롬프트 없음, 전체 복사). data-lines 면 줄 번호(복사 제외)
  *   log   = 로그·실행 결과(시각 흐리게·완료/실패/주의 색, 줄바꿈 버튼)
  *   data-head="none" 이면 윗줄 없이 마우스 올릴 때 오른쪽 위 복사
@@ -36,6 +36,7 @@ pre.tw-code:not(.is-ready) { background: #f8fafc; color: #1d2939; border: 1px so
 .tw-code .tw-ln { display: block; }
 .tw-code .tw-cmd::before { content: "$ "; color: #079455; user-select: none; }
 .tw-code-box.is-root .tw-code .tw-cmd::before { content: "# "; color: #d92d20; }
+.tw-code-box .tw-code .tw-cmd.tw-cont::before { content: "  "; }   /* \ 로 이어지는 줄 — 명령 시작 위치에 맞춤 */
 .tw-code .tw-out { color: var(--c-dim); }
 .tw-code .tw-cmt { color: var(--c-mute); }
 .tw-code-box.has-lines pre.tw-code { counter-reset: twln; padding-left: 0; }
