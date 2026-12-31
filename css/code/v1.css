@@ -8,10 +8,11 @@
 
 /* 글꼴 — Bitstream Vera Sans Mono(2026-12-31 사용자 결정, PC 마다 다르게 보이지 않게). 원본·라이선스는 fonts/vera-mono
  *   보통 = 한글을 합친 판(한글도 이 파일의 글자), 굵게(600 이상) = 공식 볼드의 영문·숫자. 굵은 한글은 TwCodeMonoAll(보통 판)이 맡는다
+ *   선·화살표·도형 문자(U+2190-21FF·2500-25FF)는 이 글꼴에서 폭이 넓어 글자 그림이 어긋나므로 PC 고정폭 글꼴에 맡긴다
  *   본문 글꼴 선택(pref v1 의 TwVeraMono, 한글은 Pretendard)과 이름을 다르게 둘 것. 파일을 못 받으면 PC 의 고정폭 글꼴 */
-@font-face { font-family: "TwCodeMono"; font-weight: 400; src: url("../../fonts/vera-mono/BitstreamVeraSansMono.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "TwCodeMono"; font-weight: 400; src: url("../../fonts/vera-mono/BitstreamVeraSansMono.woff2") format("woff2"); font-display: swap; unicode-range: U+0000-218F, U+2200-24FF, U+2600-10FFFF; }
 @font-face { font-family: "TwCodeMono"; font-weight: 600 900; src: url("../../fonts/vera-mono/VeraMoBd.woff2") format("woff2"); font-display: swap; unicode-range: U+0020-007E; }
-@font-face { font-family: "TwCodeMonoAll"; src: url("../../fonts/vera-mono/BitstreamVeraSansMono.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "TwCodeMonoAll"; src: url("../../fonts/vera-mono/BitstreamVeraSansMono.woff2") format("woff2"); font-display: swap; unicode-range: U+0000-218F, U+2200-24FF, U+2600-10FFFF; }
 :root { --tw-mono: "TwCodeMono", "TwCodeMonoAll", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 
 .tw-code-box {
