@@ -520,7 +520,7 @@ html[data-tw-theme="dark"] { --tw-t-project: #c6cf8f; --tw-t-person: #dcb98c; }
 .tw-diff del { text-decoration: line-through; color: var(--tw-c-red); background: var(--tw-c-red-soft); padding: 0 4px; border-radius: 3px; }
 .tw-diff ins { text-decoration: none; color: var(--tw-c-green); background: var(--tw-c-green-soft); padding: 0 4px; border-radius: 3px; }
 .tw-diff > .bi { color: var(--tw-muted, #667085); margin: 0 4px; }
-.tw-diff-lines { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; border: 1px solid var(--tw-border, #e4e7ec); border-radius: 6px; overflow: auto; }
+.tw-diff-lines { font-family: var(--tw-mono, ui-monospace, Menlo, Consolas, monospace); font-size: 12px; border: 1px solid var(--tw-border, #e4e7ec); border-radius: 6px; overflow: auto; }
 .tw-diff-lines > div { padding: 1px 10px; white-space: pre; }
 .tw-diff-lines > .add { background: var(--tw-c-green-soft); color: var(--tw-c-green); }
 .tw-diff-lines > .del { background: var(--tw-c-red-soft); color: var(--tw-c-red); }

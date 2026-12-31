@@ -1,0 +1,11 @@
+/* 사내 서비스 공통 터미널·코드 글꼴 v1 — 로더의 ui 부분이 모든 서비스에 넣는다(2026-12-31)
+ *   변수 --tw-mono 를 쓴다. 서비스 CSS 에 고정폭 글꼴 이름을 직접 적지 말 것(터미널·로그·코드·스크립트 편집칸이 서비스마다 달라 보인다)
+ *   Bootstrap 의 pre·code·.font-monospace 도 --bs-font-monospace 를 통해 같은 글꼴이 된다 */
+/* 글꼴 — Bitstream Vera Sans Mono(2026-12-31 사용자 결정, PC 마다 다르게 보이지 않게). 원본·라이선스는 fonts/vera-mono
+ *   보통 = 한글을 합친 판(한글도 이 파일의 글자), 굵게(600 이상) = 공식 볼드의 영문·숫자. 굵은 한글은 TwCodeMonoAll(보통 판)이 맡는다
+ *   선·화살표·도형 문자(U+2190-21FF·2500-25FF)는 이 글꼴에서 폭이 넓어 글자 그림이 어긋나므로 PC 고정폭 글꼴에 맡긴다
+ *   본문 글꼴 선택(pref v1 의 TwVeraMono, 한글은 Pretendard)과 이름을 다르게 둘 것. 파일을 못 받으면 PC 의 고정폭 글꼴 */
+@font-face { font-family: "TwCodeMono"; font-weight: 400; src: url("../../fonts/vera-mono/BitstreamVeraSansMono.woff2") format("woff2"); font-display: swap; unicode-range: U+0000-218F, U+2200-24FF, U+2600-10FFFF; }
+@font-face { font-family: "TwCodeMono"; font-weight: 600 900; src: url("../../fonts/vera-mono/VeraMoBd.woff2") format("woff2"); font-display: swap; unicode-range: U+0020-007E; }
+@font-face { font-family: "TwCodeMonoAll"; src: url("../../fonts/vera-mono/BitstreamVeraSansMono.woff2") format("woff2"); font-display: swap; unicode-range: U+0000-218F, U+2200-24FF, U+2600-10FFFF; }
+:root, [data-bs-theme] { --tw-mono: "TwCodeMono", "TwCodeMonoAll", ui-monospace, "SF Mono", Menlo, Consolas, monospace; --bs-font-monospace: var(--tw-mono); }
