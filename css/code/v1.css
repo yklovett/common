@@ -6,10 +6,13 @@
  *   data-head="none" 이면 윗줄 없이 마우스 올릴 때 오른쪽 위 복사
  * 문장 속 코드: <code class="tw-icode">값</code> */
 
-/* 글꼴 — Bitstream Vera Sans Mono(2026-12-31 사용자 결정, PC 마다 다르게 보이지 않게). 한글도 이 파일의 글자.
+/* 글꼴 — Bitstream Vera Sans Mono(2026-12-31 사용자 결정, PC 마다 다르게 보이지 않게). 원본·라이선스는 fonts/vera-mono
+ *   보통 = 한글을 합친 판(한글도 이 파일의 글자), 굵게(600 이상) = 공식 볼드의 영문·숫자. 굵은 한글은 TwCodeMonoAll(보통 판)이 맡는다
  *   본문 글꼴 선택(pref v1 의 TwVeraMono, 한글은 Pretendard)과 이름을 다르게 둘 것. 파일을 못 받으면 PC 의 고정폭 글꼴 */
-@font-face { font-family: "TwCodeMono"; src: url("../../fonts/vera-mono/BitstreamVeraSansMono.woff2") format("woff2"); font-display: swap; }
-:root { --tw-mono: "TwCodeMono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+@font-face { font-family: "TwCodeMono"; font-weight: 400; src: url("../../fonts/vera-mono/BitstreamVeraSansMono.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "TwCodeMono"; font-weight: 600 900; src: url("../../fonts/vera-mono/VeraMoBd.woff2") format("woff2"); font-display: swap; unicode-range: U+0020-007E; }
+@font-face { font-family: "TwCodeMonoAll"; src: url("../../fonts/vera-mono/BitstreamVeraSansMono.woff2") format("woff2"); font-display: swap; }
+:root { --tw-mono: "TwCodeMono", "TwCodeMonoAll", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 
 .tw-code-box {
     --c-bg: #f8fafc; --c-head: #f2f4f7; --c-line: #e4e7ec; --c-fg: #1d2939; --c-dim: #667085; --c-mute: #98a2b3;
