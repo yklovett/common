@@ -2720,7 +2720,8 @@
  *       url: '/api/scan',                 // POST → {success:true} | {success:false, error}(409 = 이미 진행 중)
  *       message: '확인창 본문',            // 무엇을·어떤 주기 작업을·얼마나 걸리는지
  *       title: '수동 스캔', confirmText: '스캔 시작',
- *       status: '/api/collecting',        // (선택) GET → {collecting, started_at, now}. 주면 TwScan 이 끝날 때까지 5초마다 확인
+ *       status: '/api/collecting',        // (선택) GET → {collecting, started_at, now, ok}. 주면 TwScan 이 끝날 때까지 5초마다 확인
+ *                                         //   ok = 끝난 실행의 성공 여부(true 성공 알림 / false 오류 알림 / 없거나 null 이면 결과를 모르는 것으로 보고 중립 알림)
  *       onStarted: function () {},        // (선택) 시작 직후 — 화면의 수집 중 감시를 바로 깨울 때
  *       onDone: function () {}            // (선택, status 모드) 끝났을 때 — 표 다시 불러오기·새로고침
  *   })
@@ -2751,6 +2752,19 @@
 
     function toast(kind, msg) { if (global.TwToast) global.TwToast[kind](msg); }
 
+    // 끝남 알림 — onDone 이 바로 새로고침하는 화면에서는 알림이 지워지므로 새로 열린 화면에서 다시 띄운다
+    function doneToast(ok) {
+        var kind = ok === true ? 'success' : ok === false ? 'error' : 'info';
+        var msg = ok === true ? '수동 스캔이 끝났습니다.'
+            : ok === false ? '수동 스캔이 실패로 끝났습니다. 화면의 데이터가 최신이 아닐 수 있습니다.'
+            : '수동 스캔이 끝났습니다. 결과는 화면에서 확인해 주세요.';
+        toast(kind, msg);
+        if (!global.TwToast || !global.TwToast.next) return;
+        var keep = function () { global.TwToast.next(kind, msg); };
+        global.addEventListener('pagehide', keep, { once: true });
+        setTimeout(function () { global.removeEventListener('pagehide', keep); }, 3000);
+    }
+
     // 끝날 때까지 BUSY_MS 마다 확인 — TwPoll(2026-12-19): 숨은 탭에서는 멈췄다가 돌아오면 바로 확인
     // 상태 확인 실패: 일시 오류는 다음 주기에 다시, 연속 FAIL_MAX 번이면 감시를 멈추고 알림(버튼이 '수집 중…'에 영영 묶이지 않게)
     // 401(로그인 만료)은 즉시 멈춤 — 로그인 안내 토스트는 공통 로그인 필요 처리가 띄운다
@@ -2769,7 +2783,7 @@
                 if (kickAt && Date.now() - kickAt < GRACE_MS) return;
                 btn.__twScanPoll.stop();
                 busy(btn, false);
-                toast('success', '수동 스캔이 끝났습니다.');
+                doneToast(res ? res.ok : null);
                 if (o.onDone) o.onDone();
             },
             onStop: function (why) {
