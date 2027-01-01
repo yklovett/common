@@ -203,7 +203,7 @@ body {
 }
 
 :is(.app-main, .modal) .form-control::placeholder {
-    color: #98a2b3;
+    color: #7a8496;
 }
 
 :is(.app-main, .modal) .form-control:focus,

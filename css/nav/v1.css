@@ -24,17 +24,17 @@ nav.navbar.bg-primary .nav-link.active:not(.navbar-brand):not(.tw-user-chip) {
     font-weight: 600 !important;
 }
 
-/* 메뉴 글자색·크기(2026-12-27) — 선택 안 된 메뉴는 흐리게(.55), 마우스를 올리면 .8, 선택 메뉴(.active)·열린 드롭다운은 흰색.
+/* 메뉴 글자색·크기(2026-12-27) — 선택 안 된 메뉴는 흐리게(.7, 2027-01-01 글자 대비 4.5 를 넘게 .55 에서 올림), 마우스를 올리면 .88, 선택 메뉴(.active)·열린 드롭다운은 흰색.
    서비스 CSS(opacity 규칙)·nav.html 의 text-white 로 정하지 않는다. 메뉴를 .navbar-nav 밖(.d-flex)에 둔 서비스
    (edr·pkg·server·telcocipher·md)도 같게 — Bootstrap 은 .navbar-nav 안에만 navbar 색을 주고 밖은 링크 파랑이 된다.
    다크모드도 nav 배경만 바뀌므로 같은 값 */
 nav.navbar.bg-primary .nav-link:not(.navbar-brand):not(.tw-user-chip) {
-    color: rgba(255, 255, 255, .55) !important;
+    color: rgba(255, 255, 255, .7) !important;
     font-size: 1rem;
 }
 nav.navbar.bg-primary .nav-link:not(.navbar-brand):not(.tw-user-chip):hover,
 nav.navbar.bg-primary .nav-link:not(.navbar-brand):not(.tw-user-chip):focus-visible {
-    color: rgba(255, 255, 255, .8) !important;
+    color: rgba(255, 255, 255, .88) !important;
 }
 nav.navbar.bg-primary .nav-link.active:not(.navbar-brand):not(.tw-user-chip),
 nav.navbar.bg-primary .nav-link.show:not(.navbar-brand):not(.tw-user-chip) {
