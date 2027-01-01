@@ -51,8 +51,6 @@
     var SYNC_KEY = 'tw-store:synced';   // sessionStorage — 마지막으로 서버 값을 받은 시각(ms)
     var DELAY = 1500, AGAIN_MS = 15000, BACK_MS = 60000;
     var timer = null, touched = false, synced = false, syncing = false;
-    var qStart = null;               // 이 화면이 열릴 때 이미 있던 못 보낸 변경(이 브라우저에서 바꾼 값 → 서버보다 우선)
-    var userQ = {};                  // 사용자가 화면을 만진 뒤 바뀐 키(서버보다 우선)
     var migrate = {};                // 서버 값을 받기 전에 get 한 예전 값 → 서버에 그 키가 없을 때만 올림
     var hooks = {};                  // onRestore — { 서버키: [fn] }
     var early = {};                  // 동기화 전·사용자 조작 전에 화면이 스스로 쓴 키 → 1 = 그 전에 이 브라우저에 값이 없었음(서버 값이 이김)
@@ -65,7 +63,6 @@
 
     function queue(fk, v) {
         if (!ON) return;
-        if (touched) userQ[fk] = 1;
         var q = obj(Q_KEY);
         q[fk] = v;
         lsSet(Q_KEY, JSON.stringify(q));
@@ -136,7 +133,6 @@
             if (first && last) { synced = true; sendMigrate(null); flush(); }
             return;
         }
-        if (qStart === null) qStart = obj(Q_KEY);
         syncing = true;
         fetch(API + '?host=' + encodeURIComponent(HOST), { credentials: 'include' })
             .then(function (r) { return r.ok ? r.json() : null; })
@@ -150,9 +146,9 @@
                     var k = fk.slice(fk.indexOf('|') + 1), sv = data.items[fk], cur = lsGet(k);
                     idx[fk] = 1;
                     delete migrate[fk];
-                    var wiped = early[fk] === 1;
+                    var wiped = first && early[fk] === 1;                    // 첫 동기화 때만 — 그 뒤의 변경은 사용자가 바꾼 값
                     if (!wiped) {
-                        if (fk in q && (fk in qStart || userQ[fk])) return;   // 이 브라우저에서 바꿨는데 아직 못 보낸 값이 우선
+                        if (fk in q) return;                                 // 이 브라우저(다른 탭 포함)에서 바꿨는데 아직 못 보낸 값이 우선
                         if (early[fk] === 0) return;                         // 이 화면이 열리면서 스스로 쓴 값(원래 값이 있던 키)
                     }
                     if (fk in q) delete q[fk];
@@ -185,7 +181,8 @@
     }
 
     document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'visible' && synced) sync(false);
+        if (document.visibilityState === 'visible') { if (synced) sync(false); }
+        else if (timer) { clearTimeout(timer); flush(); }      // 다른 탭·서비스로 갈 때 바로 보냄 — 그쪽이 서버의 옛 값을 받지 않게
     });
 
     ['pointerdown', 'keydown'].forEach(function (t) { addEventListener(t, function () { touched = true; }, { capture: true, passive: true }); });
