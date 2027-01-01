@@ -555,6 +555,10 @@ body {
     .app-main :is(.filter-row, .row):not(.modal *):has(> * > .form-label ~ .form-text, > * > .form-label :is(.text-danger, .req-mark)) > [class*="col"]:has(> .form-label) {
         flex: 0 0 100% !important; width: 100% !important; max-width: 100% !important;
     }
+    /* 부서 선택기(TwDeptPicker) — 폭이 px 로 고정돼 옆 칸을 덮거나 화면 밖으로 넘치므로 한 줄을 다 쓰게 */
+    .app-main :is(.filter-row, .row):not(.modal *) > [class*="col"]:has(> .tw-dp) { min-width: 100% !important; }
+    .app-main :is(.filter-row, .row):not(.modal *) > [class*="col"] > .tw-dp { flex: 1 1 0; min-width: 0; }
+    .app-main :is(.filter-row, .row):not(.modal *) > [class*="col"] > .tw-dp > .tw-dp-btn { width: 100% !important; }
     .app-main .form-label.tw-mlabel-empty { display: none !important; }   /* 버튼 칸 위 빈 라벨(ui v1.js 가 표시) */
 
     /* 서비스가 한 줄로 고정한 필터 줄(.row.flex-nowrap — Bootstrap 이 !important) */
