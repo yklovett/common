@@ -134,6 +134,7 @@
             return;
         }
         syncing = true;
+        var q0 = obj(Q_KEY);             // 물어본 때 못 보낸 변경 — 답이 오기 전에 다른 탭이 보내 목록에서 빠져도 답은 옛 값일 수 있음
         fetch(API + '?host=' + encodeURIComponent(HOST), { credentials: 'include' })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (data) {
@@ -148,7 +149,7 @@
                     delete migrate[fk];
                     var wiped = first && early[fk] === 1;                    // 첫 동기화 때만 — 그 뒤의 변경은 사용자가 바꾼 값
                     if (!wiped) {
-                        if (fk in q) return;                                 // 이 브라우저(다른 탭 포함)에서 바꿨는데 아직 못 보낸 값이 우선
+                        if (fk in q || fk in q0) return;                     // 이 브라우저(다른 탭 포함)에서 바꿨는데 아직 못 보낸 값이 우선
                         if (early[fk] === 0) return;                         // 이 화면이 열리면서 스스로 쓴 값(원래 값이 있던 키)
                     }
                     if (fk in q) delete q[fk];
