@@ -628,6 +628,7 @@ html[data-tw-theme="dark"] .tw-picker-status { background: rgba(255, 255, 255, .
 html[data-tw-theme="dark"] .tw-picker-status b,
 html[data-tw-theme="dark"] .tw-picker-sum-item b { color: var(--tw-text, #e8f1f6); }
 html[data-tw-theme="dark"] .tw-picker-sum { color: #c4ccd6; }
+html[data-tw-theme="dark"] :is(.tw-picker-hint, .tw-picker-empty) { color: #98a2b3; }
 html[data-tw-theme="dark"] .tw-picker-hint kbd { background: transparent; color: #c4ccd6; border-color: #475467; }
 html[data-tw-theme="dark"] .tw-picker-split::before { background: #475467; }
 html[data-tw-theme="dark"] .tw-picker-split:hover::before,

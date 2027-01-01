@@ -1279,7 +1279,7 @@ select[data-tw-os]:has(> option.tw-os-etc:checked) { color: #475467; }
 .tw-picker tbody tr.tw-picker-on > td { --bs-table-bg-state: #eaf1ff; background-color: #eaf1ff; }
 .tw-picker-status { display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-top: 1px solid var(--bs-border-color, #eaecf0); font-size: 12.5px; color: #475467; background: #fcfcfd; }
 .tw-picker-status b { color: #101828; }
-.tw-picker-hint { margin-left: auto; color: #98a2b3; white-space: nowrap; }
+.tw-picker-hint { margin-left: auto; color: #667085; white-space: nowrap; }
 .tw-picker-hint kbd { font-size: 11px; font-family: inherit; color: #475467; background: #fff; border: 1px solid #d0d5dd; border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; box-shadow: none; }
 /* 끌기 막대 — 보이는 선 2px, 잡는 영역 8px(투명), 올리면 파랗게 */
 .tw-picker-split { position: relative; cursor: col-resize; user-select: none; touch-action: none; }
@@ -1301,7 +1301,7 @@ body.tw-picker-resizing { cursor: col-resize; user-select: none; }
 .tw-picker-sub { flex: 1; min-width: 0; color: #667085; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tw-picker-x { margin-left: auto; color: #98a2b3; font-size: 12px; }
 .tw-picker-item:hover .tw-picker-x { color: #d92d20; }
-.tw-picker-empty { text-align: center; color: #98a2b3; font-size: 12.5px; padding: 48px 16px; }
+.tw-picker-empty { text-align: center; color: #667085; font-size: 12.5px; padding: 48px 16px; }
 .tw-picker-empty i { display: block; font-size: 28px; margin-bottom: 8px; color: #d0d5dd; }
 .tw-picker-foot { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--bs-border-color, #eaecf0); }
 .tw-picker-foot > .btn { width: 100%; }
