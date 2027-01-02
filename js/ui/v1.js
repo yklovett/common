@@ -905,8 +905,10 @@
             table.style.tableLayout = orig[0]; table.style.width = orig[1]; table.style.minWidth = orig[2] || '';
             cols.forEach(function (c) { c.style.width = c.getAttribute('data-tw-orig') || ''; });
             if (!add(full) || global.innerWidth < 768) return false;      // 휴대폰은 카드
+            var room = headWords(ths, true);      // 화살표를 칸 구석에 띄우는 서비스는 내용 폭에 화살표 자리가 안 잡힘
+            full = full.map(function (w, i) { return vis[i] ? Math.max(w, room[i]) : w; });
             if (add(full) <= W) {
-                if (table.offsetWidth <= W + 1 && !clipped(table)) return true;      // 서비스가 정한 폭 그대로
+                if (table.offsetWidth <= W + 1 && !clipped(table) && ths.every(function (th, i) { return !vis[i] || th.offsetWidth >= room[i] - 1; })) return true;      // 서비스가 정한 폭 그대로
                 return set(full.map(function (w) { return w * W / add(full); }));
             }
             table.setAttribute('data-tw-tight', '');
@@ -971,13 +973,13 @@
     var LONG = 260;      // 이보다 긴 글은 폭이 모자랄 때 먼저 여기까지 깎음(비고 한 줄이 다른 열을 모두 밀어내지 않게)
 
     // 머리글의 가장 긴 낱말 폭 + 여백 + 화살표(정렬 중인 열만)·체크칸
-    function headWords(ths) {
+    function headWords(ths, arrows) {      // arrows: 정렬할 수 있는 열 모두 화살표 자리를 둠(여백을 줄이기 전)
         var g = document.createElement('canvas').getContext('2d');
         var width = function (th) {
             var cs = getComputedStyle(th);
             g.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
             var m = Math.max.apply(null, (th.innerText || '').trim().split(cs.whiteSpace === 'nowrap' ? /\n/ : /\s+/).map(function (x) { return g.measureText(x).width; }).concat(0));
-            return Math.ceil(m + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + (/sort-(asc|desc)/.test(th.className) ? 24 : 2) + (th.querySelector('input') ? 16 : 0));
+            return Math.ceil(m + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + (arrows ? (/sort/.test(th.className) ? (getComputedStyle(th, '::after').position === 'absolute' ? 28 : 16) : 0) : /sort-(asc|desc)/.test(th.className) ? 24 : 2) + (th.querySelector('input') ? 16 : 0));
         };
         var thead = ths[0].closest('thead'), solo = thead.rows.length > 1 ? Array.prototype.filter.call(thead.querySelectorAll('th, td'), function (c) { return c.colSpan === 1 && ths.indexOf(c) < 0 && c.offsetWidth; }) : [];
         return ths.map(function (th) {      // 열 하나만 덮는 묶음 머리글도 잘리지 않게
