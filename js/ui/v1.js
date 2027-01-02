@@ -976,7 +976,7 @@
         return ths.map(function (th) {
             var cs = getComputedStyle(th);
             g.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
-            var m = Math.max.apply(null, (th.innerText || '').split(/\s+/).map(function (x) { return g.measureText(x).width; }).concat(0));
+            var m = Math.max.apply(null, (th.innerText || '').trim().split(cs.whiteSpace === 'nowrap' ? /\n/ : /\s+/).map(function (x) { return g.measureText(x).width; }).concat(0));
             return Math.ceil(m + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + (/sort-(asc|desc)/.test(th.className) ? 12 : 2) + (th.querySelector('input') ? 16 : 0));
         });
     }
