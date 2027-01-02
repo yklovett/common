@@ -1908,6 +1908,25 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })(window);
 
+/* 누르는 칸 (2027-01-02) — <td data-tw-cell="open|jump">: 칸 어디를 눌러도 칸 안의 첫 링크·버튼을 누른 것과 같게. 아이콘은 ui v1.css
+ *   칸 자체가 누르는 요소(data-action 등)이고 안에 링크·버튼이 없으면 서비스의 처리가 그대로 돈다 */
+(function (global) {
+    'use strict';
+    if (global.__twCell) return;
+    global.__twCell = true;
+    var HIT = 'a[href], button, [role="button"], input, select, textarea, label';
+    document.addEventListener('click', function (e) {
+        var td = e.target.closest && e.target.closest('td[data-tw-cell]');
+        if (!td) return;
+        var hit = e.target.closest(HIT);
+        if (hit && td.contains(hit)) return;
+        var sel = global.getSelection && global.getSelection();
+        if (sel && String(sel).length > 0 && td.contains(sel.anchorNode)) return;   // 글자를 고르는 중
+        var t = td.querySelector('a[href], button, [role="button"]');
+        if (t) t.click();
+    });
+})(window);
+
 /* 수집 새로고침 아이콘 (2026-12-08 — ccommit·bcommit·areport·pkg·qpkg 의 아이콘을 모양·동작 그대로 공통화)
  *   정지: 원형 화살표 / 갱신 중: 꽃잎 12장 / 완료: 녹색 체크 1.2초 → 체크가 돌며 사라지고 화살표가 돌며 등장
  *

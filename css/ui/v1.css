@@ -428,9 +428,39 @@ html[data-tw-theme="dark"] .searchable-dropdown { background: #1f2427; box-shado
 [data-tw-copy].tw-copy-show::after { opacity: .75; }
 [data-tw-copy].tw-copy-show:hover::after { opacity: 1; }
 [data-tw-copy].tw-copied::after { content: "\F26E"; -webkit-text-stroke: .04em currentColor; color: var(--tw-c-green, #067647); opacity: 1; }
-/* 표 칸은 글자가 '…' 로 잘려도 아이콘이 보이게 칸 오른쪽 안쪽에 띄운다(position 은 명시도 0 — 서비스 sticky 등이 이김) */
+/* 표 칸은 글자가 '…' 로 잘려도 아이콘이 보이고 글자를 가리지 않게 칸 오른쪽 위 모서리에 띄운다(position 은 명시도 0 — 서비스 sticky 등이 이김) */
 :where(td[data-tw-copy], th[data-tw-copy]) { position: relative; }
-:where(td, th)[data-tw-copy]::after { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); margin-left: 0; line-height: 1; vertical-align: baseline; }
+:where(td, th)[data-tw-copy]::after { position: absolute; right: 1px; top: 1px; margin-left: 0; font-size: 10px; line-height: 1; vertical-align: baseline; }
+
+/* ── 누르는 칸 아이콘 (2027-01-02) ─────────────────────────────────────────
+ *   행에 마우스를 올리면 그 행의 누를 수 있는 칸마다 오른쪽 위 모서리에 작은 아이콘, 가리킨 칸은 파랗게. 글자와 높이가 달라 가리지 않음
+ *     복사 <td data-tw-copy> · 모달 열림 <td data-tw-cell="open"> · 다른 화면으로 이동 <td data-tw-cell="jump">
+ *   칸 어디를 눌러도 칸 안의 링크·버튼(role=button)을 누른 것과 같음(ui v1.js). 열 수 없는 칸에는 적지 않는다
+ *   복사 칸에 이동을 더할 때: 칸 안에 <a class="tw-jump" href="…"><i class="bi bi-box-arrow-up-right"></i></a> — 복사 아이콘 왼쪽 */
+:where(td[data-tw-cell]) { position: relative; cursor: pointer; }
+td[data-tw-cell]::after {
+    font-family: "bootstrap-icons"; content: "\F14A"; position: absolute; right: 1px; top: 1px;
+    font-size: 10px; font-weight: 400; line-height: 1; color: var(--tw-muted, #667085);
+    opacity: 0; transition: opacity .15s; pointer-events: none;
+}
+td[data-tw-cell="jump"]::after { content: "\F1C5"; }
+.app-main table.table tbody tr:hover > td[data-tw-cell]:hover { --bs-table-bg-state: var(--tw-cell-hover); }
+.tw-jump {
+    position: absolute; top: 0; right: 12px; padding: 1px 2px 7px 10px;   /* 옆의 복사와 헷갈려 누르지 않게 왼쪽·아래로 넓힘 */
+    font-size: 10px; line-height: 1; color: var(--tw-muted, #667085); opacity: 0; transition: opacity .15s;
+}
+.tw-jump > .bi { display: block; line-height: 1; }
+.tw-jump:focus-visible { opacity: 1; }
+@media (hover: hover) {
+    tr:hover > td[data-tw-copy][tabindex]:not(.tw-copied)::after,
+    tr:hover > td[data-tw-cell]::after,
+    tr:hover > td > .tw-jump { opacity: .8; }
+    tr:hover > td[data-tw-copy][tabindex]:not(.tw-copied):hover::after,
+    tr:hover > td[data-tw-cell]:hover::after,
+    tr:hover > td > .tw-jump:hover { opacity: 1; color: var(--tw-c-blue, #175cd3); }
+}
+/* 마우스가 없는 기기는 올릴 수 없으므로 늘 연하게 */
+@media (hover: none) { td[data-tw-cell]::after, .tw-jump { opacity: .55; } }
 
 /* ── 수집 새로고침 아이콘 (TwRefresh, ui v1.js) — 정지 원형 화살표 / 갱신 중 꽃잎 12장 / 완료 녹색 체크 ── */
 .tw-refresh {
