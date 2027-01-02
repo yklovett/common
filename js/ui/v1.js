@@ -772,7 +772,7 @@
  *     headers: 열마다 하나씩인 머리글 칸 배열. 머리글이 여러 줄(묶음 머리글)인 표는 꼭 넘길 것. 생략 시 thead 마지막 줄
  *   ★ 줄이는 순서(2027-01-02): <table data-tw-shrink="비밀번호,MGMT,비고"> — 좁을 때 덜 중요한 열부터 줄임. 새 표는 만들 때 반드시 적을 것
  *     - 값은 머리글 글자(묶음 머리글은 '묶음 › 칸'), 앞이 먼저 줄어듦. 보기마다 열이 다르면 '순서1|순서2' — 적은 열이 모두 있는 첫 순서를 씀
- *     - 다 들어가면 서비스가 정한 폭 그대로. 모자라면 ① 칸 여백·구분 아이콘 ② 적은 순서대로 최소 폭까지 ③ 나머지 긴 글 열 ④ 가로 스크롤
+ *     - 다 들어가면 서비스가 정한 폭 그대로. 모자라면 ① 칸 여백·구분 아이콘 ② 적은 순서대로 최소 폭까지(머리글도 …) ③ 나머지 긴 글 열 ④ 가로 스크롤
  *     - 버튼·배지·숫자·IP 열은 ③에서 줄이지 않음(잘리면 다른 값으로 읽힘). 표 묶음 폭이 바뀌면(창·끌기 막대) 다시 맞춤. 휴대폰은 카드라 제외
  *     - data-tw-fit-self 보다 우선
  *   열 표시·숨김을 바꾼 직후 부른다. 폭을 맞췄으면 true(안 보이는 표 등으로 건너뛰면 false)
@@ -942,17 +942,17 @@
                 var cut = Math.min(over, Math.max(0, w[i] - Math.max(word[i], 52)));
                 w[i] -= cut; over -= cut;
             });
+            order.forEach(function (i) {      // 모자라면 머리글까지 … 로 줄임
+                if (over <= 0 || kind[i] === 'control' || kind[i] === 'badge') return;
+                var cut = Math.min(over, Math.max(0, w[i] - 52));
+                w[i] -= cut; over -= cut;
+            });
             if (over > 0) {      // 나머지 긴 글 열 — 가장 넓은 열부터 같은 폭으로
                 var rest = ths.map(function (th, i) { return i; }).filter(function (i) { return vis[i] && order.indexOf(i) < 0 && kind[i] === 'text' && w[i] > 64; });
                 for (var cap = LONG; cap >= 64 && over > 0; cap--) {
                     rest.forEach(function (i) { if (over > 0 && w[i] > cap && w[i] > word[i]) { var d = Math.min(over, w[i] - Math.max(cap, word[i])); w[i] -= d; over -= d; } });
                 }
             }
-            order.forEach(function (i) {      // 그래도 넘치면 적은 열은 머리글까지 … 로 줄임
-                if (over <= 0 || kind[i] === 'control' || kind[i] === 'badge') return;
-                var cut = Math.min(over, Math.max(0, w[i] - 52));
-                w[i] -= cut; over -= cut;
-            });
             return set(w);
 
             function set(a) {
@@ -970,14 +970,14 @@
 
     var LONG = 260;      // 이보다 긴 글은 폭이 모자랄 때 먼저 여기까지 깎음(비고 한 줄이 다른 열을 모두 밀어내지 않게)
 
-    // 머리글의 가장 긴 낱말 폭 + 여백·정렬 화살표
+    // 머리글의 가장 긴 낱말 폭 + 여백 + 화살표(정렬 중인 열만)·체크칸
     function headWords(ths) {
         var g = document.createElement('canvas').getContext('2d');
         return ths.map(function (th) {
             var cs = getComputedStyle(th);
             g.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
             var m = Math.max.apply(null, (th.innerText || '').split(/\s+/).map(function (x) { return g.measureText(x).width; }).concat(0));
-            return Math.ceil(m + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + (/sortable/.test(th.className) ? 12 : 2));
+            return Math.ceil(m + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + (/sort-(asc|desc)/.test(th.className) ? 12 : 2) + (th.querySelector('input') ? 16 : 0));
         });
     }
 

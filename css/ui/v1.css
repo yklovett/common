@@ -235,6 +235,9 @@ table[data-tw-tight] > :is(thead, tbody) > tr > :is(th, td) { padding-left: 6px 
 /* 내용을 잴 때와 맞춘 뒤에는 서비스 CSS 의 칸 폭을 쓰지 않음 — Chrome 은 고정 배치에서도 칸 폭을 col 폭과 함께 반영함 */
 table[data-tw-shrink][data-tw-fit] > :is(thead, tbody) > tr > :is(th, td),
 table[data-tw-measure] > tbody > tr > td { width: auto !important; min-width: 0 !important; max-width: none !important; }
+/* 좁은 머리글을 화살표가 덮지 않게 — 화살표는 정렬 중인 열에만 */
+table[data-tw-tight] > thead > tr > th.sortable:not(.sort-asc, .sort-desc)::after { display: none; }
+table[data-tw-tight] > thead > tr > th:is(.sort-asc, .sort-desc) { padding-right: 15px !important; }
 /* 칸 안을 상자로 감싼 글도 … 로 줄임(숫자가 표시 없이 잘리면 다른 값으로 읽힘) */
 table[data-tw-shrink][data-tw-fit] > tbody > tr > td > :is(div, span, a):not(:has(button, .btn, .badge, .tw-badge, input, select)) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 table[data-tw-tight] td .tw-kind { display: inline; }      /* inline-flex 는 좁아지면 글자 없이 … 만 남음 */
