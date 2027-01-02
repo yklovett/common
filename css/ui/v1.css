@@ -1457,3 +1457,7 @@ th.sortable:focus-visible,
 i.tw-busy-rot { display: inline-block; animation: tw-spin-smooth .8s linear infinite; }
 @keyframes tw-spin-smooth { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { i.tw-busy-rot { animation-duration: 2.4s; } }
+
+/* ── 긴 표의 머리글 고정 (2027-01-02, ui v1.js 가 붙임) — 가로로 넘치지 않는 표 묶음은 스크롤 상자를 풀어 머리글이 화면 위에 붙는다 ── */
+.app-main .tw-hfit.tw-hfit.tw-hfit { overflow: visible !important; }
+.app-main .tw-hfit table.table > thead { position: static; }

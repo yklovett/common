@@ -24,6 +24,8 @@
  *   TwFmt.emptyIcon(t)  → 사용자가 채울 수 있는 빈 칸(비고 등)의 점 세 개 아이콘 HTML. t=마우스 오버 문구(기본 '없음')
  *   TwFmt.isNone(v)     → 위 '값 없음' 판정
  *   TwFmt.ip(v)         → IP 표시(.tw-ip 고정폭 청록). 값이 없으면 '-', 쉼표로 여러 개면 각각 감쌈
+ *   TwFmt.serverLink(ip) → server 장비 관리에서 그 장비를 여는 아이콘 링크(.tw-jump). IP 하나가 아니거나 화면에 data-tw-server 가 없으면 ''
+ *                         칸은 <td data-tw-copy>, server 권한이 있는 사용자에게만 <body data-tw-server> 를 적는다
  *   TwFmt.project(v)·TwFmt.person(v) → 프로젝트 이름(올리브)·사람 이름(갈색) 글자. 표는 셀 대신 머리글에 <th data-tw-type="project|person"> 만 적는다
  *   TwFmt.rate(v, o)    → 비율·진행률(.tw-rate 숫자+얇은 막대, 구간 색). v=숫자 또는 '45%'. o.invert=높을수록 나쁨, o.text=숫자 대신 표시 글자. 값 없으면 '-'
  *   ★ 내용이 '-' 뿐인 td·dd 에는 자동으로 .tw-none(연한 회색)이 붙는다(나중에 그려진 행 포함)
@@ -91,6 +93,11 @@
         ip: function (v) {
             if (isNone(v)) return '<span class="tw-none">-</span>';
             return String(v).split(',').map(function (x) { return '<span class="tw-ip">' + esc(x.trim()) + '</span>'; }).join(', ');
+        },
+        serverLink: function (v) {
+            var ip = String(v == null ? '' : v).trim();
+            if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip) || !document.querySelector('[data-tw-server]')) return '';
+            return '<a class="tw-jump" href="https://server.telcoware.com/?ip=' + ip + '" target="_blank" rel="noopener" title="server 장비 정보 보기" aria-label="server 장비 정보 보기"><i class="bi bi-box-arrow-up-right"></i></a>';
         },
         project: function (v) { return typed('project', v); },
         person: function (v) { return typed('person', v); },
@@ -1545,7 +1552,7 @@
             var isExact = !opts.keepFilterOnExact && inputVal && all.some(same);
             var f = (!inputVal || isExact) ? '' : inputVal.toLowerCase();
             var filtered = f ? all.filter(function (o) {
-                return (o.value + ' ' + (o.label || '') + ' ' + (o.sub || '')).toLowerCase().indexOf(f) >= 0;
+                return global.TwMatch(o.value + ' ' + (o.label || '') + ' ' + (o.sub || ''), f);
             }) : all;
             dropdown.innerHTML = '';
             dropdown.classList.toggle('sd-two-line', filtered.some(function (o) { return !!o.sub; }));
@@ -1680,7 +1687,7 @@
         var n = 0, cur = -1, group = null;
         Array.prototype.forEach.call(sel.options, function (o, i) {
             if (o.hidden || o.style.display === 'none') return;
-            if (q && o.text.toLowerCase().indexOf(q) < 0) return;
+            if (q && !global.TwMatch(o.text, q)) return;
             var g = o.parentNode.nodeName === 'OPTGROUP' ? o.parentNode : null, off = o.disabled || (g && g.disabled);
             if (g && g !== group) { var h = document.createElement('div'); h.className = 'sd-group'; h.textContent = g.label; menu.appendChild(h); }
             group = g;
@@ -3192,7 +3199,7 @@
     function matches(r, b) {
         var st = r._twCm;
         if (st.tab === 'sel' && !b.checked) return false;
-        return !st.q || labelOf(b).toLowerCase().indexOf(st.q.toLowerCase()) >= 0;
+        return global.TwMatch(labelOf(b), st.q);
     }
     function visible(r) { return boxes(r).filter(function (b) { return matches(r, b); }); }
 
@@ -3547,9 +3554,8 @@
             if (!loaded) { body.innerHTML = '<div class="tw-dp-empty">조직도를 불러오는 중…</div>'; return; }
             var html = '';
             if (q) {
-                var ql = q.toLowerCase();
                 Object.keys(nodes).map(function (k) { return nodes[k]; })
-                    .filter(function (n) { return String(n.name).toLowerCase().indexOf(ql) >= 0; })
+                    .filter(function (n) { return global.TwMatch(n.name, q); })
                     .sort(function (a, b) { return a.lv - b.lv || a.disp - b.disp; })
                     .forEach(function (n) {
                         var up = pathOf(n).slice(0, -1), m = mark(n);
@@ -4629,3 +4635,79 @@
     function init() { document.querySelectorAll(SEL).forEach(preview); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+/* 검색 너그럽게 맞추기 TwMatch (2027-01-02)
+ *   TwMatch(칸 글자, 검색어) → true/false. 검색어가 비면 true
+ *   ① 대소문자 무시하고 그대로 들어 있으면 맞음(예전 결과는 그대로 나옴)
+ *   ② 아니면 띄어 쓴 단어가 모두 들어 있으면 맞음(순서 무관). 단어는 공백·-·_ 차이를 무시하고 비교 — 'skt udm' · 'udm skt' · 'skt-udm' 모두 'SKT_UDM' 을 찾음
+ *   ★ IP·버전·경로 칸에는 쓰지 말 것(기호가 뜻을 가짐) — 예전처럼 includes
+ */
+(function (global) {
+    'use strict';
+    if (global.TwMatch) return;
+    function squash(s) { return s.replace(/[\s_-]+/g, ''); }
+    global.TwMatch = function (text, query) {
+        var q = String(query == null ? '' : query).trim().toLowerCase();
+        if (!q) return true;
+        var t = String(text == null ? '' : text).toLowerCase();
+        if (t.indexOf(q) >= 0) return true;
+        var flat = squash(t);
+        return q.split(/\s+/).every(function (w) {
+            var f = squash(w);
+            return f ? flat.indexOf(f) >= 0 : t.indexOf(w) >= 0;      // 기호뿐인 단어는 그대로 비교
+        });
+    };
+})(window);
+
+/* 긴 표의 머리글 고정 (2027-01-02) — 가로로 넘치지 않는 표 묶음은 스크롤 상자를 풀어(.tw-hfit) 머리글(theme v1 의 sticky)이 화면 위에 붙게 한다
+ *   .table-responsive·.table-container 는 overflow-x: auto 라 그 안에서 고정이 풀린다. 표가 묶음보다 넓으면 예전처럼 가로 스크롤
+ *   높이를 정해 안에서 세로로 스크롤하는 묶음과 창(modal) 안 표는 건드리지 않음. 빼려면 묶음에 data-tw-hfit="off"
+ */
+(function (global) {
+    'use strict';
+    if (global.__twHfit || !global.ResizeObserver) return;
+    global.__twHfit = true;
+    var SEL = '.app-main .table-responsive, .app-main .table-container';
+    var seen = new WeakSet(), timer = null;
+
+    function heads(box, on) {       // 머리글이 여러 줄이면 둘째 줄부터 윗줄 높이만큼 내려 붙인다
+        box.querySelectorAll('table > thead').forEach(function (h) {
+            var y = 0;
+            if (h.rows.length < 2 || h.closest('.modal')) return;
+            Array.prototype.forEach.call(h.rows, function (r, i) {
+                if (i) Array.prototype.forEach.call(r.cells, function (c) {
+                    if (on && (c._twTop || getComputedStyle(c).top === '0px')) { c._twTop = true; c.style.top = y + 'px'; }
+                    else if (!on && c._twTop) { c._twTop = false; c.style.top = ''; }
+                });
+                // 줄 높이 = 그 줄의 합치지 않은 칸 높이(rowspan 칸은 아랫줄까지 포함하므로 제외)
+                var one = Array.prototype.filter.call(r.cells, function (c) { return c.rowSpan === 1 && c.offsetHeight; })[0];
+                y += one ? one.offsetHeight : r.offsetHeight;
+            });
+        });
+    }
+    function check(box) {
+        if (!box.clientWidth) return;
+        var cs = getComputedStyle(box);
+        var ok = box.getAttribute('data-tw-hfit') !== 'off' && cs.maxHeight === 'none' && !box.closest('.modal')
+            && box.scrollWidth <= box.clientWidth + 1 && (box.classList.contains('tw-hfit') || box.scrollHeight <= box.clientHeight + 1);
+        if (ok !== box.classList.contains('tw-hfit')) box.classList.toggle('tw-hfit', ok);
+        heads(box, ok);
+    }
+    var ro = new ResizeObserver(function (es) {
+        var set = new Set();
+        es.forEach(function (e) { var b = e.target.closest('.table-responsive, .table-container'); while (b) { set.add(b); b = b.parentElement && b.parentElement.closest('.table-responsive, .table-container'); } });
+        requestAnimationFrame(function () { set.forEach(check); });
+    });
+    function scan() {
+        timer = null;
+        document.querySelectorAll(SEL).forEach(function (box) {
+            if (!seen.has(box)) { seen.add(box); ro.observe(box); }
+            box.querySelectorAll('table').forEach(function (t) { if (!seen.has(t)) { seen.add(t); ro.observe(t); } });
+        });
+    }
+    function start() {
+        scan();
+        new MutationObserver(function () { if (!timer) timer = setTimeout(scan, 300); }).observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})(window);
