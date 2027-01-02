@@ -460,8 +460,18 @@ td[data-tw-cell="jump"]::after { content: "\F1C5"; }
     tr:hover > td > .tw-jump:hover { opacity: 1; color: var(--tw-c-blue, #175cd3); }
     .tw-jump:hover > .bi { color: var(--tw-c-blue, #175cd3); }
 }
+/* 행 전체가 열리는 표 (2027-01-02) — <tr data-tw-row="open">(모달) · "jump"(다른 화면으로 이동): 행에 올리면 맨 끝 칸 오른쪽 위에 아이콘 하나.
+ *   숨긴 열은 건너뛰고, 끝 칸이 복사·누르는 칸이면 그 칸 아이콘이 우선. 열리지 않는 행에는 적지 않는다 */
+tr[data-tw-row] > :nth-last-child(1 of td:not(.tw-col-hidden)) { position: relative; }
+tr[data-tw-row] > :nth-last-child(1 of td:not(.tw-col-hidden)):not([data-tw-copy], [data-tw-cell])::after {
+    font-family: "bootstrap-icons"; content: "\F14A"; position: absolute; right: 1px; top: 1px;
+    font-size: 10px; font-weight: 400; line-height: 1; color: var(--tw-c-blue, #175cd3);
+    opacity: 0; transition: opacity .15s; pointer-events: none;
+}
+tr[data-tw-row="jump"] > :nth-last-child(1 of td:not(.tw-col-hidden)):not([data-tw-copy], [data-tw-cell])::after { content: "\F1C5"; }
+@media (hover: hover) { tr[data-tw-row]:hover > :nth-last-child(1 of td:not(.tw-col-hidden))::after { opacity: 1; } }
 /* 마우스가 없는 기기는 올릴 수 없으므로 늘 연하게 */
-@media (hover: none) { td[data-tw-cell]::after, .tw-jump { opacity: .55; } }
+@media (hover: none) { td[data-tw-cell]::after, .tw-jump, tr[data-tw-row] > :nth-last-child(1 of td:not(.tw-col-hidden))::after { opacity: .55; } }
 
 /* ── 수집 새로고침 아이콘 (TwRefresh, ui v1.js) — 정지 원형 화살표 / 갱신 중 꽃잎 12장 / 완료 녹색 체크 ── */
 .tw-refresh {
