@@ -230,6 +230,16 @@ table[data-tw-fit-wrap] > thead > tr > th {
     word-break: keep-all;
 }
 
+/* 줄이는 순서(data-tw-shrink)로 맞춘 표 — 폭이 모자라면 칸 여백을 줄이고 구분 아이콘을 숨김(2027-01-02) */
+table[data-tw-tight] > :is(thead, tbody) > tr > :is(th, td) { padding-left: 6px !important; padding-right: 6px !important; }
+/* 내용을 잴 때와 맞춘 뒤에는 서비스 CSS 의 칸 폭을 쓰지 않음 — Chrome 은 고정 배치에서도 칸 폭을 col 폭과 함께 반영함 */
+table[data-tw-shrink][data-tw-fit] > :is(thead, tbody) > tr > :is(th, td),
+table[data-tw-measure] > tbody > tr > td { width: auto !important; min-width: 0 !important; max-width: none !important; }
+/* 칸 안을 상자로 감싼 글도 … 로 줄임(숫자가 표시 없이 잘리면 다른 값으로 읽힘) */
+table[data-tw-shrink][data-tw-fit] > tbody > tr > td > :is(div, span, a):not(:has(button, .btn, .badge, .tw-badge, input, select)) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+table[data-tw-tight] td .tw-kind { display: inline; }      /* inline-flex 는 좁아지면 글자 없이 … 만 남음 */
+table[data-tw-tight] td .tw-kind > :is(i, svg) { display: none; }
+
 /* 표 열 숨기기·표시(TwColumns, js/ui/v1.js) — 머리글 우클릭 메뉴 (2026-12-07) */
 .tw-col-hidden { display: none !important; }
 table[data-tw-columns="on"] > thead { user-select: none; }

@@ -770,6 +770,11 @@
  *     폭은 % 로 colgroup 에 넣고 table-layout: fixed 로 고정한다(창 크기를 바꿔도 비율 유지, 페이지를 넘겨도 폭 고정)
  *     colgroup 이 없으면 만든다(숨긴 열의 col 은 display:none). 숨김 판정은 머리글 칸의 display
  *     headers: 열마다 하나씩인 머리글 칸 배열. 머리글이 여러 줄(묶음 머리글)인 표는 꼭 넘길 것. 생략 시 thead 마지막 줄
+ *   ★ 줄이는 순서(2027-01-02): <table data-tw-shrink="비밀번호,MGMT,비고"> — 좁을 때 덜 중요한 열부터 줄임. 새 표는 만들 때 반드시 적을 것
+ *     - 값은 머리글 글자(묶음 머리글은 '묶음 › 칸'), 앞이 먼저 줄어듦. 보기마다 열이 다르면 '순서1|순서2' — 적은 열이 모두 있는 첫 순서를 씀
+ *     - 다 들어가면 서비스가 정한 폭 그대로. 모자라면 ① 칸 여백·구분 아이콘 ② 적은 순서대로 최소 폭까지 ③ 나머지 긴 글 열 ④ 가로 스크롤
+ *     - 버튼·배지·숫자·IP 열은 ③에서 줄이지 않음(잘리면 다른 값으로 읽힘). 표 묶음 폭이 바뀌면(창·끌기 막대) 다시 맞춤. 휴대폰은 카드라 제외
+ *     - data-tw-fit-self 보다 우선
  *   열 표시·숨김을 바꾼 직후 부른다. 폭을 맞췄으면 true(안 보이는 표 등으로 건너뛰면 false)
  */
 (function (global) {
@@ -799,7 +804,7 @@
 
         // 처음 맞추기 전 원래 모양 기억(억지로 줄이지 않기로 할 때 완전히 되돌리려고)
         if (!table.hasAttribute('data-tw-orig')) {
-            table.setAttribute('data-tw-orig', JSON.stringify([table.style.tableLayout, table.style.width]));
+            table.setAttribute('data-tw-orig', JSON.stringify([table.style.tableLayout, table.style.width, table.style.minWidth]));
             cols.forEach(function (c) { c.setAttribute('data-tw-orig', c.style.width || ''); });
         }
         var vis = ths.map(function (th) { return getComputedStyle(th).display !== 'none'; });
@@ -822,11 +827,15 @@
             });
             return ths.map(function (th, i) { return vis[i] ? Math.ceil(th.getBoundingClientRect().width) : 0; });
         }
+        function restoreHead() {
+            ths.forEach(function (th, i) { th.style.width = thW[i][0]; th.style.minWidth = thW[i][1]; th.style.maxWidth = thW[i][2]; th.style.whiteSpace = thW[i][3]; th.style.wordBreak = thW[i][4]; });
+        }
+        if (table.hasAttribute('data-tw-shrink')) return byOrder();
         var nat = measure(false);
         var total = nat.reduce(function (a, w) { return a + w; }, 0);
         var wrapHead = false;
         if (total > W) { nat = measure(true); wrapHead = true; }
-        ths.forEach(function (th, i) { th.style.width = thW[i][0]; th.style.minWidth = thW[i][1]; th.style.maxWidth = thW[i][2]; th.style.whiteSpace = thW[i][3]; th.style.wordBreak = thW[i][4]; });
+        restoreHead();
         table.style.minWidth = save.minWidth;
         if (wrapHead) table.setAttribute('data-tw-fit-wrap', ''); else table.removeAttribute('data-tw-fit-wrap');
 
@@ -883,6 +892,126 @@
         table.setAttribute('data-tw-fit', '');
         cols.forEach(function (c, i) { if (vis[i]) c.style.width = widths[i].toFixed(3) + unit; });
         return true;
+
+        // 줄이는 순서(data-tw-shrink)대로 맞춤
+        function byOrder() {
+            var add = function (a) { return a.reduce(function (x, w, i) { return x + (vis[i] ? w : 0); }, 0); };
+            ['data-tw-tight', 'data-tw-fit', 'data-tw-fit-wrap', 'data-tw-wide'].forEach(function (k) { table.removeAttribute(k); });
+            table.setAttribute('data-tw-measure', '');      // 서비스 CSS 의 칸 폭(%·최소·최대)을 빼고 내용만 잼
+            var full = measure(false);
+            restoreHead();
+            table.removeAttribute('data-tw-measure');
+            var orig = JSON.parse(table.getAttribute('data-tw-orig'));
+            table.style.tableLayout = orig[0]; table.style.width = orig[1]; table.style.minWidth = orig[2] || '';
+            cols.forEach(function (c) { c.style.width = c.getAttribute('data-tw-orig') || ''; });
+            if (!add(full) || global.innerWidth < 768) return false;      // 휴대폰은 카드
+            if (add(full) <= W) {
+                if (table.offsetWidth <= W + 1 && !clipped(table)) return true;      // 서비스가 정한 폭 그대로
+                return set(full.map(function (w) { return w * W / add(full); }));
+            }
+            table.setAttribute('data-tw-tight', '');
+            table.setAttribute('data-tw-fit-wrap', '');
+            table.setAttribute('data-tw-measure', '');
+            // 본문만의 폭(줄바꿈 없이) — 머리글을 잠깐 숨기고 열 수가 온전한 행에서 읽음. 머리글은 가장 긴 낱말까지만 차지
+            var word = headWords(ths);
+            var row = Array.prototype.filter.call(table.tBodies[0] ? table.tBodies[0].rows : [], function (r) { return r.cells.length === n && !r.classList.contains('tw-state-row') && r.getClientRects().length; })[0];
+            full = measure(true);
+            if (row) {
+                table.tHead.style.display = 'none';
+                full = full.map(function (w, i) { return vis[i] ? Math.max(word[i], Math.ceil(row.cells[i].getBoundingClientRect().width)) : 0; });
+                table.tHead.style.display = '';
+            }
+            restoreHead();
+            table.removeAttribute('data-tw-measure');
+            var want = full.map(function (w) { return Math.min(w, LONG); });
+            var over = add(want) - W;
+            if (over <= 0) {      // 긴 글 열만 깎으면 들어감 — 남는 폭은 긴 글 열에
+                var more = full.map(function (w, i) { return w - want[i]; }), sumMore = add(more);
+                return set(want.map(function (w, i) { return w + (sumMore ? more[i] / sumMore : 1 / n) * -over; }));
+            }
+            var info = global.TwColumns && global.TwColumns.info(table), labels = (info ? info.labels : []).map(function (x, i) {      // 보기마다 다른 이름을 CSS 로 하나만 보이는 머리글은 보이는 이름으로
+                return ths[i].childElementCount && vis[i] && x.indexOf(' › ') < 0 ? (ths[i].innerText || '').replace(/\s+/g, ' ').trim() || x : x;
+            });
+            var lists = table.getAttribute('data-tw-shrink').split('|').map(function (l) { return l.split(',').map(function (x) { return x.trim(); }).filter(Boolean); });
+            var list = lists.filter(function (l) { return l.every(function (x) { return labels.indexOf(x) >= 0; }); })[0] || lists[0];
+            var order = list.map(function (x) { return labels.indexOf(x); }).filter(function (i) { return i >= 0 && vis[i]; });
+            var kind = ths.map(function (th, i) { return vis[i] ? cellKind(table, i) : ''; });
+            var w = want.slice();
+            order.forEach(function (i) {
+                if (over <= 0 || kind[i] === 'control' || kind[i] === 'badge') return;      // 배지는 잘리면 … 만 남음
+                var cut = Math.min(over, Math.max(0, w[i] - Math.max(word[i], 52)));
+                w[i] -= cut; over -= cut;
+            });
+            if (over > 0) {      // 나머지 긴 글 열 — 가장 넓은 열부터 같은 폭으로
+                var rest = ths.map(function (th, i) { return i; }).filter(function (i) { return vis[i] && order.indexOf(i) < 0 && kind[i] === 'text' && w[i] > 64; });
+                for (var cap = LONG; cap >= 64 && over > 0; cap--) {
+                    rest.forEach(function (i) { if (over > 0 && w[i] > cap && w[i] > word[i]) { var d = Math.min(over, w[i] - Math.max(cap, word[i])); w[i] -= d; over -= d; } });
+                }
+            }
+            order.forEach(function (i) {      // 그래도 넘치면 적은 열은 머리글까지 … 로 줄임
+                if (over <= 0 || kind[i] === 'control' || kind[i] === 'badge') return;
+                var cut = Math.min(over, Math.max(0, w[i] - 52));
+                w[i] -= cut; over -= cut;
+            });
+            return set(w);
+
+            function set(a) {
+                var total = add(a), px = total > W + 1;
+                table.style.tableLayout = 'fixed';
+                table.style.minWidth = '0';
+                table.style.width = px ? Math.ceil(total) + 'px' : '100%';
+                table.setAttribute('data-tw-fit', '');
+                cols.forEach(function (c, i) { if (vis[i]) c.style.width = px ? a[i].toFixed(1) + 'px' : (a[i] / total * 100).toFixed(3) + '%'; });
+                if (px && getComputedStyle(box).overflowX === 'visible') box.style.setProperty('overflow-x', 'auto', 'important');
+                return true;
+            }
+        }
+    }
+
+    var LONG = 260;      // 이보다 긴 글은 폭이 모자랄 때 먼저 여기까지 깎음(비고 한 줄이 다른 열을 모두 밀어내지 않게)
+
+    // 머리글의 가장 긴 낱말 폭 + 여백·정렬 화살표
+    function headWords(ths) {
+        var g = document.createElement('canvas').getContext('2d');
+        return ths.map(function (th) {
+            var cs = getComputedStyle(th);
+            g.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+            var m = Math.max.apply(null, (th.innerText || '').split(/\s+/).map(function (x) { return g.measureText(x).width; }).concat(0));
+            return Math.ceil(m + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + (/sortable/.test(th.className) ? 12 : 2));
+        });
+    }
+
+    // 열의 값 종류 — control(버튼·입력칸) · badge · number(숫자·날짜·IP) · text
+    function cellKind(table, col) {
+        if (hasControls(table, col)) return 'control';
+        var body = table.tBodies[0], num = 0, text = 0;
+        for (var r = 0, seen = 0; body && r < body.rows.length && seen < 40; r++) {
+            var row = body.rows[r];
+            if (row.classList.contains('tw-state-row') || row.cells.length < 2) continue;
+            var cell = row.cells.length === table.tHead.rows[table.tHead.rows.length - 1].cells.length || table.tHead.rows.length > 1 ? row.cells[col] : null;
+            if (!cell) continue;
+            seen++;
+            if (cell.querySelector('.tw-badge, .badge')) return 'badge';
+            var t = (cell.textContent || '').trim();
+            if (!t || t === '-') continue;
+            if (/^[\d\s.,:%+\-~()\/]+$/.test(t)) num++; else text++;
+        }
+        return text ? 'text' : num ? 'number' : 'text';
+    }
+
+    // 잘린 칸이 있는지(앞 60행)
+    function clipped(table) {
+        var body = table.tBodies[0];
+        for (var r = 0; body && r < body.rows.length && r < 60; r++) {
+            var cells = body.rows[r].cells;
+            for (var c = 0; c < cells.length; c++) {
+                var el = cells[c];
+                if (el.offsetWidth && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'visible') return true;
+                var k = el.firstElementChild;
+                if (k && k.scrollWidth > k.clientWidth + 1 && k.clientWidth && getComputedStyle(k).textOverflow === 'ellipsis') return true;
+            }
+        }
+        return false;
     }
 
     // 본문 앞쪽 행(최대 30행)에서 그 열 칸에 버튼·입력칸이 있는지
@@ -907,7 +1036,7 @@
         return false;
     }
 
-    global.TwTable = { fitColumns: fitColumns };
+    global.TwTable = { fitColumns: fitColumns, clipped: clipped };
 })(window);
 
 /* 표 열 숨기기·표시 — 머리글 우클릭 메뉴 (2026-12-07, 전 서비스 공통)
@@ -985,7 +1114,7 @@
 
     function eligible(table) {
         if (!table.classList || !table.classList.contains('table') || !table.tHead) return false;
-        if (table.getAttribute('data-tw-columns') === 'off') return false;
+        if (table.getAttribute('data-tw-columns') === 'off' && !table.hasAttribute('data-tw-shrink')) return false;      // 줄이는 순서를 적은 표는 폭만 맞춤(열 메뉴는 없음)
         if (table.closest(EXCLUDE) || (table.parentElement && table.parentElement.closest('td, th'))) return false;
         if (document.querySelector('.column-context-menu')) return false;
         return true;
@@ -1014,7 +1143,7 @@
         if (state.has(table) || !eligible(table)) return;
         var info = leafInfo(table);
         // 열이 5개보다 적어도 표에 data-tw-columns="on" 을 미리 붙이면 켠다(2026-12-17 registry 계정 현황 4열)
-        if (!info || (info.leaves.length < MIN_COLS && table.getAttribute('data-tw-columns') !== 'on')) return;
+        if (!info || (info.leaves.length < MIN_COLS && table.getAttribute('data-tw-columns') !== 'on' && !table.hasAttribute('data-tw-shrink'))) return;
         var st = { leaves: info.leaves, labels: info.labels, hidden: new Set(), key: storeKey(table), touched: false };
         load(st.key).forEach(function (name) {
             var i = st.labels.indexOf(name);
@@ -1023,8 +1152,31 @@
         if (st.hidden.size >= st.labels.length) st.hidden.clear();
         st.boxW0 = table.parentElement ? table.parentElement.clientWidth : 0;   // 처음 표 묶음 폭(창을 좁혔는지 판단용)
         state.set(table, st);
-        table.setAttribute('data-tw-columns', 'on');
-        if (st.hidden.size || overflows(table)) apply(table);
+        if (table.getAttribute('data-tw-columns') !== 'off') table.setAttribute('data-tw-columns', 'on');
+        if (st.hidden.size || overflows(table) || table.hasAttribute('data-tw-shrink')) apply(table);
+        if (boxRo && table.hasAttribute('data-tw-shrink') && table.parentElement) boxRo.observe(table.parentElement);
+    }
+
+    // 줄이는 순서를 적은 표(data-tw-shrink) — 표 묶음 폭이 바뀌면(창·끌기 막대·접힌 탭이 열림) 다시 맞춤
+    var boxTimer = 0;
+    var boxRo = window.ResizeObserver ? new ResizeObserver(function () {
+        clearTimeout(boxTimer);
+        boxTimer = setTimeout(function () { state.forEach(function (st, t) { if (t.hasAttribute('data-tw-shrink')) shrink(st, t); }); }, 120);
+    }) : null;
+    // 처음 데이터가 그려질 때·보이는 열이 바뀔 때·폭이 바뀔 때만 맞춤(페이지를 넘길 때마다 열 폭이 흔들리지 않게)
+    function shrink(st, t, refit) {
+        var box = t.parentElement, W = box ? box.clientWidth : 0;
+        if (!W || !global.TwTable) return;
+        var loading = !!(t.tBodies[0] && t.tBodies[0].querySelector('.tw-sk'));      // 불러오는 중의 회색 줄은 데이터가 아님
+        var data = hasData(t) && !loading;
+        var sig = data + '|' + st.leaves.map(function (th) { return getComputedStyle(th).display === 'none' ? 0 : 1; }).join('');
+        var same = st.sSig === sig && (Math.abs(st.sW - W) <= 1 || (Math.abs(st.sW0 - W) <= 1 && Date.now() - st.sAt < 600));      // 세로 스크롤바가 생겼다 사라지며 번갈아 바뀌는 폭은 무시
+        // 행을 먼저 그리고 칸을 나중에 채우는 표 — 데이터가 처음 나온 뒤 2초 안에 바뀌면 다 채워진 다음 한 번 더 맞춤
+        if (same && data && !refit && Date.now() - st.sData < 2000) { clearTimeout(st.sLate); st.sLate = setTimeout(function () { if (t.isConnected) shrink(st, t, true); }, 250); }
+        if (data && st.sSig !== sig) st.sData = Date.now();
+        if (same && !refit && (t.hasAttribute('data-tw-fit') || !(overflows(t) || global.TwTable.clipped(t)))) return;
+        st.sSig = sig; st.sW0 = st.sW; st.sW = W; st.sAt = Date.now();
+        global.TwTable.fitColumns(t, st.leaves);
     }
 
 
@@ -1034,6 +1186,8 @@
         if (!st) return;
         // 표가 표 묶음보다 넓으면(가로 스크롤) 폭을 맞춘다. 데이터가 없을 때(빈 표·불러오는 중) 맞췄으면
         // 머리글 기준이므로(headFit) 데이터가 처음 그려질 때 한 번 더 맞춘다
+        var byOrder = table.hasAttribute('data-tw-shrink');
+        if (byOrder && !st.hidden.size && !st.dirty) { shrink(st, table, refit); return; }
         var over = !st.fitted && (overflows(table) || (st.headFit && hasData(table)));
         if (!st.hidden.size && !st.dirty && !refit && !over) return;   // 숨긴 적 없고 넘치지 않는 표는 건드리지 않음
         st.dirty = st.hidden.size > 0;
@@ -1059,6 +1213,7 @@
         // 폭 맞춤: 열을 바꿨을 때(refit), 또는 숨긴 열이 있는 표에 데이터가 처음 그려졌을 때 한 번
         // 그 뒤 페이지 넘김·정렬·다시 그리기는 폭을 그대로 둔다(넘길 때마다 열 폭이 흔들리지 않게)
         if (!global.TwTable) return;
+        if (byOrder) { shrink(st, table, refit); return; }
         // 표가 스스로 열 폭을 맞추는 경우(data-tw-fit-self): 공통 폭 맞춤은 하지 않고, 사용자가 열을 숨기거나 보였을 때 tw-columns-change 이벤트만 알린다
         if (table.hasAttribute('data-tw-fit-self')) { if (refit) table.dispatchEvent(new CustomEvent('tw-columns-change')); return; }
         if (refit || over || (st.hidden.size && !st.fitted && hasData(table))) {
@@ -1173,7 +1328,7 @@
     document.addEventListener('contextmenu', function (e) {
         var th = e.target.closest && e.target.closest('thead');
         var table = th && th.parentElement;
-        if (!table || !state.has(table)) return;
+        if (!table || !state.has(table) || table.getAttribute('data-tw-columns') === 'off') return;
         if (e.target.closest('input, textarea, select, a[href]')) return;   // 머리글 안 입력칸·링크는 브라우저 메뉴 그대로
         e.preventDefault();
         var cell = e.target.closest('th, td');
@@ -1193,7 +1348,7 @@
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(function () {
             state.forEach(function (st, t) {
-                if (t.hasAttribute('data-tw-fit-self')) return;
+                if (t.hasAttribute('data-tw-fit-self') || t.hasAttribute('data-tw-shrink')) return;
                 var box = t.parentElement, w = box ? box.clientWidth : 0;
                 if (!w) return;
                 if (t.hasAttribute('data-tw-fit') || t.hasAttribute('data-tw-wide')) {
@@ -1258,7 +1413,7 @@
         // 행을 먼저 그리고 칸 내용을 나중에 채우는 표(조회 뒤 상태를 따로 받아 채움 등): 폭을 잰 뒤 짧은 열(72px 미만)에서 글자가 잘리면 한 번 더 맞춘다(최대 3번)
         dirty.forEach(function (t) {
             var st = state.get(t);
-            if (!st || !st.fitted || st.hidden.size || st.touched || !t.hasAttribute('data-tw-fit') || (st.refix || 0) >= 3 || !narrowClipped(t)) return;
+            if (!st || !st.fitted || t.hasAttribute('data-tw-shrink') || st.hidden.size || st.touched || !t.hasAttribute('data-tw-fit') || (st.refix || 0) >= 3 || !narrowClipped(t)) return;
             st.refix = (st.refix || 0) + 1;
             st.fitted = false; st.headFit = true;
             apply(t);
@@ -1290,13 +1445,13 @@
         // 웹 글꼴(Pretendard 등)이 늦게 오면 먼저 잰 폭이 좁아 글자가 잘린다 → 글꼴이 다 온 뒤 맞춘 표를 한 번 더
         if (document.fonts && document.fonts.ready) {
             document.fonts.ready.then(function () {
-                state.forEach(function (st, t) { if (t.hasAttribute('data-tw-fit')) apply(t, true); });
+                state.forEach(function (st, t) { if (t.hasAttribute('data-tw-fit') || t.hasAttribute('data-tw-shrink')) apply(t, true); });
             });
         }
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-    global.TwColumns = { refresh: function (table) { if (table) apply(table, true); else state.forEach(function (s, t) { apply(t, true); }); } };
+    global.TwColumns = { info: leafInfo, refresh: function (table) { if (table) apply(table, true); else state.forEach(function (s, t) { apply(t, true); }); } };
 })(window);
 
 /* 검색형 드롭다운 (2026-12-08 공통화 — pkg·release·reservation·telcocipher·wreport·jhelper 복사본 통합)
