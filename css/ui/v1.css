@@ -243,6 +243,9 @@ table[data-tw-shrink][data-tw-fit] > tbody > tr > td > :is(div, span, a):not(:ha
 table[data-tw-tight] td .tw-kind { display: inline; }      /* inline-flex 는 좁아지면 글자 없이 … 만 남음 */
 table[data-tw-tight] td .tw-kind > :is(i, svg) { display: none; }
 
+/* 말줄임 글(Bootstrap text-truncate)이 옆 칸 글자보다 위로 뜨지 않게 */
+td > .d-inline-block.text-truncate { vertical-align: middle; }
+
 /* 표 열 숨기기·표시(TwColumns, js/ui/v1.js) — 머리글 우클릭 메뉴 (2026-12-07) */
 .tw-col-hidden { display: none !important; }
 table[data-tw-columns="on"] > thead { user-select: none; }

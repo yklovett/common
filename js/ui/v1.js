@@ -973,11 +973,16 @@
     // 머리글의 가장 긴 낱말 폭 + 여백 + 화살표(정렬 중인 열만)·체크칸
     function headWords(ths) {
         var g = document.createElement('canvas').getContext('2d');
-        return ths.map(function (th) {
+        var width = function (th) {
             var cs = getComputedStyle(th);
             g.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
             var m = Math.max.apply(null, (th.innerText || '').trim().split(cs.whiteSpace === 'nowrap' ? /\n/ : /\s+/).map(function (x) { return g.measureText(x).width; }).concat(0));
-            return Math.ceil(m + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + (/sort-(asc|desc)/.test(th.className) ? 12 : 2) + (th.querySelector('input') ? 16 : 0));
+            return Math.ceil(m + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + (/sort-(asc|desc)/.test(th.className) ? 24 : 2) + (th.querySelector('input') ? 16 : 0));
+        };
+        var thead = ths[0].closest('thead'), solo = thead.rows.length > 1 ? Array.prototype.filter.call(thead.querySelectorAll('th, td'), function (c) { return c.colSpan === 1 && ths.indexOf(c) < 0 && c.offsetWidth; }) : [];
+        return ths.map(function (th) {      // 열 하나만 덮는 묶음 머리글도 잘리지 않게
+            var x = th.getBoundingClientRect().left;
+            return solo.reduce(function (w, c) { return Math.abs(c.getBoundingClientRect().left - x) < 2 ? Math.max(w, width(c)) : w; }, width(th));
         });
     }
 
@@ -991,7 +996,8 @@
             var cell = row.cells.length === table.tHead.rows[table.tHead.rows.length - 1].cells.length || table.tHead.rows.length > 1 ? row.cells[col] : null;
             if (!cell) continue;
             seen++;
-            if (cell.querySelector('.tw-badge, .badge')) return 'badge';
+            var pill = cell.firstElementChild;      // 배경색이 있는 표시는 서비스가 만든 배지
+            if (cell.querySelector('.tw-badge, .badge') || (pill && !/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(getComputedStyle(pill).backgroundColor) && parseFloat(getComputedStyle(pill).borderRadius) > 0)) return 'badge';
             var t = (cell.textContent || '').trim();
             if (!t || t === '-') continue;
             if (/^[\d\s.,:%+\-~()\/]+$/.test(t)) num++; else text++;
