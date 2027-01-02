@@ -425,6 +425,7 @@
         var m = e.target;
         if (!m.hasAttribute || !m.hasAttribute('data-tw-guard')) return;
         m._twSnap = snapshot(m);
+        m._twShownAt = Date.now();
         if (!m.contains(document.activeElement) || document.activeElement === m) {
             var f = m.querySelector('.modal-body input:not([type=hidden]):not([disabled]):not([readonly]), .modal-body textarea:not([disabled]):not([readonly]), .modal-body select:not([disabled])');
             if (f) f.focus();
@@ -446,6 +447,30 @@
                 m._twForce = false;
             });
     });
+
+    // 새로고침·탭 닫기·다른 화면으로 이동할 때도 지킨다(2027-01-02)
+    //   사용자가 창 안에서 직접 고쳤고, 그 뒤 저장에 성공하지 않았을 때만 — 저장 뒤 화면을 새로 여는 서비스에서 묻지 않게
+    var typedAt = 0, savedAt = 0, savedPrev = 0;
+    ['input', 'change'].forEach(function (t) {
+        document.addEventListener(t, function (e) {
+            if (e.isTrusted && e.target.closest && e.target.closest('.modal[data-tw-guard]') && !e.target.closest('[data-tw-guard-skip]')) typedAt = Date.now();
+        }, true);
+    });
+    global.addEventListener('submit', function (e) { if (!e.defaultPrevented) savedAt = Date.now(); });
+    function dirty() {
+        if (savedAt >= typedAt) return false;
+        return Array.prototype.some.call(document.querySelectorAll('.modal.show[data-tw-guard]'), function (m) {
+            return m._twSnap !== undefined && typedAt >= m._twShownAt && snapshot(m) !== m._twSnap;
+        });
+    }
+    global.addEventListener('beforeunload', function (e) {
+        if (dirty()) { e.preventDefault(); e.returnValue = ''; }
+    });
+    // dirty() 저장하지 않은 입력이 있는지 · saved(ok) 저장 요청의 결과(아래 로그인 만료 절의 fetch 감싸기가 부름)
+    global.TwGuard = {
+        dirty: dirty,
+        saved: function (ok) { if (ok) { savedPrev = savedAt; savedAt = Date.now(); } else savedAt = savedPrev; }
+    };
 })(window);
 
 
@@ -3735,6 +3760,9 @@
  * })
  *   .selected() 고른 행(고른 순서) · .ids() · .has(id) · .clear() · .set(행 또는 id 배열) · .refresh()(데이터·필터·정렬 바뀐 뒤)
  *   - [data-tw-picker-need] 버튼은 대상 0개면 비활성, [data-tw-picker-n] 에 ' (N대)'
+ *   TwPicker.many(input, rows, valuesOf) — 검색칸에 IP·호스트명을 여러 개 넣었을 때(공백·쉼표·줄바꿈) 정확히 같은 행만 찾기
+ *       값이 하나거나 목록의 값과 맞는 것이 없으면 null(화면이 하던 대로 부분 일치로 검색), 아니면 { has(row), show(보이는 행) }
+ *       show 는 표 위에 'N개 중 M개 찾음 · 목록에 없음: …' 을 적는다. 못 찾은 장비를 모르고 실행하지 않게 꼭 부를 것. null 이면 TwPicker.many.hide(input)
  *   - set 에 행 객체를 주면 목록에 없는 행도 대상에 둠(저장된 작업의 대상 불러오기 등)
  */
 (function (global) {
@@ -3947,7 +3975,52 @@
         return api;
     }
 
-    global.TwPicker = { create: create };
+    function words(text) { return String(text || '').split(/[\s,;]+/).filter(Boolean).filter(function (w, i, a) { return a.indexOf(w) === i; }); }
+    function note(input, make) {
+        var root = input.closest('.tw-picker'), scroll = root && root.querySelector('.tw-picker-scroll');
+        if (!scroll) return null;
+        var el = root.querySelector('.tw-picker-many');
+        if (!el && make) { el = document.createElement('div'); el.className = 'tw-picker-many'; el.setAttribute('role', 'status'); scroll.before(el); }
+        return el;
+    }
+    // 여러 줄을 붙여 넣으면 한 줄 입력칸이 줄바꿈을 지워 값끼리 붙으므로 공백으로 바꿔 넣는다
+    function spacePaste(input) {
+        if (input._twMany) return;
+        input._twMany = true;
+        input.addEventListener('paste', function (e) {
+            var t = e.clipboardData ? e.clipboardData.getData('text') : '';
+            if (!/[\r\n\t]/.test(t.trim())) return;
+            e.preventDefault();
+            input.setRangeText(t.trim().replace(/[\s,;]+/g, ' '), input.selectionStart, input.selectionEnd, 'end');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+    }
+    function many(input, rows, valuesOf) {
+        spacePaste(input);
+        var w = words(input.value.toLowerCase());
+        var vals = function (r) { return valuesOf(r).join(' ').toLowerCase().split(/[\s,]+/).filter(Boolean); };
+        if (w.length < 2) return null;
+        var want = new Set(w);
+        if (!w.some(function (x) { return /^\d+(\.\d+){3}$/.test(x); }) && !rows.some(function (r) { return vals(r).some(function (v) { return want.has(v); }); })) return null;
+        return {
+            has: function (r) { return vals(r).some(function (v) { return want.has(v); }); },
+            show: function (shown) {
+                var have = new Set();
+                shown.forEach(function (r) { vals(r).forEach(function (v) { have.add(v); }); });
+                var miss = w.filter(function (x) { return !have.has(x); }), el = note(input, true);
+                if (!el) return;
+                el.hidden = false;
+                el.classList.toggle('is-miss', miss.length > 0);
+                el.textContent = w.length + '개 중 ' + (w.length - miss.length) + '개 찾음' +
+                    (miss.length ? ' · 목록에 없음: ' + miss.slice(0, 10).join(', ') + (miss.length > 10 ? ' 외 ' + (miss.length - 10) + '개' : '') : '');
+                el.title = miss.length > 10 ? miss.join(', ') : '';
+            }
+        };
+    }
+    many.hide = function (input) { spacePaste(input); var el = note(input, false); if (el) el.hidden = true; };
+
+    global.TwPicker = { create: create, many: many };
 })(window);
 
 /* 로그인 필요 공통 처리 (2026-12-19) — 세션 만료·비로그인 상태에서 화면이 아무 표시 없이 비거나 '저장했습니다'로 거짓 성공하지 않게
@@ -3956,6 +4029,7 @@
  *     ② 로그인 화면(/login, /mobile/login)으로 리다이렉트돼 로그인 HTML 을 받으면(API 가 302 로 로그인 화면을 주는 서비스)
  *   → ② 는 응답을 401 JSON {success:false, error, message} 로 바꿔 돌려준다(res.ok·data.success·data.error 를 보는 화면 코드가 실패로 처리)
  *   → 화면 코드가 0.4초 안에 오류·경고 토스트를 직접 띄우지 않았으면 '로그인이 필요합니다' 경고 토스트 + [로그인] 버튼(지금 화면을 next 로)
+ *   고친 입력 창(data-tw-guard)이 열려 있으면 화면이 오류를 직접 띄웠어도 안내하고, 로그인은 새 탭으로 연다(로그인 쿠키는 공용이라 돌아와 다시 저장하면 됨)
  *   로그인 화면 자체(비밀번호 틀림 401 등)·로그인 요청 주소·로그인 여부 확인 주소(/profile, /api/auth/user — 비로그인 방문자도 부름)는 건드리지 않는다
  *   TwFetch.json(url, opts) : 새 코드용 — 성공이면 JSON, 실패(HTTP 오류·JSON 아님·{success:false}/{error}·연결 실패)는 한글 문구의 Error 로 reject
  */
@@ -3985,10 +4059,14 @@
     function notice() {
         var since = Date.now();
         setTimeout(function () {
-            if (lastAt >= since) return;                       // 화면 코드가 이미 알림
+            var keep = !!(global.TwGuard && global.TwGuard.dirty());   // 쓰던 내용이 있음
+            if (lastAt >= since && !keep) return;              // 화면 코드가 이미 알림
             if (Date.now() - lastNotice < 10000) return;       // 폴링 등 반복 방지
             lastNotice = Date.now();
-            if (global.TwToast) global.TwToast.warning(MSG, { duration: 0, action: { label: '로그인', href: loginHref() } });
+            if (keep && global.TwToast) {
+                global.TwToast.warning('로그인이 만료되었습니다. 입력한 내용은 그대로 있으니, 새 탭에서 로그인한 뒤 이 화면에서 다시 저장해 주세요.',
+                    { duration: 0, action: { label: '새 탭에서 로그인', onClick: function () { global.open(loginHref(), '_blank'); } } });
+            } else if (global.TwToast) global.TwToast.warning(MSG, { duration: 0, action: { label: '로그인', href: loginHref() } });
         }, 400);
     }
     function sameOrigin(u) { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } }
@@ -3999,11 +4077,22 @@
     wrapToast();
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wrapToast);
 
+    // 저장 요청이 성공했는지 입력 보호(TwGuard)에 알린다 — 200 이어도 {success:false}·{error} 면 저장 안 됨
+    function watchSave(res, path, input, opts) {
+        var method = String((opts && opts.method) || (input && input.method) || 'GET').toUpperCase();
+        if (!global.TwGuard || method === 'GET' || method === 'HEAD' || !res || !res.ok || res.redirected || path.indexOf('/api/pref') === 0 || !sameOrigin(res.url || location.href)) return;
+        global.TwGuard.saved(true);
+        if (/json/.test(res.headers.get('Content-Type') || '')) res.clone().json().then(function (d) {
+            if (d && (d.success === false || d.error)) global.TwGuard.saved(false);
+        }).catch(function () { /* 무시 */ });
+    }
+
     var orig = global.fetch.bind(global);
-    global.fetch = function (input) {
+    global.fetch = function (input, opts) {
         var p = orig.apply(null, arguments);
         if (onLoginPage()) return p;
         var path = reqPath(input);
+        p = p.then(function (res) { watchSave(res, path, input, opts); return res; });
         if (SKIP_REQ.test(path)) return p;
         return p.then(function (res) {
             if (!res || !sameOrigin(res.url || location.href)) return res;

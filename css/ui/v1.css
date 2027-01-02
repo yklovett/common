@@ -1267,6 +1267,8 @@ select[data-tw-os]:has(> option.tw-os-etc:checked) { color: #475467; }
 .tw-picker-head h4 { font-size: 15px; font-weight: 700; margin: 0; white-space: nowrap; }
 .tw-picker-head .tw-picker-tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .tw-picker-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 10px 14px; border-bottom: 1px solid var(--bs-border-color, #f2f4f7); }
+.tw-picker-many { padding: 6px 14px; font-size: 12px; color: var(--tw-muted, #667085); border-bottom: 1px solid var(--bs-border-color, #f2f4f7); overflow-wrap: anywhere; }
+.tw-picker-many.is-miss { color: var(--tw-c-red, #b42318); }
 .tw-picker-scroll { flex: 1; min-height: 0; overflow: auto; }
 .tw-picker-scroll > table { margin: 0; }
 .tw-picker-scroll thead th { position: sticky; top: 0; z-index: 2; white-space: nowrap; }
