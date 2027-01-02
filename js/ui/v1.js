@@ -864,18 +864,20 @@
     function hasControls(table, col) {
         var body = table.tBodies[0];
         if (!body) return false;
-        var n = 0;
+        var n = 0, carry = [];   // carry[열] = 위 행의 합친 칸(rowspan)이 아직 차지하는 행 수 — 빼먹으면 아래 행의 칸이 앞 열로 밀려 세어진다
         for (var r = 0; r < body.rows.length && n < 30; r++) {
             var row = body.rows[r];
-            if (row.classList.contains('tw-state-row') || row.cells.length < 2) continue;
+            if (row.classList.contains('tw-state-row')) continue;
+            if (row.cells.length < 2 && !carry.some(function (x) { return x > 0; })) continue;
             n++;
             var pos = 0;
             for (var c = 0; c < row.cells.length; c++) {
                 var cell = row.cells[c];
-                if (pos === col) { if (cell.querySelector('button, input, select, .btn')) return true; break; }
-                pos += cell.colSpan || 1;
-                if (pos > col) break;
+                while (carry[pos] > 0) pos++;
+                if (pos === col && cell.querySelector('button, input, select, .btn')) return true;
+                for (var k = cell.colSpan || 1; k > 0; k--) carry[pos++] = cell.rowSpan || 1;
             }
+            for (var i = 0; i < carry.length; i++) if (carry[i] > 0) carry[i]--;
         }
         return false;
     }
