@@ -794,7 +794,8 @@
         var cg = table.querySelector(':scope > colgroup');
         var cols = cg ? Array.prototype.slice.call(cg.children) : [];
         if (cols.length !== n) {
-            if (cg) return false;           // 열 수가 안 맞는 기존 colgroup 은 건드리지 않음
+            if (cg && !cg.hasAttribute('data-tw-fit')) return false;           // 열 수가 안 맞는 서비스 colgroup 은 건드리지 않음
+            if (cg) cg.remove();      // 이 함수가 만든 것인데 열 수가 바뀜(보기마다 열이 다른 표) — 다시 만듦
             cg = document.createElement('colgroup');
             for (var k = 0; k < n; k++) cg.appendChild(document.createElement('col'));
             cg.setAttribute('data-tw-fit', '');   // 이 함수가 만든 colgroup — 숨긴 열 col 은 매번 여기서 접는다
@@ -1177,7 +1178,7 @@
         if (!W || !global.TwTable) return;
         var loading = !!(t.tBodies[0] && t.tBodies[0].querySelector('.tw-sk'));      // 불러오는 중의 회색 줄은 데이터가 아님
         var data = hasData(t) && !loading;
-        var sig = data + '|' + st.leaves.map(function (th) { return getComputedStyle(th).display === 'none' ? 0 : 1; }).join('');
+        var sig = data + '|' + st.leaves.map(function (th) { return getComputedStyle(th).display === 'none' ? 0 : 1; }).join('') + st.labels.join('|');      // 같은 표에 다른 열을 그리는 화면은 머리글이 바뀌면 다시
         var same = st.sSig === sig && (Math.abs(st.sW - W) <= 1 || (Math.abs(st.sW0 - W) <= 1 && Date.now() - st.sAt < 600));      // 세로 스크롤바가 생겼다 사라지며 번갈아 바뀌는 폭은 무시
         // 행을 먼저 그리고 칸을 나중에 채우는 표 — 데이터가 처음 나온 뒤 2초 안에 바뀌면 다 채워진 다음 한 번 더 맞춤
         if (same && data && !refit && Date.now() - st.sData < 2000) { clearTimeout(st.sLate); st.sLate = setTimeout(function () { if (t.isConnected) shrink(st, t, true); }, 250); }
