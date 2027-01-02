@@ -239,7 +239,7 @@ table[data-tw-measure] > tbody > tr > td { width: auto !important; min-width: 0 
 table[data-tw-tight] > thead > tr > th.sortable:not(.sort-asc, .sort-desc)::after { display: none; }
 table[data-tw-tight] > thead > tr > th:is(.sort-asc, .sort-desc) { padding-right: 15px !important; }
 /* 칸 안을 상자로 감싼 글도 … 로 줄임(숫자가 표시 없이 잘리면 다른 값으로 읽힘) */
-table[data-tw-shrink][data-tw-fit] > tbody > tr > td > :is(div, span, a):not(:has(button, .btn, .badge, .tw-badge, input, select)) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+table[data-tw-shrink][data-tw-fit] > tbody > tr > td > :is(div, span, a):only-child:not(:has(button, .btn, .badge, .tw-badge, input, select)) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 table[data-tw-tight] td .tw-kind { display: inline; }      /* inline-flex 는 좁아지면 글자 없이 … 만 남음 */
 table[data-tw-tight] td .tw-kind > :is(i, svg) { display: none; }
 
